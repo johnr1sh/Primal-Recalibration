@@ -6,30 +6,38 @@ const paths: Record<EntryType,string> = { event:'/events', special:'/specials', 
 
 export function EntryCard({ entry }: { entry: ContentEntry }) {
   const href = paths[entry.entry_type] + '/' + entry.slug;
-  return <article className="entry-card">
-    <Link href={href} className="entry-image-link" aria-label={'Read ' + entry.title}>
-      {entry.image_url ? <img className="entry-image" src={entry.image_url} alt="" loading="lazy"/> : <div className="entry-image entry-image-empty"><span>PR / {entry.entry_type.toUpperCase()}</span></div>}
-      <span className="entry-image-arrow"><ArrowUpRight size={18}/></span>
-    </Link>
-    <div className="entry-card-copy">
-      <div className="entry-meta">{entry.entry_type === 'event' ? <><CalendarDays size={13}/> {formatDate(entry.starts_at)}</> : entry.entry_type === 'article' ? 'PERSPECTIVE' : 'CURRENT OFFER'}
-        {entry.entry_type === 'event' && entry.location ? <span><MapPin size={13}/> {entry.location}</span> : null}
+  return (
+    <article className="entry-card">
+      <Link href={href} className="entry-image-link" aria-label={'Read ' + entry.title}>
+        {entry.image_url
+          ? <img className="entry-image" src={entry.image_url} alt="" loading="lazy" />
+          : <div className="entry-image entry-image-empty"><span>THE PRIMAL RECALIBRATION</span></div>}
+        <span className="entry-image-arrow"><ArrowUpRight size={19} /></span>
+      </Link>
+      <div className="entry-card-copy">
+        <div className="entry-meta">
+          {entry.entry_type === 'event'
+            ? <><CalendarDays size={13} /> {formatDate(entry.starts_at)}</>
+            : entry.entry_type === 'article' ? 'PERSPECTIVE' : 'AVAILABLE OFFER'}
+          {entry.entry_type === 'event' && entry.location
+            ? <span><MapPin size={13} /> {entry.location}</span> : null}
+        </div>
+        <h3><Link href={href}>{entry.title}</Link></h3>
+        {entry.summary && <p>{entry.summary}</p>}
+        <Link className="entry-read" href={href}>Explore details <ArrowUpRight size={14} /></Link>
       </div>
-      <h3><Link href={href}>{entry.title}</Link></h3>
-      {entry.summary && <p>{entry.summary}</p>}
-      <Link className="entry-read" href={href}>Explore <ArrowUpRight size={14}/></Link>
-    </div>
-  </article>;
+    </article>
+  );
 }
 
 export function EntryGrid({ entries, type }: { entries: ContentEntry[]; type: EntryType }) {
   if (!entries.length) {
     const empty: Record<EntryType,string> = {
       event:'There are no upcoming events listed at the moment. Check back soon or get in touch to hear about what is planned.',
-      special:'There are no current specials listed. Contact us to start a conversation about the next step.',
+      special:'There are no current offers listed. Contact John to start a conversation about the next step.',
       article:'New insights are on the way. Come back soon for new perspectives and ideas.',
     };
     return <div className="empty-content"><p>{empty[type]}</p></div>;
   }
-  return <div className="entry-grid">{entries.map(entry => <EntryCard key={entry.id} entry={entry}/>)}</div>;
+  return <div className="entry-grid">{entries.map(entry => <EntryCard key={entry.id} entry={entry} />)}</div>;
 }

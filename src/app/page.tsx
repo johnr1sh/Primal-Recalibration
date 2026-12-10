@@ -19,54 +19,58 @@ export default async function HomePage() {
 
   return (
     <main className="home-page">
-      <section className="home-hero">
-        <div className="home-hero-copy">
-          <p className="home-byline">Coaching with John England <span>Queensland, Australia</span></p>
-          <h1>Reclaim your fire.<br /><em>Reclaim your direction.</em></h1>
-          <p className="home-hero-lead">A grounded space to pause, make sense of where you are, and take your next step with purpose.</p>
-          <div className="home-hero-actions">
-            <Link className="button button-dark" href="/contact">Start a conversation <ArrowUpRight size={16} /></Link>
-            <Link className="home-text-link" href="/coaching">How coaching works <ArrowRight size={15} /></Link>
-          </div>
-          <div className="home-hero-signoff">
-            <span className="home-signoff-line" />
-            <span>For the man ready to move forward.</span>
-          </div>
-        </div>
-
-        <figure className="home-hero-visual">
-          <img
-            src="https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg"
-            alt="First light over a mountain landscape"
-            fetchPriority="high"
-          />
-          <div className="home-hero-image-shade" />
-          <svg className="home-photo-ornament" viewBox="0 0 640 560" fill="none" aria-hidden="true">
-            <path d="M-40 410C90 330 150 330 245 365C345 402 445 395 680 230" />
-            <path d="M-45 445C85 365 160 365 252 398C350 433 458 425 690 263" />
-            <path d="M-50 480C84 403 165 401 260 432C361 465 470 457 695 297" />
-            <circle cx="500" cy="112" r="62" />
-            <circle cx="500" cy="112" r="82" />
-          </svg>
-          <figcaption>
-            <span>John England</span>
+      <section className="home7-hero">
+        <figure className="home7-image-wrap">
+          <img src="/images/mountain-dawn.jpg" alt="First light breaking over a mountain range" fetchPriority="high" />
+          <figcaption className="home7-photo-note">
+            <strong>John England</strong>
             <span>Queensland, Australia</span>
           </figcaption>
         </figure>
+        <div className="home7-copy">
+          <span className="home-kicker">The Primal Recalibration</span>
+          <h1>Reclaim your <span className="highlight-block">fire.</span><br />Find your direction.</h1>
+          <p>Purposeful coaching conversations for men who are ready to take an honest look at where they are and decide what comes next.</p>
+          <div className="home7-actions">
+            <Link className="button" href="/contact">Start a conversation <ArrowUpRight size={16} /></Link>
+            <Link className="home-text-link" href="/coaching">Explore coaching <ArrowRight size={15} /></Link>
+          </div>
+          <div className="home7-signoff">Born of Fire. Forged in Purpose.</div>
+        </div>
+        <span className="home7-doodle" aria-hidden="true" />
       </section>
 
-      <section className="home-intro">
-        <h2>Sometimes you know something needs to change. You just can’t see the next step yet.</h2>
-        <p>Coaching gives you room to slow down, look honestly at what is happening, and decide how you want to move forward.</p>
+      <section className="home-photo-band">
+        <div className="home-photo-grid">
+          <figure className="home-photo-card">
+            <img src="/images/john-england.jpg" alt="John England outdoors" loading="lazy" />
+            <figcaption><strong>John England</strong>PERSONAL COACHING · QUEENSLAND</figcaption>
+          </figure>
+          <figure className="home-photo-card">
+            <img src="/images/night-sky.jpg" alt="A lone figure beneath a wide night sky" loading="lazy" />
+            <figcaption><strong>Make room to think.</strong>A DIFFERENT PERSPECTIVE STARTS WITH A PAUSE</figcaption>
+          </figure>
+        </div>
+        <div className="home-photo-caption">
+          <span className="home-kicker">What this work is about</span>
+          <h2>Less noise.<br />More direction.</h2>
+          <p>A place to step back, look at the patterns shaping your life and reconnect with the person you want to be.</p>
+        </div>
+      </section>
+
+      <section className="home-statement">
+        <span className="home-kicker">A grounded place to begin</span>
+        <h2>Meet the moment you are in.<br /><em>Choose what happens next.</em></h2>
+        <p>There is no script to follow and no need to arrive with everything worked out. Start with an honest conversation about what matters now.</p>
       </section>
 
       <section className="home-method">
-        <div className="home-method-heading">
+        <div className="home-method-head">
           <div>
-            <span className="home-section-kicker">A place to begin</span>
-            <h2>Start with what matters.<br /><em>Build from there.</em></h2>
+            <span className="home-kicker">The work, step by step</span>
+            <h2>Clarity first.<br /><em>Then deliberate action.</em></h2>
           </div>
-          <p>There is no one-size-fits-all formula. The work starts with your life as it is now, and the changes you are ready to make.</p>
+          <p>Every conversation starts with your circumstances. The aim is to understand what is happening and work towards changes you can put into practice.</p>
         </div>
         <div className="home-method-grid">
           {steps.map((step) => (
@@ -79,75 +83,51 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="home-founder">
-        <figure className="home-founder-photo">
-          <img
-            src="https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg"
-            alt="John England outdoors"
-            loading="lazy"
-          />
-          <figcaption>John England</figcaption>
-        </figure>
-        <div className="home-founder-copy">
-          <span className="home-section-kicker">The person behind the work</span>
-          <h2>A real conversation.<br /><em>Not another formula.</em></h2>
-          <p>You do not need to arrive with everything worked out. Start with what is happening in your life, what matters to you, and what you want to be different.</p>
-          <Link className="home-text-link" href="/about">A little about John <ArrowRight size={15} /></Link>
-        </div>
-        <svg className="home-founder-ornament" viewBox="0 0 260 260" fill="none" aria-hidden="true">
-          <circle cx="130" cy="130" r="86" />
-          <circle cx="130" cy="130" r="111" />
-          <path d="M130 0V260M0 130H260" />
-        </svg>
-      </section>
-
       {events.length > 0 && (
-        <section className="browse-section content-section home-listing">
-          <div className="section-heading">
-            <div>
-              <span className="home-section-kicker">Meet, learn and take part</span>
-              <h2>Upcoming events</h2>
+        <section className="home-dynamic-section">
+          <div className="home-dynamic-inner">
+            <div className="section-heading">
+              <div><span className="home-kicker">Meet, learn and take part</span><h2>Upcoming events</h2></div>
+              <Link className="subtle-link" href="/events">All events <ArrowRight size={15} /></Link>
             </div>
-            <Link className="subtle-link" href="/events">See all events <ArrowRight size={15} /></Link>
+            <EntryGrid entries={events} type="event" />
           </div>
-          <EntryGrid entries={events} type="event" />
         </section>
       )}
 
       {specials.length > 0 && (
         <section className="home-specials">
           <div className="home-specials-copy">
-            <span className="home-section-kicker">A way to get started</span>
+            <span className="home-kicker">A way to get started</span>
             <h2>Current offers</h2>
-            <p>Take a look at the options currently available.</p>
-            <Link className="button button-light" href="/specials">View offers <ArrowUpRight size={16} /></Link>
+            <p>Explore the options currently available through The Primal Recalibration.</p>
+            <Link className="home-text-link" href="/specials">View offers <ArrowRight size={15} /></Link>
           </div>
-          <div className="home-specials-content">
-            <EntryGrid entries={specials} type="special" />
-          </div>
+          <div className="home-specials-content"><EntryGrid entries={specials} type="special" /></div>
         </section>
       )}
 
       {articles.length > 0 && (
-        <section className="browse-section content-section home-listing home-insights">
-          <div className="section-heading">
-            <div>
-              <span className="home-section-kicker">Thoughts to take with you</span>
-              <h2>From the journal</h2>
+        <section className="home-dynamic-section">
+          <div className="home-dynamic-inner">
+            <div className="section-heading">
+              <div><span className="home-kicker">Thoughts to take with you</span><h2>From the journal</h2></div>
+              <Link className="subtle-link" href="/insights">Read insights <ArrowRight size={15} /></Link>
             </div>
-            <Link className="subtle-link" href="/insights">Read all <ArrowRight size={15} /></Link>
+            <EntryGrid entries={articles} type="article" />
           </div>
-          <EntryGrid entries={articles} type="article" />
         </section>
       )}
 
       <section className="home-contact">
         <div>
-          <span className="home-section-kicker">No pressure. Just a first step.</span>
-          <h2>A conversation is a good place to start.</h2>
-          <p>Talk through where you are and what you would like to change.</p>
+          <span className="home-kicker">No pressure. Just a first step.</span>
+          <h2>A conversation can change the way forward.</h2>
+          <p>Speak with John about coaching, online sessions or what might be right for your situation.</p>
         </div>
-        <Link className="button button-dark" href="/contact"><MessageCircle size={16} /> Let’s talk <ArrowUpRight size={15} /></Link>
+        <Link className="button" href="https://calendly.com/admin-theprimalrecalibration/30min" target="_blank" rel="noreferrer">
+          Book a conversation <MessageCircle size={16} /><ArrowUpRight size={15} />
+        </Link>
       </section>
     </main>
   );

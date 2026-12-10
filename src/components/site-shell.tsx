@@ -3,28 +3,21 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Menu, MessageCircle, X } from 'lucide-react';
+import { ArrowUpRight, X } from 'lucide-react';
 
 const nav = [
-  { href: '/about', label: 'About' },
+  { href: '/about', label: 'About John' },
   { href: '/coaching', label: 'Coaching' },
   { href: '/events', label: 'Events' },
   { href: '/specials', label: 'Offers' },
   { href: '/insights', label: 'Insights' },
+  { href: '/contact', label: 'Contact' },
 ];
-
-function BrandMark() {
-  return (
-    <span className="brand-mark">
-      <img src="https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png" alt="" />
-    </span>
-  );
-}
 
 function BrandLockup({ footer = false }: { footer?: boolean }) {
   return (
     <span className={footer ? 'brand-lockup footer-lockup' : 'brand-lockup'}>
-      <BrandMark />
+      <span className="brand-mark"><img src="/images/primal-crest.png" alt="" /></span>
       <span className="brand-wordmark">
         <b>The Primal Recalibration</b>
         <small>Born of Fire. Forged in Purpose.</small>
@@ -61,30 +54,58 @@ export function SiteHeader() {
     };
   }, [open]);
 
+  useEffect(() => { setOpen(false); }, [path]);
+
   return (
     <header className="topbar">
-      <Link className="brand" href="/" aria-label="The Primal Recalibration home" onClick={() => setOpen(false)}>
-        <BrandLockup />
-      </Link>
-      <nav className="desktop-nav" aria-label="Main navigation">
-        {nav.map((item) => (
-          <Link className={path === item.href || path.startsWith(item.href + '/') ? 'nav-active' : ''} href={item.href} key={item.href}>
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="top-actions">
-        <Link className="button button-dark top-cta" href="/contact">Let’s talk <ArrowUpRight size={15} /></Link>
-        <button ref={triggerRef} type="button" className="icon-button mobile-menu" onClick={() => setOpen(!open)} aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="mobile-navigation">
-          {open ? <X size={21} /> : <Menu size={21} />}
-        </button>
+      <div className="brand-area">
+        <Link className="brand" href="/" aria-label="The Primal Recalibration home">
+          <BrandLockup />
+        </Link>
       </div>
+      <div className="header-middle">
+        <strong>Coaching with John England</strong>
+        <span />
+        <p>Queensland, Australia · Online sessions available</p>
+      </div>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="header-menu-button"
+        onClick={() => setOpen(!open)}
+        aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+        aria-expanded={open}
+        aria-controls="primal-navigation"
+      >
+        <span>{open ? 'CLOSE' : 'MENU'}</span>
+        {open ? <X size={25} strokeWidth={1.5} /> : <span className="menu-lines" aria-hidden="true"><i /><i /><i /></span>}
+      </button>
+
       {open && (
-        <div className="mobile-nav" id="mobile-navigation" ref={menuRef}>
-          {nav.map((item) => (
-            <Link onClick={() => setOpen(false)} href={item.href} key={item.href}>{item.label}</Link>
-          ))}
-          <Link onClick={() => setOpen(false)} href="/contact">Let’s talk <ArrowUpRight size={15} /></Link>
+        <div className="menu-panel" id="primal-navigation" ref={menuRef}>
+          <div className="menu-panel-head">
+            <Link className="brand" href="/" onClick={() => setOpen(false)}><BrandLockup /></Link>
+            <button className="menu-close" type="button" onClick={() => setOpen(false)}><span>Close</span><X size={21} /></button>
+          </div>
+          <div className="menu-panel-content">
+            <nav className="menu-list" aria-label="Main navigation">
+              {nav.map((item, index) => (
+                <Link href={item.href} key={item.href} onClick={() => setOpen(false)} aria-current={path === item.href ? 'page' : undefined}>
+                  <span>{item.label}</span><span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                </Link>
+              ))}
+            </nav>
+            <aside className="menu-aside">
+              <div className="menu-aside-block"><small>BASED IN</small><p>Queensland, Australia</p></div>
+              <div className="menu-aside-block"><small>SESSIONS</small><p>Online coaching across Australia.</p></div>
+              <div className="menu-aside-block"><small>START HERE</small><p>Have a question or want to talk through your next step?</p></div>
+              <div className="menu-booking">
+                <a href="https://calendly.com/admin-theprimalrecalibration/30min" target="_blank" rel="noreferrer" onClick={() => setOpen(false)}>
+                  Book a conversation <ArrowUpRight size={16} />
+                </a>
+              </div>
+            </aside>
+          </div>
         </div>
       )}
     </header>
@@ -96,14 +117,12 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="footer-inner">
         <div className="footer-brand-block">
-          <Link className="brand footer-brand" href="/">
-            <BrandLockup footer />
-          </Link>
-          <p>Coaching with John England in Queensland, Australia and online.</p>
+          <Link className="brand footer-brand" href="/"><BrandLockup footer /></Link>
+          <p>Coaching with John England in Queensland, Australia and online. Born of Fire. Forged in Purpose.</p>
         </div>
         <nav className="footer-links" aria-label="Explore">
           <span className="footer-label">Explore</span>
-          <Link href="/about">About</Link>
+          <Link href="/about">About John</Link>
           <Link href="/coaching">Coaching</Link>
           <Link href="/events">Events</Link>
           <Link href="/specials">Offers</Link>
@@ -113,7 +132,7 @@ export function SiteFooter() {
           <span className="footer-label">Get in touch</span>
           <Link href="/contact">Contact John</Link>
           <Link href="/privacy">Privacy</Link>
-          <a href="https://calendly.com/admin-theprimalrecalibration/30min" target="_blank" rel="noreferrer">Book a conversation</a>
+          <a href="https://calendly.com/admin-theprimalrecalibration/30min" target="_blank" rel="noreferrer">Book a conversation <ArrowUpRight size={13} /></a>
         </nav>
       </div>
       <div className="footer-bottom">

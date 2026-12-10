@@ -5,6 +5,7 @@ import './globals.css';
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://theprimalrecalibration.com.au';
 const brandTitle = 'The Primal Recalibration | Born of Fire. Forged in Purpose.';
 const brandDescription = 'Purposeful coaching conversations with John England for men ready to get clear about what matters and how they want to move forward.';
+const crest = '/images/primal-crest.png';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -18,23 +19,10 @@ export const metadata: Metadata = {
     siteName: 'The Primal Recalibration',
     title: brandTitle,
     description: brandDescription,
-    images: [{
-      url: 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png',
-      width: 800,
-      height: 800,
-      alt: 'The Primal Recalibration lion crest',
-    }],
+    images: [{ url: crest, width: 800, height: 800, alt: 'The Primal Recalibration lion crest' }],
   },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'The Primal Recalibration',
-    description: 'Born of Fire. Forged in Purpose.',
-    images: ['https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png'],
-  },
-  icons: {
-    icon: [{ url: 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png' }],
-    apple: [{ url: 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png' }],
-  },
+  twitter: { card: 'summary_large_image', title: 'The Primal Recalibration', description: 'Born of Fire. Forged in Purpose.', images: [crest] },
+  icons: { icon: [{ url: crest }], apple: [{ url: crest }] },
   robots: { index: true, follow: true },
 };
 
@@ -42,7 +30,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#082c30',
+  themeColor: '#0b0b0b',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
