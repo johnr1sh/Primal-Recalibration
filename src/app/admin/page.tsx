@@ -107,13 +107,15 @@ export default function AdminPage(){
   setNotice(error?.message||'Enquiry status updated.');await loadEnquiries();
  }
 
+ async function signOut(){const client=supabaseBrowser;if(client)await client.auth.signOut();}
+
  if(checking)return <main className="admin-screen"><div className="admin-loading">Opening the content manager…</div></main>;
  if(!supabaseBrowser)return <main className="admin-screen"><div className="admin-login"><span className="eyebrow">SITE SETUP</span><h1>Content manager</h1><p>Add the Supabase project URL and anon key to the environment variables, then run the database setup script.</p></div></main>;
  if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn}><span className="eyebrow">THE PRIMAL RECALIBRATION</span><h1>Admin sign in</h1><p>Sign in to update events, specials and insights.</p><label>Email address<input name="email" type="email" required autoComplete="username"/></label><label>Password<input name="password" type="password" required autoComplete="current-password"/></label><button className="button button-dark" disabled={busy}>{busy?'Signing in…':'Sign in'} <ArrowUpRight size={15}/></button>{notice&&<p className="admin-notice">{notice}</p>}</form></main>;
- if(!authorized)return <main className="admin-screen"><div className="admin-login"><span className="eyebrow">ACCESS CONTROL</span><h1>Admin access required</h1><p>This account is signed in, but it has not been granted website administrator access. Add its user ID to the <code>site_admins</code> table in Supabase.</p><button className="button button-outline" onClick={()=>supabaseBrowser.auth.signOut()}><LogOut size={15}/> Sign out</button></div></main>;
+ if(!authorized)return <main className="admin-screen"><div className="admin-login"><span className="eyebrow">ACCESS CONTROL</span><h1>Admin access required</h1><p>This account is signed in, but it has not been granted website administrator access. Add its user ID to the <code>site_admins</code> table in Supabase.</p><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div></main>;
 
  return <main className="admin-screen admin-dashboard">
-  <div className="admin-heading"><div><span className="eyebrow">THE PRIMAL RECALIBRATION / ADMIN</span><h1>Content manager</h1><p>Keep the website current without editing code.</p></div><button className="button button-outline" onClick={()=>supabaseBrowser.auth.signOut()}><LogOut size={15}/> Sign out</button></div>
+  <div className="admin-heading"><div><span className="eyebrow">THE PRIMAL RECALIBRATION / ADMIN</span><h1>Content manager</h1><p>Keep the website current without editing code.</p></div><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div>
   <div className="admin-toolbar"><div className="admin-tabs">
    {(['event','special','article'] as Kind[]).map(item=><button key={item} className={!viewEnquiries&&kind===item?'active':''} onClick={()=>{setKind(item);setViewEnquiries(false);setEditor(false);setNotice('');}}>{item==='event'?<CalendarDays size={16}/>:item==='special'?<Gift size={16}/>:<FileText size={16}/>} {labels[item]}</button>)}
    <button className={viewEnquiries?'active':''} onClick={()=>{setViewEnquiries(true);setEditor(false);setNotice('');}}><Inbox size={16}/> Enquiries</button>
