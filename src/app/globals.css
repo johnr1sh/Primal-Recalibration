@@ -162,7 +162,7 @@ body:has(.menu-panel) { overflow-x: hidden; }
 .home-statement p { max-width: 640px; margin: 0 auto; color: var(--muted); font-size: 14px; line-height: 1.9; }
 
 .home-method { max-width: var(--content); margin: auto; padding: 10px 38px 118px; }
-.home-method-head { display: flex; align-items: end; justify-content: space-between; gap: 36px; margin-bottom: 38px; }
+.home-method-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 36px; margin-bottom: 38px; }
 .home-method-head h2 { max-width: 710px; margin: 14px 0 0; font: 800 clamp(38px,5vw,65px)/1.08 var(--display); letter-spacing: -.065em; }
 .home-method-head h2 em { color: var(--lime); font-style: normal; }
 .home-method-head p { max-width: 360px; margin: 0 0 5px; color: var(--muted); font-size: 13px; line-height: 1.9; }
@@ -177,7 +177,7 @@ body:has(.menu-panel) { overflow-x: hidden; }
 
 .home-dynamic-section { padding: 88px clamp(24px,6.5vw,95px); border-top: 1px solid var(--line); }
 .home-dynamic-inner { max-width: var(--content); margin: auto; }
-.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .section-heading h2 { margin: 12px 0 0; font: 800 clamp(34px,4.3vw,57px)/1.08 var(--display); letter-spacing: -.065em; }
 .section-heading p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 .section-heading .subtle-link { padding-bottom: 9px; }
@@ -197,7 +197,7 @@ body:has(.menu-panel) { overflow-x: hidden; }
 .home-contact .button:hover { background: #252525; }
 
 .page-hero {
-  position: relative; display: flex; align-items: end; overflow: hidden; min-height: 440px;
+  position: relative; display: flex; align-items: flex-end; overflow: hidden; min-height: 440px;
   padding: 92px clamp(24px,7vw,100px) 74px; border-bottom: 1px solid var(--line);
   background: radial-gradient(ellipse at 82% 8%,rgba(200,243,27,.10),transparent 34%),#111213;
 }
@@ -223,7 +223,7 @@ body:has(.menu-panel) { overflow-x: hidden; }
 .about-founder-copy p { margin: 0 0 15px; color: #a5a7a1; font-size: 13px; line-height: 1.95; }
 .about-founder-copy .button { margin-top: 15px; }
 
-.coaching-intro { display: grid; grid-template-columns: .9fr 1fr; gap: 80px; align-items: start; }
+.coaching-intro { display: grid; grid-template-columns: .9fr 1fr; gap: 80px; align-items: flex-start; }
 .coaching-intro .lead { color: var(--white); font: 600 22px/1.4 var(--display); }
 .coaching-intro .button { margin-top: 15px; }
 .coaching-values { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #121314; }
@@ -277,7 +277,7 @@ body:has(.menu-panel) { overflow-x: hidden; }
 .detail-prose p { color: #b0b2ab; font-size: 14px; line-height: 2; }
 .detail-article > .button { margin-top: 10px; }
 
-.contact-layout { display: grid; grid-template-columns: .65fr 1fr; gap: clamp(40px,8vw,120px); align-items: start; }
+.contact-layout { display: grid; grid-template-columns: .65fr 1fr; gap: clamp(40px,8vw,120px); align-items: flex-start; }
 .contact-aside h2 { max-width: 430px; }
 .contact-aside p { max-width: 390px; color: var(--muted); font-size: 13px; line-height: 1.9; }
 .contact-form { display: flex; flex-direction: column; gap: 20px; }
@@ -329,7 +329,7 @@ body:has(.menu-panel) { overflow-x: hidden; }
 .admin-login input { width: 100%; padding: 13px; border: 1px solid #d9ddd5; background: white; color: #17221d; }
 .admin-login .button { align-self: flex-start; }
 .admin-dashboard { max-width: 1100px; min-height: 100vh; margin: auto; padding: 52px 26px 90px; }
-.admin-heading { display: flex; justify-content: space-between; align-items: start; gap: 24px; }
+.admin-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
 .admin-heading .eyebrow, .admin-list-head .eyebrow, .editor-heading .eyebrow { color: #8d783f; }
 .admin-heading h1 { margin: 8px 0 7px; color: #182721; font: 800 38px var(--display); letter-spacing: -1.5px; }
 .admin-heading p { margin: 0; color: #6a746d; font-size: 13px; }
