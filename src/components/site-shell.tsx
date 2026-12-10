@@ -111,7 +111,7 @@ export function SiteHeader() {
               <div className="menu-booking">
                 <Link href="/contact#booking" onClick={() => setOpen(false)}>
                   Book a conversation <ArrowUpRight size={16} />
-                </a>
+                </Link>
               </div>
             </aside>
           </div>
