@@ -5,7 +5,7 @@ import './globals.css';
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://theprimalrecalibration.com.au';
 const brandTitle = 'The Primal Recalibration | Born of Fire. Forged in Purpose.';
 const brandDescription = 'Purposeful coaching conversations with John England for men ready to get clear about what matters and how they want to move forward.';
-const crest = '/images/primal-crest.png';
+const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

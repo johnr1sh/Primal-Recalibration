@@ -17,7 +17,7 @@ const nav = [
 function BrandLockup({ footer = false }: { footer?: boolean }) {
   return (
     <span className={footer ? 'brand-lockup footer-lockup' : 'brand-lockup'}>
-      <span className="brand-mark"><img src="/images/primal-crest.png" alt="" /></span>
+      <span className="brand-mark"><img src="https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png" alt="" /></span>
       <span className="brand-wordmark">
         <b>The Primal Recalibration</b>
         <small>Born of Fire. Forged in Purpose.</small>

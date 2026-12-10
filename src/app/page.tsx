@@ -21,7 +21,7 @@ export default async function HomePage() {
     <main className="home-page">
       <section className="home7-hero">
         <figure className="home7-image-wrap">
-          <img src="/images/mountain-dawn.jpg" alt="First light breaking over a mountain range" fetchPriority="high" />
+          <img src="https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg" alt="First light breaking over a mountain range" fetchPriority="high" />
           <figcaption className="home7-photo-note">
             <strong>John England</strong>
             <span>Queensland, Australia</span>
@@ -43,11 +43,11 @@ export default async function HomePage() {
       <section className="home-photo-band">
         <div className="home-photo-grid">
           <figure className="home-photo-card">
-            <img src="/images/john-england.jpg" alt="John England outdoors" loading="lazy" />
+            <img src="https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg" alt="John England outdoors" loading="lazy" />
             <figcaption><strong>John England</strong>PERSONAL COACHING · QUEENSLAND</figcaption>
           </figure>
           <figure className="home-photo-card">
-            <img src="/images/night-sky.jpg" alt="A lone figure beneath a wide night sky" loading="lazy" />
+            <img src="https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg" alt="A lone figure beneath a wide night sky" loading="lazy" />
             <figcaption><strong>Make room to think.</strong>A DIFFERENT PERSPECTIVE STARTS WITH A PAUSE</figcaption>
           </figure>
         </div>
