@@ -1,149 +1,201 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { supabaseBrowser } from '@/lib/supabase/browser';
-import { ArrowUpRight, CalendarDays, FileText, Gift, ImagePlus, LogOut, Pencil, Plus, Save, Trash2, X, Inbox } from 'lucide-react';
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+import { ArrowUpRight, CalendarDays, FileText, Gift, ImagePlus, Inbox, LogOut, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 
-type Kind='event'|'special'|'article';
-type Entry={id:string;entry_type:Kind;title:string;slug:string;summary:string|null;body:string|null;image_url:string|null;location:string|null;starts_at:string|null;ends_at:string|null;cta_label:string|null;cta_url:string|null;seo_title:string|null;seo_description:string|null;published:boolean;published_at:string|null;created_at:string};
-type Enquiry={id:string;name:string;email:string;phone:string|null;message:string;status:'new'|'in_progress'|'closed';created_at:string};
-const labels:Record<Kind,string>={event:'Events',special:'Specials',article:'Insights'};
-const fresh=()=>({title:'',slug:'',summary:'',body:'',image_url:'',location:'',starts_at:'',ends_at:'',cta_label:'',cta_url:'',seo_title:'',seo_description:'',published:false});
+type Kind = "event" | "special" | "article";
+type Entry = {
+  id: string; entry_type: Kind; title: string; slug: string; summary: string | null;
+  body: string | null; image_url: string | null; location: string | null;
+  starts_at: string | null; ends_at: string | null; published: boolean; created_at: string;
+};
+type Enquiry = {
+  id: string; name: string; email: string; phone: string | null; message: string;
+  status: "new" | "in_progress" | "closed"; created_at: string;
+};
+const names: Record<Kind, string> = { event: "Events", special: "Specials", article: "Insights" };
+const blank = () => ({ title: "", summary: "", body: "", location: "", starts_at: "", ends_at: "", published: true });
+const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export default function AdminPage(){
- const [session,setSession]=useState(false);
- const [authorized,setAuthorized]=useState<boolean|null>(null);
- const [checking,setChecking]=useState(true);
- const [kind,setKind]=useState<Kind>('event');
- const [entries,setEntries]=useState<Entry[]>([]);
- const [enquiries,setEnquiries]=useState<Enquiry[]>([]);
- const [viewEnquiries,setViewEnquiries]=useState(false);
- const [form,setForm]=useState(fresh());
- const [editing,setEditing]=useState<string|null>(null);
- const [imageFile,setImageFile]=useState<File|null>(null);
- const [busy,setBusy]=useState(false);
- const [notice,setNotice]=useState('');
- const [editor,setEditor]=useState(false);
+export default function AdminPage() {
+  const [session, setSession] = useState(false);
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [kind, setKind] = useState<Kind>("event");
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
+  const [showEnquiries, setShowEnquiries] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [form, setForm] = useState(blank());
+  const [image, setImage] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
 
- const verify=useCallback(async()=>{
-  if(!supabaseBrowser){setAuthorized(false);setChecking(false);return;}
-  const {data}=await supabaseBrowser.auth.getSession();
-  if(!data.session){setSession(false);setAuthorized(null);setChecking(false);return;}
-  setSession(true);
-  const {data:allowed,error}=await supabaseBrowser.rpc('is_site_admin');
-  setAuthorized(!error&&allowed===true);
-  setChecking(false);
- },[]);
+  const verify = useCallback(async () => {
+    if (!supabaseBrowser) { setAuthorized(false); setChecking(false); return; }
+    const { data } = await supabaseBrowser.auth.getSession();
+    if (!data.session) { setSession(false); setAuthorized(null); setChecking(false); return; }
+    setSession(true);
+    const { data: allowed, error: accessError } = await supabaseBrowser.rpc("is_site_admin");
+    setAuthorized(!accessError && allowed === true);
+    setChecking(false);
+  }, []);
 
- const load=useCallback(async()=>{
-  if(!supabaseBrowser||!authorized||viewEnquiries)return;
-  const {data,error}=await supabaseBrowser.from('content_entries').select('*').eq('entry_type',kind).order('created_at',{ascending:false});
-  if(error)setNotice(error.message);else setEntries((data||[]) as Entry[]);
- },[authorized,kind,viewEnquiries]);
+  const loadEntries = useCallback(async () => {
+    if (!supabaseBrowser || !authorized || showEnquiries) return;
+    const { data, error: loadError } = await supabaseBrowser.from("content_entries")
+      .select("id,entry_type,title,slug,summary,body,image_url,location,starts_at,ends_at,published,created_at")
+      .eq("entry_type", kind).order("created_at", { ascending: false });
+    if (loadError) setError(loadError.message);
+    else setEntries((data || []) as Entry[]);
+  }, [authorized, kind, showEnquiries]);
 
- const loadEnquiries=useCallback(async()=>{
-  if(!supabaseBrowser||!authorized||!viewEnquiries)return;
-  const {data,error}=await supabaseBrowser.from('contact_enquiries').select('*').order('created_at',{ascending:false});
-  if(error)setNotice(error.message);else setEnquiries((data||[]) as Enquiry[]);
- },[authorized,viewEnquiries]);
+  const loadEnquiries = useCallback(async () => {
+    if (!supabaseBrowser || !authorized || !showEnquiries) return;
+    const { data, error: loadError } = await supabaseBrowser.from("contact_enquiries")
+      .select("*").order("created_at", { ascending: false });
+    if (loadError) setError(loadError.message);
+    else setEnquiries((data || []) as Enquiry[]);
+  }, [authorized, showEnquiries]);
 
- useEffect(()=>{
-  void verify();
-  if(!supabaseBrowser)return;
-  const {data:{subscription}}=supabaseBrowser.auth.onAuthStateChange(()=>{void verify();});
-  return ()=>subscription.unsubscribe();
- },[verify]);
- useEffect(()=>{void load();},[load]);
- useEffect(()=>{void loadEnquiries();},[loadEnquiries]);
+  useEffect(() => {
+    void verify();
+    if (!supabaseBrowser) return;
+    const { data: { subscription } } = supabaseBrowser.auth.onAuthStateChange(() => { void verify(); });
+    return () => subscription.unsubscribe();
+  }, [verify]);
+  useEffect(() => { void loadEntries(); }, [loadEntries]);
+  useEffect(() => { void loadEnquiries(); }, [loadEnquiries]);
 
- async function signIn(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();if(!supabaseBrowser)return;
-  const data=new FormData(event.currentTarget);setBusy(true);setNotice('');
-  const {error}=await supabaseBrowser.auth.signInWithPassword({email:String(data.get('email')),password:String(data.get('password'))});
-  setBusy(false);if(error){setNotice(error.message);return;}await verify();
- }
- function createNew(){setForm(fresh());setEditing(null);setImageFile(null);setEditor(true);setNotice('');}
- function edit(entry:Entry){
-  setForm({title:entry.title,slug:entry.slug,summary:entry.summary||'',body:entry.body||'',image_url:entry.image_url||'',location:entry.location||'',starts_at:entry.starts_at?new Date(entry.starts_at).toISOString().slice(0,16):'',ends_at:entry.ends_at?new Date(entry.ends_at).toISOString().slice(0,16):'',cta_label:entry.cta_label||'',cta_url:entry.cta_url||'',seo_title:entry.seo_title||'',seo_description:entry.seo_description||'',published:entry.published});
-  setEditing(entry.id);setImageFile(null);setEditor(true);setNotice('');
- }
- async function save(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();if(!supabaseBrowser)return;
-  setBusy(true);setNotice('');
-  try{
-   let imageUrl=form.image_url.trim();
-   if(imageFile){
-    const safe=imageFile.name.toLowerCase().replace(/[^a-z0-9.-]/g,'-');
-    const path=kind+'/'+Date.now()+'-'+safe;
-    const {error:uploadError}=await supabaseBrowser.storage.from('site-media').upload(path,imageFile,{upsert:true});
-    if(uploadError)throw uploadError;
-    imageUrl=supabaseBrowser.storage.from('site-media').getPublicUrl(path).data.publicUrl;
-   }
-   const slug=form.slug.trim()||form.title.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-   const payload={
-    entry_type:kind,title:form.title.trim(),slug,summary:form.summary.trim()||null,body:form.body.trim()||null,
-    image_url:imageUrl||null,location:kind==='event'?form.location.trim()||null:null,
-    starts_at:kind==='event'&&form.starts_at?new Date(form.starts_at).toISOString():null,
-    ends_at:kind==='event'&&form.ends_at?new Date(form.ends_at).toISOString():null,
-    cta_label:form.cta_label.trim()||null,cta_url:form.cta_url.trim()||null,
-    seo_title:form.seo_title.trim()||null,seo_description:form.seo_description.trim()||null,
-    published:form.published,published_at:form.published?new Date().toISOString():null
-   };
-   const result=editing?await supabaseBrowser.from('content_entries').update(payload).eq('id',editing):await supabaseBrowser.from('content_entries').insert(payload);
-   if(result.error)throw result.error;
-   setNotice(form.published?'Saved and published.':'Saved as a draft.');
-   setEditor(false);setEditing(null);setForm(fresh());setImageFile(null);await load();
-  }catch(error){setNotice(error instanceof Error?error.message:'Could not save this content.');}
-  finally{setBusy(false);}
- }
- async function remove(id:string){
-  if(!supabaseBrowser||!window.confirm('Delete this item permanently?'))return;
-  const {error}=await supabaseBrowser.from('content_entries').delete().eq('id',id);
-  setNotice(error?.message||'Content deleted.');await load();
- }
- async function changeStatus(id:string,status:Enquiry['status']){
-  if(!supabaseBrowser)return;
-  const {error}=await supabaseBrowser.from('contact_enquiries').update({status}).eq('id',id);
-  setNotice(error?.message||'Enquiry status updated.');await loadEnquiries();
- }
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabaseBrowser) return;
+    const values = new FormData(event.currentTarget);
+    setBusy(true); setError("");
+    const { error: signInError } = await supabaseBrowser.auth.signInWithPassword({
+      email: String(values.get("email")), password: String(values.get("password"))
+    });
+    setBusy(false);
+    if (signInError) { setError("That email and password did not match. Please try again."); return; }
+    await verify();
+  }
 
- async function signOut(){const client=supabaseBrowser;if(client)await client.auth.signOut();}
+  function startNew() {
+    setEditing(null); setForm(blank()); setImage(null); setError(""); setNotice(""); setEditorOpen(true);
+  }
 
- if(checking)return <main className="admin-screen"><div className="admin-loading">Opening the content manager…</div></main>;
- if(!supabaseBrowser)return <main className="admin-screen"><div className="admin-login"><span className="eyebrow">SITE SETUP</span><h1>Content manager</h1><p>Add the Supabase project URL and anon key to the environment variables, then run the database setup script.</p></div></main>;
- if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn}><span className="eyebrow">THE PRIMAL RECALIBRATION</span><h1>Admin sign in</h1><p>Sign in to update events, specials and insights.</p><label>Email address<input name="email" type="email" required autoComplete="username"/></label><label>Password<input name="password" type="password" required autoComplete="current-password"/></label><button className="button button-dark" disabled={busy}>{busy?'Signing in…':'Sign in'} <ArrowUpRight size={15}/></button>{notice&&<p className="admin-notice">{notice}</p>}</form></main>;
- if(!authorized)return <main className="admin-screen"><div className="admin-login"><span className="eyebrow">ACCESS CONTROL</span><h1>Admin access required</h1><p>This account is signed in, but it has not been granted website administrator access. Add its user ID to the <code>site_admins</code> table in Supabase.</p><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div></main>;
+  function startEdit(entry: Entry) {
+    const localDate = (value: string | null) => value ? new Date(new Date(value).getTime() - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+    setForm({
+      title: entry.title, summary: entry.summary || "", body: entry.body || "",
+      location: entry.location || "", starts_at: localDate(entry.starts_at),
+      ends_at: localDate(entry.ends_at), published: entry.published
+    });
+    setEditing(entry.id); setImage(null); setError(""); setNotice(""); setEditorOpen(true);
+  }
 
- return <main className="admin-screen admin-dashboard">
-  <div className="admin-heading"><div><span className="eyebrow">THE PRIMAL RECALIBRATION / ADMIN</span><h1>Content manager</h1><p>Keep the website current without editing code.</p></div><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div>
-  <div className="admin-toolbar"><div className="admin-tabs">
-   {(['event','special','article'] as Kind[]).map(item=><button key={item} className={!viewEnquiries&&kind===item?'active':''} onClick={()=>{setKind(item);setViewEnquiries(false);setEditor(false);setNotice('');}}>{item==='event'?<CalendarDays size={16}/>:item==='special'?<Gift size={16}/>:<FileText size={16}/>} {labels[item]}</button>)}
-   <button className={viewEnquiries?'active':''} onClick={()=>{setViewEnquiries(true);setEditor(false);setNotice('');}}><Inbox size={16}/> Enquiries</button>
-  </div>
-  {!viewEnquiries&&<button className="button button-dark" onClick={createNew}><Plus size={16}/> Add {kind==='event'?'event':kind==='special'?'special':'article'}</button>}
-  </div>
-  {notice&&<div className="admin-message" role="status">{notice}</div>}
-  {editor&&!viewEnquiries&&<form className="admin-editor" onSubmit={save}>
-   <div className="editor-heading"><div><span className="eyebrow">{editing?'EDIT CONTENT':'NEW CONTENT'}</span><h2>{editing?'Update':'Create'} {kind==='event'?'event':kind==='special'?'special':'article'}</h2></div><button type="button" className="icon-close" onClick={()=>setEditor(false)} aria-label="Close editor"><X size={20}/></button></div>
-   <div className="admin-form-grid">
-    <label>Title<input required maxLength={180} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
-    <label>URL slug<input value={form.slug} onChange={e=>setForm({...form,slug:e.target.value})} placeholder="Created from title if left blank"/></label>
-    <label className="span-two">Short description<textarea rows={2} maxLength={350} value={form.summary} onChange={e=>setForm({...form,summary:e.target.value})}/></label>
-    <label className="span-two">Full content<textarea rows={7} value={form.body} onChange={e=>setForm({...form,body:e.target.value})} placeholder="Write each paragraph on a new line."/></label>
-    <label className="span-two image-upload"><span>Cover image</span><span className="upload-box"><ImagePlus size={18}/>{imageFile?imageFile.name:'Choose an image to upload'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setImageFile(e.target.files?.[0]||null)}/></span><input value={form.image_url} onChange={e=>setForm({...form,image_url:e.target.value})} placeholder="Or paste an image URL"/></label>
-    {kind==='event'&&<><label>Start date and time<input type="datetime-local" value={form.starts_at} onChange={e=>setForm({...form,starts_at:e.target.value})}/></label><label>End date and time<input type="datetime-local" value={form.ends_at} onChange={e=>setForm({...form,ends_at:e.target.value})}/></label><label className="span-two">Location<input value={form.location} onChange={e=>setForm({...form,location:e.target.value})}/></label></>}
-    <label>Button label<input value={form.cta_label} onChange={e=>setForm({...form,cta_label:e.target.value})} placeholder="Register / Enquire"/></label>
-    <label>Button URL<input value={form.cta_url} onChange={e=>setForm({...form,cta_url:e.target.value})} placeholder="https://..."/></label>
-    <label>SEO title<input maxLength={70} value={form.seo_title} onChange={e=>setForm({...form,seo_title:e.target.value})}/></label>
-    <label>SEO description<input maxLength={160} value={form.seo_description} onChange={e=>setForm({...form,seo_description:e.target.value})}/></label>
-    <label className="publish-toggle"><input type="checkbox" checked={form.published} onChange={e=>setForm({...form,published:e.target.checked})}/> Publish on website</label>
-   </div>
-   <div className="editor-actions"><button className="button button-dark" disabled={busy}><Save size={16}/>{busy?'Saving…':'Save content'}</button><button type="button" className="button button-outline" onClick={()=>setEditor(false)}>Cancel</button></div>
-  </form>}
-  <section className="admin-entry-list">
-   <div className="admin-list-head"><div><span className="eyebrow">{viewEnquiries?'CONTACT FORM':'CONTENT LIBRARY'}</span><h2>{viewEnquiries?enquiries.length+' enquiries':entries.length+' '+labels[kind].toLowerCase()}</h2></div></div>
-   {viewEnquiries?(enquiries.length?enquiries.map(item=><article className="admin-entry enquiry-row" key={item.id}><div className="admin-entry-info"><b>{item.name} · {item.email}</b><small>{new Date(item.created_at).toLocaleString('en-AU')}{item.phone?' · '+item.phone:''}</small><p>{item.message}</p></div><select aria-label="Enquiry status" value={item.status} onChange={e=>changeStatus(item.id,e.target.value as Enquiry['status'])}><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></article>):<div className="admin-empty">No enquiries have been received.</div>)
-   :(entries.length?entries.map(entry=><article className="admin-entry" key={entry.id}><div className="admin-entry-thumb">{entry.image_url?<img src={entry.image_url} alt=""/>:<span>{kind==='event'?<CalendarDays size={18}/>:kind==='special'?<Gift size={18}/>:<FileText size={18}/>}</span>}</div><div className="admin-entry-info"><b>{entry.title}</b><small>/{kind==='event'?'events':kind==='special'?'specials':'insights'}/{entry.slug}</small><span className={entry.published?'status-published':'status-draft'}>{entry.published?'Published':'Draft'}</span></div><div className="admin-entry-actions"><button onClick={()=>edit(entry)} aria-label={'Edit '+entry.title}><Pencil size={16}/></button><button onClick={()=>remove(entry.id)} aria-label={'Delete '+entry.title}><Trash2 size={16}/></button></div></article>):<div className="admin-empty">Nothing here yet. Add your first {kind==='event'?'event':kind==='special'?'special':'article'} to get started.</div>)}
-  </section>
- </main>;
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabaseBrowser) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      let imageUrl: string | null = null;
+      if (image) {
+        if (image.size > 5 * 1024 * 1024) throw new Error("Please choose an image smaller than 5 MB.");
+        const ext = image.name.split(".").pop()?.toLowerCase() || "jpg";
+        const path = kind + "/" + crypto.randomUUID() + "." + ext;
+        const { error: uploadError } = await supabaseBrowser.storage.from("site-media").upload(path, image, { upsert: false });
+        if (uploadError) throw uploadError;
+        imageUrl = supabaseBrowser.storage.from("site-media").getPublicUrl(path).data.publicUrl;
+      }
+      const slug = slugify(form.title);
+      const payload = {
+        entry_type: kind, title: form.title.trim(), slug,
+        summary: form.summary.trim() || null, body: form.body.trim() || null,
+        ...(imageUrl ? { image_url: imageUrl } : {}),
+        location: kind === "event" ? form.location.trim() || null : null,
+        starts_at: kind === "event" && form.starts_at ? new Date(form.starts_at).toISOString() : null,
+        ends_at: kind === "event" && form.ends_at ? new Date(form.ends_at).toISOString() : null,
+        published: form.published,
+        published_at: form.published ? new Date().toISOString() : null
+      };
+      const result = editing
+        ? await supabaseBrowser.from("content_entries").update(payload).eq("id", editing)
+        : await supabaseBrowser.from("content_entries").insert(payload);
+      if (result.error) throw result.error;
+      setNotice(form.published ? "Saved. This is now visible on the website." : "Saved as a draft. It is not visible to visitors yet.");
+      setEditorOpen(false); setEditing(null); setForm(blank()); setImage(null);
+      await loadEntries();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "We could not save this item. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function removeEntry(id: string) {
+    if (!supabaseBrowser || !window.confirm("Delete this item? This cannot be undone.")) return;
+    const { error: deleteError } = await supabaseBrowser.from("content_entries").delete().eq("id", id);
+    if (deleteError) setError(deleteError.message);
+    else { setNotice("Item deleted."); await loadEntries(); }
+  }
+
+  async function updateEnquiry(id: string, status: Enquiry["status"]) {
+    if (!supabaseBrowser) return;
+    const { error: updateError } = await supabaseBrowser.from("contact_enquiries").update({ status }).eq("id", id);
+    if (updateError) setError(updateError.message);
+    else await loadEnquiries();
+  }
+
+  async function signOut() { if (supabaseBrowser) await supabaseBrowser.auth.signOut(); }
+
+  if (checking) return <main className="admin-screen"><div className="admin-loading">Getting things ready…</div></main>;
+  if (!supabaseBrowser) return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured yet. Please contact the person who built the website.</p></div></main>;
+  if (!session) return <main className="admin-screen"><form className="admin-login" onSubmit={signIn}>
+    <span className="eyebrow">THE PRIMAL RECALIBRATION</span><h1>Welcome back</h1><p>Sign in to update your website.</p>
+    <label>Email address<input name="email" type="email" autoComplete="username" required /></label>
+    <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+    {error && <p className="admin-error">{error}</p>}
+    <button className="button button-dark" disabled={busy}>{busy ? "Signing in…" : "Sign in"} <ArrowUpRight size={15} /></button>
+  </form></main>;
+  if (!authorized) return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website. Please contact your website administrator.</p><button className="button button-outline" onClick={signOut}><LogOut size={15} /> Sign out</button></div></main>;
+
+  return <main className="admin-screen admin-dashboard">
+    <header className="admin-heading"><div><span className="eyebrow">THE PRIMAL RECALIBRATION</span><h1>Your website</h1><p>Update your events, offers and articles here. No technical knowledge needed.</p></div><button className="button button-outline" onClick={signOut}><LogOut size={15} /> Sign out</button></header>
+    <section className="admin-help"><b>What would you like to update?</b><span>Choose a section below, then add or edit an item. Your changes appear on the website when published.</span></section>
+    <nav className="admin-toolbar"><div className="admin-tabs">
+      {(["event", "special", "article"] as Kind[]).map(item => <button key={item} className={!showEnquiries && kind === item ? "active" : ""} onClick={() => { setKind(item); setShowEnquiries(false); setEditorOpen(false); setError(""); setNotice(""); }}>
+        {item === "event" ? <CalendarDays size={16} /> : item === "special" ? <Gift size={16} /> : <FileText size={16} />} {names[item]}
+      </button>)}
+      <button className={showEnquiries ? "active" : ""} onClick={() => { setShowEnquiries(true); setEditorOpen(false); setError(""); setNotice(""); }}><Inbox size={16} /> Messages</button>
+    </div>
+    {!showEnquiries && <button className="button button-dark" onClick={startNew}><Plus size={16} /> Add {kind === "event" ? "event" : kind === "special" ? "special" : "article"}</button>}
+    </nav>
+    {notice && <div className="admin-message" role="status">{notice}</div>}
+    {error && <div className="admin-error" role="alert">{error}</div>}
+
+    {editorOpen && !showEnquiries && <form className="admin-editor" onSubmit={save}>
+      <div className="editor-heading"><div><span className="eyebrow">{editing ? "MAKE A CHANGE" : "ADD SOMETHING NEW"}</span><h2>{editing ? "Edit" : "Add"} {kind === "event" ? "event" : kind === "special" ? "special" : "article"}</h2></div><button type="button" className="icon-close" onClick={() => setEditorOpen(false)} aria-label="Close"><X size={20} /></button></div>
+      <div className="admin-form-grid">
+        <label className="span-two">What is the title?<input required maxLength={180} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder={kind === "event" ? "e.g. Men's Leadership Workshop" : kind === "special" ? "e.g. December Coaching Offer" : "e.g. Finding Your Direction"} /></label>
+        <label className="span-two">A short introduction<textarea rows={3} maxLength={350} value={form.summary} onChange={e => setForm({ ...form, summary: e.target.value })} placeholder="A few sentences to introduce this item." /></label>
+        <label className="span-two">More details <span className="optional">(optional)</span><textarea rows={6} value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} placeholder="Add the full details here. You can leave this blank." /></label>
+        <label className="span-two image-upload"><span>Add a photo <span className="optional">(optional, up to 5 MB)</span></span><span className="upload-box"><ImagePlus size={18} />{image ? image.name : "Choose photo from your device"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImage(e.target.files?.[0] || null)} /></span></label>
+        {kind === "event" && <>
+          <label>Date and time<input type="datetime-local" value={form.starts_at} onChange={e => setForm({ ...form, starts_at: e.target.value })} /></label>
+          <label>Location<input value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} placeholder="Where will it happen?" /></label>
+          <label>Finish date and time <span className="optional">(optional)</span><input type="datetime-local" value={form.ends_at} onChange={e => setForm({ ...form, ends_at: e.target.value })} /></label>
+        </>}
+      </div>
+      <label className="publish-toggle"><input type="checkbox" checked={form.published} onChange={e => setForm({ ...form, published: e.target.checked })} /> Show this on the website</label>
+      <div className="editor-actions"><button className="button button-dark" disabled={busy}><Save size={16} /> {busy ? "Saving…" : "Save changes"}</button><button type="button" className="button button-outline" onClick={() => setEditorOpen(false)}>Cancel</button></div>
+    </form>}
+
+    <section className="admin-entry-list">
+      <div className="admin-list-head"><div><span className="eyebrow">{showEnquiries ? "CONTACT FORM" : "YOUR CONTENT"}</span><h2>{showEnquiries ? "Messages from visitors" : names[kind]}</h2></div></div>
+      {showEnquiries ? (enquiries.length ? enquiries.map(item => <article className="admin-entry enquiry-row" key={item.id}><div className="admin-entry-info"><b>{item.name}</b><small>{item.email}{item.phone ? " · " + item.phone : ""} · {new Date(item.created_at).toLocaleString("en-AU")}</small><p>{item.message}</p></div><select aria-label={"Message status for " + item.name} value={item.status} onChange={e => updateEnquiry(item.id, e.target.value as Enquiry["status"])}><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></article>) : <div className="admin-empty">No messages yet.</div>)
+      : (entries.length ? entries.map(entry => <article className="admin-entry" key={entry.id}><div className="admin-entry-thumb">{entry.image_url ? <img src={entry.image_url} alt="" /> : <span>{kind === "event" ? <CalendarDays size={18} /> : kind === "special" ? <Gift size={18} /> : <FileText size={18} />}</span>}</div><div className="admin-entry-info"><b>{entry.title}</b><small>{entry.published ? "Visible on website" : "Saved as draft"}</small><span className={entry.published ? "status-published" : "status-draft"}>{entry.published ? "Published" : "Draft"}</span></div><div className="admin-entry-actions"><button onClick={() => startEdit(entry)} aria-label={"Edit " + entry.title}><Pencil size={16} /></button><button onClick={() => removeEntry(entry.id)} aria-label={"Delete " + entry.title}><Trash2 size={16} /></button></div></article>) : <div className="admin-empty">There are no {names[kind].toLowerCase()} yet. Select “Add {kind === "event" ? "event" : kind === "special" ? "special" : "article"}” to create the first one.</div>)}
+    </section>
+  </main>;
 }
