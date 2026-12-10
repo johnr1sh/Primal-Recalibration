@@ -109,7 +109,7 @@ export function SiteHeader() {
               <div className="menu-aside-block"><small>SESSIONS</small><p>Online coaching across Australia.</p></div>
               <div className="menu-aside-block"><small>START HERE</small><p>Have a question or want to talk through your next step?</p></div>
               <div className="menu-booking">
-                <a href="https://calendly.com/admin-theprimalrecalibration/30min" target="_blank" rel="noreferrer" onClick={() => setOpen(false)}>
+                <Link href="/contact#booking" onClick={() => setOpen(false)}>
                   Book a conversation <ArrowUpRight size={16} />
                 </a>
               </div>
@@ -143,7 +143,7 @@ export function SiteFooter() {
           <span className="footer-label">Get in touch</span>
           <Link href="/contact">Contact John</Link>
           <Link href="/privacy">Privacy</Link>
-          <a href="https://calendly.com/admin-theprimalrecalibration/30min" target="_blank" rel="noreferrer">Book a conversation <ArrowUpRight size={13} /></a>
+          <Link href="/contact#booking">Book a conversation <ArrowUpRight size={13} /></Link>
         </nav>
       </div>
       <div className="footer-bottom">

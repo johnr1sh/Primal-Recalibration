@@ -126,7 +126,7 @@ export default async function HomePage() {
           <h2>A conversation can change the way forward.</h2>
           <p>Speak with John about coaching, online sessions or what might be right for your situation.</p>
         </div>
-        <Link className="button" href="https://calendly.com/admin-theprimalrecalibration/30min" target="_blank" rel="noreferrer">
+        <Link className="button" href="/contact#booking">
           Book a conversation <MessageCircle size={16} /><ArrowUpRight size={15} />
         </Link>
       </section>

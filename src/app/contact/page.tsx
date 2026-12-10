@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { ContactForm } from './contact-form';
 
 export const metadata: Metadata = {
-  title: 'Contact',
-  description: 'Talk with John England about coaching or an upcoming event.',
+  title: 'Book a Conversation',
+  description: 'Request an introductory coaching conversation with John England.',
 };
 
 export default function ContactPage() {
@@ -12,13 +12,14 @@ export default function ContactPage() {
       <section className="page-hero page-hero-contact">
         <div className="page-hero-inner">
           <h1>Make the first<br /><em>move.</em></h1>
-          <p>You do not need to have every detail worked out. Share what brings you here and start with a conversation.</p>
+          <p>Request a conversation with John. Choose a time that suits you and he will get back to you to confirm the details.</p>
         </div>
       </section>
-      <section className="section-wrap contact-layout">
+      <section className="section-wrap contact-layout" id="booking">
         <div className="contact-aside">
           <h2>Start where <em>you are.</em></h2>
-          <p>Use the form to ask about coaching or an upcoming event. Share only what you are comfortable sharing.</p>
+          <p>This is a request, not an automatically confirmed appointment. John will review your preferred time and contact you directly to confirm.</p>
+          <p>Online conversations are available across Australia.</p>
         </div>
         <ContactForm />
       </section>
