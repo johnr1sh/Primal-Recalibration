@@ -369,8 +369,8 @@ footer{flex-shrink:0;margin-top:auto}
 .brand{gap:13px}
 .brand-mark{width:58px;height:58px;border-radius:50%;background:#082c30;flex:0 0 auto}
 .brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
-.brand-wordmark b{font-size:11px;letter-spacing:1.1px;color:#082c30}
-.brand-wordmark small{font-size:8px;letter-spacing:1.05px;color:#9a7a3e}
+.brand-wordmark b{font-size:10px;letter-spacing:.65px;color:#082c30;white-space:nowrap}
+.brand-wordmark small{font-size:7px;letter-spacing:.75px;color:#9a7a3e;white-space:nowrap}
 .topbar{height:84px}
 .home-hero{max-width:1240px;padding-top:70px;padding-bottom:72px;grid-template-columns:1fr .92fr;gap:clamp(35px,6vw,78px)}
 .home-eyebrow{color:#9a793c;letter-spacing:1.25px}
