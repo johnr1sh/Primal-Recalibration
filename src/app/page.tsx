@@ -20,7 +20,7 @@ export default async function HomePage(){
         </div>
       </div>
       <aside className="home-hero-panel" aria-label="The recalibration approach">
-        <span className="home-panel-label">THE REcalibration APPROACH</span>
+        <span className="home-panel-label">THE APPROACH</span>
         <ol>
           <li><span>01</span><div><b>Pause</b><small>Make room to notice what matters.</small></div></li>
           <li><span>02</span><div><b>Reflect</b><small>Get clear on where you are.</small></div></li>
