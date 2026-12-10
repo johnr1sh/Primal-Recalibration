@@ -38,6 +38,7 @@ export default async function HomePage() {
           <div className="home7-signoff">Born of Fire. Forged in Purpose.</div>
         </div>
         <span className="home7-doodle" aria-hidden="true" />
+        <div className="ambient-orbit" aria-hidden="true"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="82"/><circle cx="120" cy="120" r="104"/><path d="M16 120h208M120 16v208M47 47l146 146M193 47L47 193"/></svg></div>
       </section>
 
       <section className="home-photo-band">

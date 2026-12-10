@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowUpRight, X } from 'lucide-react';
 
 const nav = [
@@ -29,11 +30,16 @@ function BrandLockup({ footer = false }: { footer?: boolean }) {
 export function SiteHeader() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
+  useEffect(() => { setMounted(true); }, []);
+
   useEffect(() => {
     if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     function closeOutside(event: PointerEvent) {
       const target = event.target;
       if (!(target instanceof Node)) return;
@@ -49,6 +55,7 @@ export function SiteHeader() {
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('keydown', closeEscape);
     return () => {
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener('pointerdown', closeOutside);
       document.removeEventListener('keydown', closeEscape);
     };
@@ -72,17 +79,19 @@ export function SiteHeader() {
         ref={triggerRef}
         type="button"
         className="header-menu-button"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen((value) => !value)}
         aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
         aria-expanded={open}
         aria-controls="primal-navigation"
+        aria-haspopup="dialog"
       >
         <span>{open ? 'CLOSE' : 'MENU'}</span>
         {open ? <X size={25} strokeWidth={1.5} /> : <span className="menu-lines" aria-hidden="true"><i /><i /><i /></span>}
       </button>
 
-      {open && (
-        <div className="menu-panel" id="primal-navigation" ref={menuRef}>
+      {mounted && open && createPortal(
+        <div className="menu-backdrop" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <div className="menu-panel" id="primal-navigation" ref={menuRef} role="dialog" aria-modal="true" aria-label="Main navigation">
           <div className="menu-panel-head">
             <Link className="brand" href="/" onClick={() => setOpen(false)}><BrandLockup /></Link>
             <button className="menu-close" type="button" onClick={() => setOpen(false)}><span>Close</span><X size={21} /></button>
@@ -107,6 +116,8 @@ export function SiteHeader() {
             </aside>
           </div>
         </div>
+        </div>,
+        document.body
       )}
     </header>
   );

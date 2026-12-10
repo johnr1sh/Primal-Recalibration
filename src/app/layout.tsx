@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { SiteHeader, SiteFooter } from '@/components/site-shell';
+import { ExperienceLayer } from '@/components/experience-layer';
 import './globals.css';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://theprimalrecalibration.com.au';
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-AU">
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+        <ExperienceLayer />
         <SiteHeader />
         {children}
         <SiteFooter />
