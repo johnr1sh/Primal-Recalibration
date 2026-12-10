@@ -17,14 +17,8 @@ const nav = [
 ];
 
 function BrandMark(){
-  return <span className="brand-mark" aria-hidden="true">
-    <svg viewBox="0 0 40 40" fill="none">
-      <rect x=".5" y=".5" width="39" height="39" rx="11.5" fill="#1C4A3B"/>
-      <circle cx="20" cy="20" r="10.2" stroke="#D9F36A" strokeWidth="1.7"/>
-      <path d="M20 7.8v4.3M20 27.9v4.3M7.8 20h4.3M27.9 20h4.3" stroke="#D9F36A" strokeWidth="1.5" strokeLinecap="round"/>
-      <path d="m17 23 3-11 3 11-3-2.1L17 23Z" fill="#D9F36A"/>
-      <circle cx="20" cy="20" r="2" fill="#1C4A3B" stroke="#D9F36A" strokeWidth="1.2"/>
-    </svg>
+  return <span className="brand-mark">
+    <img src="https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png" alt="The Primal Recalibration gold lion crest"/>
   </span>;
 }
 
@@ -56,7 +50,7 @@ export function SiteHeader(){
   return <header className="topbar">
     <Link className="brand" href="/" aria-label="The Primal Recalibration home" onClick={()=>setOpen(false)}>
       <BrandMark/>
-      <span className="brand-wordmark"><b>PRIMAL</b><small>RECALIBRATION</small></span>
+      <span className="brand-wordmark"><b>MEN’S PURPOSE</b><small>& MASCULINE LEADERSHIP</small></span>
     </Link>
     <nav className="desktop-nav" aria-label="Main navigation">
       {nav.map(item=><Link className={path.startsWith(item.href)?'nav-active':''} href={item.href} key={item.href}>
