@@ -74,7 +74,7 @@ export function SiteFooter(){
   return <footer className="site-footer">
     <div className="footer-inner">
       <div className="footer-brand-block">
-        <Link className="brand footer-brand" href="/"><BrandMark/><span className="brand-wordmark"><b>PRIMAL</b><small>RECALIBRATION</small></span></Link>
+        <Link className="brand footer-brand" href="/"><BrandMark/><span className="brand-wordmark"><b>MEN’S PURPOSE</b><small>& MASCULINE LEADERSHIP</small></span></Link>
         <p>Men’s purpose and masculine leadership.<br/>Make space for a more intentional way forward.</p>
       </div>
       <div className="footer-links">
