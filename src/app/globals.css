@@ -840,3 +840,69 @@ body {
  [data-reveal] { opacity: 1; transform: none; transition: none; }
  .ambient-orbit circle:nth-child(2), .home7-doodle::before, .home7-doodle::after { animation: none; }
 }
+
+
+/* Contrast and interaction reliability pass */
+:root {
+  --text-primary: #f4f4f0;
+  --text-secondary: #c0c2bb;
+  --text-muted-readable: #a5aaa1;
+}
+body { color: var(--text-primary); }
+p { color: inherit; }
+.page-hero::before, .page-hero::after,
+.home7-copy::before, .home7-copy::after,
+.home7-doodle, .ambient-orbit { pointer-events: none; }
+.page-hero-inner, .home7-copy, .home7-actions { position: relative; z-index: 2; }
+.page-hero-inner > p, .home7-copy > p { color: #c4c7bf; }
+.section-wrap p, .home-statement p, .home-method-head p,
+.home-step p, .home-specials-copy p, .entry-card-copy p { color: #b4b8af; }
+.entry-meta, .entry-card .entry-meta { color: #b3b7ae; }
+.footer-brand-block p, .footer-links a, .footer-bottom { color: #b0b4ab; }
+.menu-aside-block p, .menu-aside-block a { color: #e1e3dc; }
+.button, .button-dark, .button-light, .button-outline {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.button:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 4px;
+}
+.button:disabled, button:disabled {
+  cursor: not-allowed;
+  opacity: .62;
+  transform: none;
+  box-shadow: none;
+}
+.contact-form label { color: #f0f1eb; }
+.contact-form .optional { color: #b6bbb0; }
+.contact-form input, .contact-form textarea {
+  color: #fff;
+  caret-color: var(--lime);
+  background: #171a18;
+}
+.contact-form input::placeholder, .contact-form textarea::placeholder { color: #a1a69c; opacity: 1; }
+.contact-form .form-privacy { color: #b0b5aa !important; }
+.contact-form .form-message { color: #ffd0c5; }
+.form-success { color: #d8ff62; }
+.form-success p { color: #fff; }
+.home-contact { color: #11150a; }
+.home-contact h2 { color: #11150a; }
+.home-contact p { color: #303a13; }
+.admin-screen .eyebrow { color: #776331; }
+.admin-screen .admin-login .eyebrow { color: #776331; }
+.admin-screen .admin-heading .eyebrow,
+.admin-screen .admin-list-head .eyebrow,
+.admin-screen .editor-heading .eyebrow { color: #776331; }
+.admin-screen .admin-help span,
+.admin-screen .admin-login p,
+.admin-screen .admin-heading p,
+.admin-screen .admin-entry-info small { color: #56645a; }
+.admin-screen .admin-tabs button { color: #405247; }
+.admin-screen .admin-tabs button.active { color: #182d22; }
+.admin-screen .admin-empty { color: #58665b; }
+.admin-screen input::placeholder, .admin-screen textarea::placeholder { color: #68756b; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

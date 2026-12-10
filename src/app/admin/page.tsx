@@ -143,12 +143,24 @@ export default function AdminPage() {
 
   async function updateEnquiry(id: string, status: Enquiry["status"]) {
     if (!supabaseBrowser) return;
-    const { error: updateError } = await supabaseBrowser.from("contact_enquiries").update({ status }).eq("id", id);
-    if (updateError) setError(updateError.message);
-    else await loadEnquiries();
+    setError("");
+    try {
+      const { error: updateError } = await supabaseBrowser.from("contact_enquiries").update({ status }).eq("id", id);
+      if (updateError) throw updateError;
+      setNotice("Message status updated.");
+      await loadEnquiries();
+    } catch {
+      setError("We could not update this message. Please try again.");
+    }
   }
 
-  async function signOut() { if (supabaseBrowser) await supabaseBrowser.auth.signOut(); }
+  async function signOut() {
+    if (!supabaseBrowser) return;
+    setError("");
+    const { error: signOutError } = await supabaseBrowser.auth.signOut();
+    if (signOutError) setError("You could not be signed out. Please try again.");
+    else { setSession(false); setAuthorized(null); }
+  }
 
   if (checking) return <main className="admin-screen"><div className="admin-loading">Getting things ready…</div></main>;
   if (!supabaseBrowser) return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured yet. Please contact the person who built the website.</p></div></main>;
@@ -157,7 +169,7 @@ export default function AdminPage() {
     <label>Email address<input name="email" type="email" autoComplete="username" required /></label>
     <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
     {error && <p className="admin-error">{error}</p>}
-    <button className="button button-dark" disabled={busy}>{busy ? "Signing in…" : "Sign in"} <ArrowUpRight size={15} /></button>
+    <button type="submit" className="button button-dark" disabled={busy}>{busy ? "Signing in…" : "Sign in"} <ArrowUpRight size={15} /></button>
   </form></main>;
   if (!authorized) return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website. Please contact your website administrator.</p><button className="button button-outline" onClick={signOut}><LogOut size={15} /> Sign out</button></div></main>;
 
@@ -189,7 +201,7 @@ export default function AdminPage() {
         </>}
       </div>
       <label className="publish-toggle"><input type="checkbox" checked={form.published} onChange={e => setForm({ ...form, published: e.target.checked })} /> Show this on the website</label>
-      <div className="editor-actions"><button className="button button-dark" disabled={busy}><Save size={16} /> {busy ? "Saving…" : "Save changes"}</button><button type="button" className="button button-outline" onClick={() => setEditorOpen(false)}>Cancel</button></div>
+      <div className="editor-actions"><button type="submit" className="button button-dark" disabled={busy}><Save size={16} /> {busy ? "Saving…" : "Save changes"}</button><button type="button" className="button button-outline" onClick={() => setEditorOpen(false)}>Cancel</button></div>
     </form>}
 
     <section className="admin-entry-list">
