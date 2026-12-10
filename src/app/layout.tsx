@@ -6,11 +6,12 @@ const siteUrl=process.env.NEXT_PUBLIC_SITE_URL||'https://theprimalrecalibration.
 export const metadata:Metadata={
   metadataBase:new URL(siteUrl),
   title:{default:'The Primal Recalibration | Men’s Purpose & Masculine Leadership Coach',template:'%s | The Primal Recalibration'},
-  description:'The Primal Recalibration supports men to reconnect with purpose, lead themselves with intention and create a more grounded way forward.',
+  description:'Men’s purpose and masculine leadership coaching in Australia. Reclaim your fire, rebuild direction and lead with greater clarity and intention.',
   applicationName:'The Primal Recalibration',
   alternates:{canonical:'/'},
-  openGraph:{type:'website',url:siteUrl,siteName:'The Primal Recalibration',title:'The Primal Recalibration | Men’s Purpose & Masculine Leadership Coach',description:'Reconnect with purpose. Lead with intention. Move forward with clarity.'},
-  twitter:{card:'summary_large_image',title:'The Primal Recalibration',description:'Men’s purpose and masculine leadership.'},
+  openGraph:{type:'website',url:siteUrl,siteName:'The Primal Recalibration',title:'The Primal Recalibration | Men’s Purpose & Masculine Leadership Coach',description:'Men’s purpose and masculine leadership coaching in Australia. Reclaim your fire, rebuild direction and lead with greater clarity and intention.',images:[{url:'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png',width:800,height:800,alt:'The Primal Recalibration gold lion crest'}]},
+  twitter:{card:'summary_large_image',title:'The Primal Recalibration',description:'Men’s purpose and masculine leadership.',images:[{url:'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png',alt:'The Primal Recalibration gold lion crest'}]},
+  icons:{icon:[{url:'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png'}],apple:[{url:'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png'}]},
   robots:{index:true,follow:true},
 };
 export const viewport:Viewport={width:'device-width',initialScale:1,viewportFit:'cover',themeColor:'#1c4a3b'};
