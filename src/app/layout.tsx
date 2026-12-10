@@ -14,7 +14,7 @@ export const metadata:Metadata={
   icons:{icon:[{url:'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png'}],apple:[{url:'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png'}]},
   robots:{index:true,follow:true},
 };
-export const viewport:Viewport={width:'device-width',initialScale:1,viewportFit:'cover',themeColor:'#1c4a3b'};
+export const viewport:Viewport={width:'device-width',initialScale:1,viewportFit:'cover',themeColor:'#082c30'};
 export default function RootLayout({children}:{children:React.ReactNode}){
  const schema={'@context':'https://schema.org','@type':'Organization',name:'The Primal Recalibration',url:siteUrl,description:'Men’s purpose and masculine leadership.'};
  return <html lang="en-AU"><body><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema)}}/><SiteHeader/>{children}<SiteFooter/></body></html>;
