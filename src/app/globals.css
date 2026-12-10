@@ -45,7 +45,7 @@ footer{flex-shrink:0;margin-top:auto}
 .art-label-top{left:5%;top:45px}
 .art-label-bottom{right:4%;bottom:60px}
 .art-label-icon{width:34px;height:34px;border-radius:10px;background:#eaf4df;color:#58833c;display:grid;place-items:center}
-.art-label-leaf{background:#fffdf80e6;color:#b8744b}
+.art-label-leaf{background:#fff0e6;color:#b8744b}
 .art-label b{display:block;font-size:11px}
 .art-label small{display:block;color:#859087;font-size:9px;margin-top:4px}
 .art-label-arrow{color:#77926e;margin-left:4px}
@@ -99,7 +99,7 @@ footer{flex-shrink:0;margin-top:auto}
 .empty-content{min-height:115px;margin-top:25px;padding:24px;border:1px dashed #dfe6df;border-radius:10px;display:flex;align-items:center;color:#849087;font-size:12px;line-height:1.7}
 .empty-content p{margin:0;max-width:650px}
 .quick-access{max-width:1168px;margin:0 auto 65px;background:#082c30;border-radius:14px;color:#fffdf8;padding:31px 35px;display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:18px;position:relative;overflow:hidden}
-.quick-access-mark{width:42px;height:42px;border-radius:11px;background:#fffdf8fff18;color:var(--lime);display:grid;place-items:center}
+.quick-access-mark{width:42px;height:42px;border-radius:11px;background:#ffffff18;color:var(--lime);display:grid;place-items:center}
 .quick-access-copy .campus-overline{color:#e0d3b1}
 .quick-access-copy h2{font:800 20px Manrope;letter-spacing:-.5px;margin:6px 0}
 .quick-access-copy p{color:#e8dfcc;font-size:12px;margin:0;line-height:1.6}
@@ -313,8 +313,8 @@ footer{flex-shrink:0;margin-top:auto}
 .home-text-link{display:inline-flex;align-items:center;gap:7px;color:#8b6c32;font-size:12px;font-weight:700}
 .home-hero-panel{background:#082c30;color:#fffdf8;border-radius:14px;padding:32px 30px;max-width:430px;width:100%;justify-self:end}
 .home-panel-label,.home-panel-foot{font-size:9px;font-weight:800;letter-spacing:1.6px;color:#e0d3b1}
-.home-hero-panel ol{list-style:none;margin:25px 0 27px;padding:0;border-top:1px solid #fffdf8fff25}
-.home-hero-panel li{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:17px 0;border-bottom:1px solid #fffdf8fff25}
+.home-hero-panel ol{list-style:none;margin:25px 0 27px;padding:0;border-top:1px solid #ffffff25}
+.home-hero-panel li{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:17px 0;border-bottom:1px solid #ffffff25}
 .home-hero-panel li>span{font:700 11px Manrope;color:#d1ad62;padding-top:2px}
 .home-hero-panel li b{display:block;font:700 15px Manrope}
 .home-hero-panel li small{display:block;color:#e8dfcc;font-size:11px;line-height:1.6;margin-top:5px}
@@ -333,8 +333,8 @@ footer{flex-shrink:0;margin-top:auto}
 .home-specials-content .entry-card-copy{padding:14px}
 .home-specials-content .entry-card h3{font-size:14px}
 .home-specials-content .entry-card-copy>p{font-size:11px}
-.home-specials-content .empty-content{margin:0;min-height:90px;padding:20px;border:1px solid #fffdf8fff35;color:#e8dfcc}
-.home-no-specials{margin:0;padding:22px;border:1px solid #fffdf8fff35;border-radius:10px;color:#e8dfcc;font-size:12px;line-height:1.7}
+.home-specials-content .empty-content{margin:0;min-height:90px;padding:20px;border:1px solid #ffffff35;color:#e8dfcc}
+.home-no-specials{margin:0;padding:22px;border:1px solid #ffffff35;border-radius:10px;color:#e8dfcc;font-size:12px;line-height:1.7}
 .home-insights{padding-top:62px}
 .home-contact{max-width:1168px;margin:0 auto 70px;padding:30px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:25px}
 .home-contact .campus-overline{color:#a1844d}
