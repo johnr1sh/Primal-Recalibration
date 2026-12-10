@@ -428,3 +428,28 @@ footer{flex-shrink:0;margin-top:auto}
 .home-hero-note{display:flex;align-items:center;gap:10px;margin-top:28px;color:#8b877c;font-size:9px;font-weight:700;letter-spacing:1px;flex-wrap:wrap}
 .home-hero-note span{color:#9a793c}
 .home-hero-note i{width:4px;height:4px;border-radius:50%;background:#c5a15a}
+
+
+/* Simple owner content manager */
+.admin-help{max-width:1168px;margin:0 auto 18px;padding:17px 19px;display:flex;flex-direction:column;gap:5px;border:1px solid #e8e1d3;border-radius:10px;background:#fffdf8}
+.admin-help b{font:700 13px Manrope;color:#10292b}
+.admin-help span{font-size:11px;line-height:1.65;color:#727b78}
+.admin-error{max-width:1168px;margin:12px auto;padding:12px 14px;border:1px solid #f0d1c8;border-radius:8px;background:#fff4f0;color:#9b3e2b;font-size:11px;line-height:1.6}
+.admin-editor label .optional{font-weight:400;color:#929b94}
+.admin-editor .publish-toggle{margin-top:16px;font-size:12px;color:#10292b}
+.admin-editor .publish-toggle input{accent-color:#082c30;width:16px;height:16px}
+.admin-editor .admin-form-grid{gap:16px}
+.admin-editor input,.admin-editor textarea{font-size:13px;padding:13px}
+.admin-editor textarea{line-height:1.65}
+.admin-editor .upload-box{min-height:48px;background:#f8f5ed;border-color:#d8cba9}
+.admin-editor .upload-box input{padding:0}
+.admin-entry-info small{font-size:10px}
+@media(max-width:650px){
+ .admin-help{margin-left:0;margin-right:0;padding:14px}
+ .admin-toolbar .button{width:100%}
+ .admin-tabs button{padding:10px 9px;font-size:10px}
+ .admin-editor .editor-actions{flex-direction:column}
+ .admin-editor .editor-actions .button{width:100%}
+ .admin-entry.enquiry-row{align-items:flex-start;flex-wrap:wrap}
+ .admin-entry.enquiry-row select{margin-left:59px}
+}
