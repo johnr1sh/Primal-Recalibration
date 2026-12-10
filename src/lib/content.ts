@@ -1,0 +1,52 @@
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+
+export type EntryType = 'event' | 'special' | 'article';
+export type ContentEntry = {
+  id: string;
+  entry_type: EntryType;
+  title: string;
+  slug: string;
+  summary: string | null;
+  body: string | null;
+  image_url: string | null;
+  location: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  cta_label: string | null;
+  cta_url: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  published: boolean;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function getEntries(entryType: EntryType, limit = 12): Promise<ContentEntry[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  let query = supabase.from('content_entries').select('*')
+    .eq('entry_type', entryType).eq('published', true);
+  query = entryType === 'event'
+    ? query.order('starts_at', { ascending: true, nullsFirst: false })
+    : query.order('published_at', { ascending: false });
+  const { data, error } = await query.limit(limit);
+  if (error) { console.error('Content lookup failed:', error.message); return []; }
+  return (data || []) as ContentEntry[];
+}
+
+export async function getEntry(entryType: EntryType, slug: string): Promise<ContentEntry | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('content_entries').select('*')
+    .eq('entry_type', entryType).eq('slug', slug).eq('published', true).maybeSingle();
+  if (error) { console.error('Content lookup failed:', error.message); return null; }
+  return (data as ContentEntry | null) ?? null;
+}
+
+export function formatDate(value: string | null, options?: Intl.DateTimeFormatOptions) {
+  if (!value) return 'Date to be announced';
+  return new Intl.DateTimeFormat('en-AU', {
+    day: 'numeric', month: 'long', year: 'numeric', ...options,
+  }).format(new Date(value));
+}
