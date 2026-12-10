@@ -50,7 +50,7 @@ export function SiteHeader(){
   return <header className="topbar">
     <Link className="brand" href="/" aria-label="The Primal Recalibration home" onClick={()=>setOpen(false)}>
       <BrandMark/>
-      <span className="brand-wordmark"><b>MEN’S PURPOSE</b><small>& MASCULINE LEADERSHIP</small></span>
+      <span className="brand-wordmark"><b>THE PRIMAL RECALIBRATION</b><small>BORN OF FIRE. FORGED IN PURPOSE.</small></span>
     </Link>
     <nav className="desktop-nav" aria-label="Main navigation">
       {nav.map(item=><Link className={path.startsWith(item.href)?'nav-active':''} href={item.href} key={item.href}>
@@ -75,7 +75,7 @@ export function SiteFooter(){
     <div className="footer-inner">
       <div className="footer-brand-block">
         <Link className="brand footer-brand" href="/"><BrandMark/><span className="brand-wordmark"><b>MEN’S PURPOSE</b><small>& MASCULINE LEADERSHIP</small></span></Link>
-        <p>Men’s purpose and masculine leadership.<br/>Make space for a more intentional way forward.</p>
+        <p>Born of fire. Forged in purpose.<br/>Make space for a more intentional way forward.</p>
       </div>
       <div className="footer-links">
         <span className="footer-label">EXPLORE</span>
