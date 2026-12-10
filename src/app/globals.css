@@ -424,3 +424,7 @@ footer{flex-shrink:0;margin-top:auto}
  .home-method-heading h2{font-size:25px}
  .home-method-list>div{grid-template-columns:38px 1fr;padding:15px 0}
 }
+
+.home-hero-note{display:flex;align-items:center;gap:10px;margin-top:28px;color:#8b877c;font-size:9px;font-weight:700;letter-spacing:1px;flex-wrap:wrap}
+.home-hero-note span{color:#9a793c}
+.home-hero-note i{width:4px;height:4px;border-radius:50%;background:#c5a15a}
