@@ -1,49 +1,77 @@
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, ArrowUpRight, Compass, Mountain, MoveUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpenText, CalendarDays, Compass, MessageCircle, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { getEntries } from '@/lib/content';
 import { EntryGrid } from '@/components/entry-list';
+import { PrimalIllustration } from '@/components/primal-illustration';
 
-export default async function HomePage() {
-  const [events,specials,articles] = await Promise.all([getEntries('event',3),getEntries('special',2),getEntries('article',3)]);
+export default async function HomePage(){
+  const [events,specials,articles]=await Promise.all([
+    getEntries('event',3),getEntries('special',2),getEntries('article',3),
+  ]);
+
   return <main>
-    <section className="hero"><div className="hero-photo"/><div className="hero-overlay"/>
-      <div className="hero-content"><span className="eyebrow eyebrow-light"><i/> MEN’S PURPOSE & MASCULINE LEADERSHIP</span>
-        <h1>Recalibrate your direction.<br/><em>Reconnect with what matters.</em></h1>
-        <p>A space for men to pause, get honest about where they are and choose how they want to move forward — with purpose, presence and personal responsibility.</p>
-        <div className="hero-actions"><Link href="/coaching" className="button button-accent">Explore the work <ArrowUpRight size={16}/></Link><Link href="/events" className="hero-text-link">Explore upcoming events <ArrowRight size={16}/></Link></div>
+    <section className="hero">
+      <div className="hero-copy">
+        <div className="campus-pill"><span/> MEN’S PURPOSE & MASCULINE LEADERSHIP</div>
+        <h1>Find your direction.<br/><span>Lead with intention.</span></h1>
+        <p className="hero-intro">The Primal Recalibration is a space for men to pause, reconnect with what matters and take a more considered step forward.</p>
+        <div className="hero-buttons">
+          <Link className="button button-dark" href="/contact">Start a conversation <ArrowUpRight size={16}/></Link>
+          <Link className="text-link" href="/coaching">Explore coaching <ArrowRight size={16}/></Link>
+        </div>
+        <div className="trust-line"><ShieldCheck size={16}/><span>Purpose. Clarity. Personal responsibility.</span></div>
       </div>
-      <div className="hero-bottom"><span>01 / PURPOSE</span><span>02 / PRESENCE</span><span>03 / RESPONSIBILITY</span><a href="#the-work" aria-label="Scroll to learn more"><ArrowDown size={17}/></a></div>
+      <PrimalIllustration/>
     </section>
 
-    <section className="intro-section section-wrap" id="the-work"><div className="intro-kicker"><span className="eyebrow">THE PRIMAL RECALIBRATION</span><span className="intro-number">01 — 04</span></div>
-      <div className="intro-content"><h2>Being busy is not the same as <em>moving forward.</em></h2><div className="intro-copy">
-        <p className="lead">It is easy to get caught in the pace of everyday life. Work, expectations and responsibility can leave very little room to ask whether the life you are building still reflects the man you want to be.</p>
-        <p>The Primal Recalibration creates space to take stock, reconnect with your values and bring more intention to the way you lead yourself, your relationships and your choices.</p>
-        <Link className="underlined-link" href="/about">Get to know the approach <ArrowUpRight size={15}/></Link>
-      </div></div>
+    <section className="intro-strip">
+      <div className="intro-strip-mark"><Compass size={21}/></div>
+      <div className="intro-strip-copy"><span className="campus-overline">A MOMENT TO RESET</span><h2>You don’t have to keep running on autopilot.</h2></div>
+      <p>Make room to think clearly about where you are, what matters and what you want to change.</p>
     </section>
 
-    <section className="principles-section"><div className="section-wrap principles-wrap">
-      <div className="principles-heading"><span className="eyebrow eyebrow-light">A GROUNDED APPROACH</span><h2>Start with what<br/><em>matters.</em></h2><p>Not a performance. Not another identity to wear. A practical return to the values that shape how you live.</p></div>
-      <div className="principle-list">
-        <article><span>01</span><div><Compass size={22}/><h3>Clarity</h3><p>See where you are, what is important and what needs your attention.</p></div></article>
-        <article><span>02</span><div><Mountain size={22}/><h3>Ownership</h3><p>Take responsibility for the choices within your control and the direction you set.</p></div></article>
-        <article><span>03</span><div><MoveUpRight size={22}/><h3>Intentional action</h3><p>Turn reflection into everyday decisions that align with your values.</p></div></article>
+    <section className="browse-section">
+      <div className="section-heading"><div><span className="campus-overline">EXPLORE THE WORK</span><h2>A place to start.</h2><p>Find the approach, experiences and ideas that fit the next step you want to take.</p></div></div>
+      <div className="service-grid">
+        <Link className="service-card" href="/coaching"><span className="service-icon"><Compass size={21}/></span><span className="service-overline">01 / PERSONAL DEVELOPMENT</span><h3>Coaching</h3><p>Explore your direction, values and the way you want to lead yourself.</p><span className="service-link">Explore coaching <ArrowUpRight size={15}/></span></Link>
+        <Link className="service-card" href="/events"><span className="service-icon"><Users size={21}/></span><span className="service-overline">02 / CONNECTION</span><h3>Events & experiences</h3><p>See upcoming opportunities to gather, learn and reflect.</p><span className="service-link">View events <ArrowUpRight size={15}/></span></Link>
+        <Link className="service-card" href="/insights"><span className="service-icon"><BookOpenText size={21}/></span><span className="service-overline">03 / PERSPECTIVES</span><h3>Insights</h3><p>Read ideas and reflections on purpose, presence and responsibility.</p><span className="service-link">Read insights <ArrowUpRight size={15}/></span></Link>
       </div>
-    </div></section>
-
-    <section className="coaching-teaser section-wrap"><div className="teaser-image"><div className="teaser-image-caption">A MOMENT TO RESET</div></div>
-      <div className="teaser-copy"><span className="eyebrow">THE WORK STARTS WITH YOU</span><h2>Make room for a more <em>intentional life.</em></h2><p>Whether you are looking for a place to begin, a conversation about coaching or an opportunity to connect with others, start by exploring what is available.</p><Link className="button button-dark" href="/coaching">Ways to work together <ArrowUpRight size={16}/></Link></div>
     </section>
 
-    <section className="content-section section-wrap"><div className="section-heading"><div><span className="eyebrow">COME TOGETHER</span><h2>Events & experiences</h2><p>Make time for connection, reflection and a fresh perspective.</p></div><Link className="underlined-link" href="/events">All events <ArrowUpRight size={15}/></Link></div><EntryGrid entries={events} type="event"/></section>
-
-    <section className="specials-band"><div className="specials-band-copy"><span className="eyebrow eyebrow-light">A PLACE TO BEGIN</span><h2>Explore what is <em>available now.</em></h2><p>Find current offers and ways to take the next step with The Primal Recalibration.</p><Link className="button button-light" href="/specials">View current specials <ArrowUpRight size={16}/></Link></div>
-      <div className="specials-preview">{specials.length ? <EntryGrid entries={specials.slice(0,1)} type="special"/> : <div className="specials-note"><span>NOW / NEXT</span><b>Start with a conversation.</b><p>Ask about current ways to connect and what is coming up.</p><Link href="/contact">Get in touch <ArrowUpRight size={15}/></Link></div>}</div>
+    <section className="process-section">
+      <div className="process-inner">
+        <div className="process-copy"><span className="campus-overline">THE APPROACH</span><h2>Clear the noise.<br/><span>Choose your next step.</span></h2><p>Recalibration can begin with a simple conversation. There is no need to arrive with everything worked out.</p><Link href="/about" className="text-link">Learn about the approach <ArrowRight size={16}/></Link></div>
+        <div className="process-steps">
+          <article><span>01</span><div><b>Pause</b><p>Take a moment to notice what is happening and what needs attention.</p></div></article>
+          <article><span>02</span><div><b>Get clear</b><p>Reconnect with your values and the direction you want to take.</p></div></article>
+          <article><span>03</span><div><b>Move forward</b><p>Turn that clarity into practical, intentional action.</p></div></article>
+        </div>
+      </div>
     </section>
 
-    <section className="content-section section-wrap"><div className="section-heading"><div><span className="eyebrow">THOUGHTS TO TAKE WITH YOU</span><h2>Insights & reflections</h2><p>Ideas that invite a pause and a more considered next step.</p></div><Link className="underlined-link" href="/insights">Read all insights <ArrowUpRight size={15}/></Link></div><EntryGrid entries={articles} type="article"/></section>
+    <section className="browse-section content-section">
+      <div className="section-heading"><div><span className="campus-overline">UPCOMING</span><h2>Events & experiences</h2><p>See what’s coming up and find an opportunity to take part.</p></div><Link className="subtle-link" href="/events">All events <ArrowRight size={15}/></Link></div>
+      <EntryGrid entries={events} type="event"/>
+    </section>
 
-    <section className="closing-section"><span className="eyebrow eyebrow-light">A DIFFERENT WAY FORWARD CAN START HERE</span><h2>Begin with an honest<br/><em>conversation.</em></h2><p>You do not need to have every answer. You only need to be willing to start.</p><Link href="/contact" className="button button-accent">Start a conversation <ArrowUpRight size={16}/></Link></section>
+    <section className="quick-access">
+      <div className="quick-access-mark"><Sparkles size={21}/></div>
+      <div className="quick-access-copy"><span className="campus-overline">CURRENT OPPORTUNITIES</span><h2>Something worth exploring?</h2><p>View current specials and ways to connect with The Primal Recalibration.</p></div>
+      <div className="quick-access-action"><Link className="button button-dark" href="/specials">See current specials <ArrowUpRight size={16}/></Link></div>
+    </section>
+
+    {specials.length>0&&<section className="browse-section compact-content"><div className="section-heading"><div><span className="campus-overline">AVAILABLE NOW</span><h2>Current specials</h2></div><Link className="subtle-link" href="/specials">View all <ArrowRight size={15}/></Link></div><EntryGrid entries={specials} type="special"/></section>}
+
+    <section className="browse-section content-section insights-section">
+      <div className="section-heading"><div><span className="campus-overline">THOUGHTS & PERSPECTIVES</span><h2>Ideas to take with you.</h2><p>Short reads for a little more clarity and a different perspective.</p></div><Link className="subtle-link" href="/insights">All insights <ArrowRight size={15}/></Link></div>
+      <EntryGrid entries={articles} type="article"/>
+    </section>
+
+    <section className="help-banner">
+      <div className="help-banner-copy"><span className="campus-overline">READY TO START?</span><h2>Begin with a conversation.</h2><p>Talk about what you’re looking for and find out whether the approach is right for you.</p></div>
+      <Link className="button button-light" href="/contact">Get in touch <ArrowUpRight size={16}/></Link>
+      <svg className="banner-art" viewBox="0 0 190 150" fill="none" aria-hidden="true"><circle cx="110" cy="80" r="58" stroke="white" strokeOpacity=".1" strokeWidth="1.5"/><circle cx="110" cy="80" r="40" stroke="white" strokeOpacity=".14" strokeWidth="1.5" strokeDasharray="3 6"/><path d="m110 34 9 46-9 45-9-45 9-46Z" fill="#D9F36A" fillOpacity=".8"/><circle cx="110" cy="80" r="5" fill="#D9F36A"/></svg>
+    </section>
   </main>;
 }
