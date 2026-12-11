@@ -36,6 +36,7 @@ export default function AdminPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [visibilityFilter, setVisibilityFilter] = useState<"all" | "published" | "draft">("all");
   const [messageFilter, setMessageFilter] = useState<"all" | Enquiry["status"]>("all");
+  const [selectedEnquiry, setSelectedEnquiry] = useState<Enquiry | null>(null);
 
   const verify = useCallback(async () => {
     if (!supabaseBrowser) { setAuthorized(false); setChecking(false); return; }
@@ -255,8 +256,16 @@ export default function AdminPage() {
         <span className="admin-result-count">{showEnquiries ? filteredEnquiries.length : filteredEntries.length} shown</span>
       </div>
       {showEnquiries
-        ? (filteredEnquiries.length ? filteredEnquiries.map(item => <article className="admin-entry enquiry-row" key={item.id}><div className="admin-entry-info"><b>{item.name}</b><small>{item.email}{item.phone ? " · " + item.phone : ""} · {new Date(item.created_at).toLocaleString("en-AU")}</small><p>{item.message}</p></div><select aria-label={"Message status for " + item.name} value={item.status} onChange={e => updateEnquiry(item.id, e.target.value as Enquiry["status"])}><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></article>) : <div className="admin-empty">{enquiries.length ? "No messages match your search or filter." : "No messages yet."}</div>)
+        ? (filteredEnquiries.length ? filteredEnquiries.map(item => <article className="admin-entry enquiry-row" key={item.id}><div className="admin-entry-info"><b>{item.name}</b><small>{item.email}{item.phone ? " · " + item.phone : ""} · {new Date(item.created_at).toLocaleString("en-AU")}</small><p className="enquiry-preview">{item.message}</p><button type="button" className="enquiry-view-button" onClick={() => setSelectedEnquiry(item)}>Read full message <ArrowUpRight size={13} /></button></div><select aria-label={"Message status for " + item.name} value={item.status} onChange={e => updateEnquiry(item.id, e.target.value as Enquiry["status"])}><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></article>) : <div className="admin-empty">{enquiries.length ? "No messages match your search or filter." : "No messages yet."}</div>)
         : (filteredEntries.length ? filteredEntries.map(entry => <article className="admin-entry" key={entry.id}><div className="admin-entry-thumb">{entry.image_url ? <img src={entry.image_url} alt="" /> : <span>{kind === "event" ? <CalendarDays size={18} /> : kind === "special" ? <Gift size={18} /> : <FileText size={18} />}</span>}</div><div className="admin-entry-info"><b>{entry.title}</b><small>{entry.published ? "Visible on website" : "Saved as draft"}</small><span className={entry.published ? "status-published" : "status-draft"}>{entry.published ? "Published" : "Draft"}</span></div><div className="admin-entry-actions"><button onClick={() => startEdit(entry)} aria-label={"Edit " + entry.title}><Pencil size={16} /></button><button onClick={() => removeEntry(entry.id)} aria-label={"Delete " + entry.title}><Trash2 size={16} /></button></div></article>) : <div className="admin-empty">{entries.length ? "No content matches your search or filter." : `There are no ${names[kind].toLowerCase()} yet. Select “Add ${kind === "event" ? "event" : kind === "special" ? "special" : "article"}” to create the first one.`}</div>)}
     </section>
+    {selectedEnquiry && <div className="enquiry-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedEnquiry(null); }}>
+      <section className="enquiry-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-modal-title">
+        <header><div><span className="eyebrow">VISITOR MESSAGE</span><h2 id="enquiry-modal-title">{selectedEnquiry.name}</h2></div><button type="button" className="icon-close" onClick={() => setSelectedEnquiry(null)} aria-label="Close message"><X size={20} /></button></header>
+        <div className="enquiry-modal-meta"><a href={"mailto:" + selectedEnquiry.email}>{selectedEnquiry.email}</a>{selectedEnquiry.phone && <a href={"tel:" + selectedEnquiry.phone}>{selectedEnquiry.phone}</a>}<span>{new Date(selectedEnquiry.created_at).toLocaleString("en-AU")}</span></div>
+        <p className="enquiry-full-message">{selectedEnquiry.message}</p>
+        <footer><a className="button button-dark" href={"mailto:" + selectedEnquiry.email}>Reply by email <ArrowUpRight size={15} /></a><button type="button" className="button button-outline" onClick={() => setSelectedEnquiry(null)}>Close</button></footer>
+      </section>
+    </div>}
   </main>;
 }
