@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { ArrowUpRight, CalendarDays, FileText, Gift, ImagePlus, Inbox, LogOut, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, FileText, Gift, ImagePlus, Inbox, LogOut, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 
 type Kind = "event" | "special" | "article";
 type Entry = {
@@ -33,6 +33,9 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "published" | "draft">("all");
+  const [messageFilter, setMessageFilter] = useState<"all" | Enquiry["status"]>("all");
 
   const verify = useCallback(async () => {
     if (!supabaseBrowser) { setAuthorized(false); setChecking(false); return; }
@@ -162,6 +165,20 @@ export default function AdminPage() {
     else { setSession(false); setAuthorized(null); }
   }
 
+  const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
+  const filteredEntries = entries.filter((entry) => {
+    const matchesSearch = !normalizedSearch || [entry.title, entry.slug, entry.summary || "", entry.body || ""]
+      .some((value) => value.toLocaleLowerCase().includes(normalizedSearch));
+    const matchesVisibility = visibilityFilter === "all" ||
+      (visibilityFilter === "published" ? entry.published : !entry.published);
+    return matchesSearch && matchesVisibility;
+  });
+  const filteredEnquiries = enquiries.filter((item) => {
+    const matchesSearch = !normalizedSearch || [item.name, item.email, item.phone || "", item.message]
+      .some((value) => value.toLocaleLowerCase().includes(normalizedSearch));
+    return matchesSearch && (messageFilter === "all" || item.status === messageFilter);
+  });
+
   if (checking) return <main className="admin-screen"><div className="admin-loading">Getting things ready…</div></main>;
   if (!supabaseBrowser) return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured yet. Please contact the person who built the website.</p></div></main>;
   if (!session) return <main className="admin-screen"><form className="admin-login" onSubmit={signIn}>
@@ -177,10 +194,10 @@ export default function AdminPage() {
     <header className="admin-heading"><div><span className="eyebrow">THE PRIMAL RECALIBRATION</span><h1>Your website</h1><p>Update your events, offers and articles here. No technical knowledge needed.</p></div><button className="button button-outline" onClick={signOut}><LogOut size={15} /> Sign out</button></header>
     <section className="admin-help"><b>What would you like to update?</b><span>Choose a section below, then add or edit an item. Your changes appear on the website when published.</span></section>
     <nav className="admin-toolbar"><div className="admin-tabs">
-      {(["event", "special", "article"] as Kind[]).map(item => <button key={item} className={!showEnquiries && kind === item ? "active" : ""} onClick={() => { setKind(item); setShowEnquiries(false); setEditorOpen(false); setError(""); setNotice(""); }}>
+      {(["event", "special", "article"] as Kind[]).map(item => <button key={item} className={!showEnquiries && kind === item ? "active" : ""} onClick={() => { setKind(item); setShowEnquiries(false); setEditorOpen(false); setError(""); setNotice(""); setSearchTerm(""); setVisibilityFilter("all"); }}>
         {item === "event" ? <CalendarDays size={16} /> : item === "special" ? <Gift size={16} /> : <FileText size={16} />} {names[item]}
       </button>)}
-      <button className={showEnquiries ? "active" : ""} onClick={() => { setShowEnquiries(true); setEditorOpen(false); setError(""); setNotice(""); }}><Inbox size={16} /> Messages</button>
+      <button className={showEnquiries ? "active" : ""} onClick={() => { setShowEnquiries(true); setEditorOpen(false); setError(""); setNotice(""); setSearchTerm(""); setMessageFilter("all"); }}><Inbox size={16} /> Messages</button>
     </div>
     {!showEnquiries && <button className="button button-dark" onClick={startNew}><Plus size={16} /> Add {kind === "event" ? "event" : kind === "special" ? "special" : "article"}</button>}
     </nav>
@@ -206,8 +223,24 @@ export default function AdminPage() {
 
     <section className="admin-entry-list">
       <div className="admin-list-head"><div><span className="eyebrow">{showEnquiries ? "CONTACT FORM" : "YOUR CONTENT"}</span><h2>{showEnquiries ? "Messages from visitors" : names[kind]}</h2></div></div>
-      {showEnquiries ? (enquiries.length ? enquiries.map(item => <article className="admin-entry enquiry-row" key={item.id}><div className="admin-entry-info"><b>{item.name}</b><small>{item.email}{item.phone ? " · " + item.phone : ""} · {new Date(item.created_at).toLocaleString("en-AU")}</small><p>{item.message}</p></div><select aria-label={"Message status for " + item.name} value={item.status} onChange={e => updateEnquiry(item.id, e.target.value as Enquiry["status"])}><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></article>) : <div className="admin-empty">No messages yet.</div>)
-      : (entries.length ? entries.map(entry => <article className="admin-entry" key={entry.id}><div className="admin-entry-thumb">{entry.image_url ? <img src={entry.image_url} alt="" /> : <span>{kind === "event" ? <CalendarDays size={18} /> : kind === "special" ? <Gift size={18} /> : <FileText size={18} />}</span>}</div><div className="admin-entry-info"><b>{entry.title}</b><small>{entry.published ? "Visible on website" : "Saved as draft"}</small><span className={entry.published ? "status-published" : "status-draft"}>{entry.published ? "Published" : "Draft"}</span></div><div className="admin-entry-actions"><button onClick={() => startEdit(entry)} aria-label={"Edit " + entry.title}><Pencil size={16} /></button><button onClick={() => removeEntry(entry.id)} aria-label={"Delete " + entry.title}><Trash2 size={16} /></button></div></article>) : <div className="admin-empty">There are no {names[kind].toLowerCase()} yet. Select “Add {kind === "event" ? "event" : kind === "special" ? "special" : "article"}” to create the first one.</div>)}
+      <div className="admin-list-tools">
+        <label className="admin-search">
+          <Search size={16} aria-hidden="true" />
+          <input type="search" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder={showEnquiries ? "Search name, email or message" : "Search title or content"} aria-label={showEnquiries ? "Search messages" : "Search content"} />
+          {searchTerm && <button type="button" onClick={() => setSearchTerm("")} aria-label="Clear search"><X size={15} /></button>}
+        </label>
+        {showEnquiries
+          ? <select value={messageFilter} onChange={e => setMessageFilter(e.target.value as typeof messageFilter)} aria-label="Filter messages by status">
+              <option value="all">All statuses</option><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option>
+            </select>
+          : <select value={visibilityFilter} onChange={e => setVisibilityFilter(e.target.value as typeof visibilityFilter)} aria-label="Filter content by publication status">
+              <option value="all">All content</option><option value="published">Published</option><option value="draft">Drafts</option>
+            </select>}
+        <span className="admin-result-count">{showEnquiries ? filteredEnquiries.length : filteredEntries.length} shown</span>
+      </div>
+      {showEnquiries
+        ? (filteredEnquiries.length ? filteredEnquiries.map(item => <article className="admin-entry enquiry-row" key={item.id}><div className="admin-entry-info"><b>{item.name}</b><small>{item.email}{item.phone ? " · " + item.phone : ""} · {new Date(item.created_at).toLocaleString("en-AU")}</small><p>{item.message}</p></div><select aria-label={"Message status for " + item.name} value={item.status} onChange={e => updateEnquiry(item.id, e.target.value as Enquiry["status"])}><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></article>) : <div className="admin-empty">{enquiries.length ? "No messages match your search or filter." : "No messages yet."}</div>)
+        : (filteredEntries.length ? filteredEntries.map(entry => <article className="admin-entry" key={entry.id}><div className="admin-entry-thumb">{entry.image_url ? <img src={entry.image_url} alt="" /> : <span>{kind === "event" ? <CalendarDays size={18} /> : kind === "special" ? <Gift size={18} /> : <FileText size={18} />}</span>}</div><div className="admin-entry-info"><b>{entry.title}</b><small>{entry.published ? "Visible on website" : "Saved as draft"}</small><span className={entry.published ? "status-published" : "status-draft"}>{entry.published ? "Published" : "Draft"}</span></div><div className="admin-entry-actions"><button onClick={() => startEdit(entry)} aria-label={"Edit " + entry.title}><Pencil size={16} /></button><button onClick={() => removeEntry(entry.id)} aria-label={"Delete " + entry.title}><Trash2 size={16} /></button></div></article>) : <div className="admin-empty">{entries.length ? "No content matches your search or filter." : `There are no ${names[kind].toLowerCase()} yet. Select “Add ${kind === "event" ? "event" : kind === "special" ? "special" : "article"}” to create the first one.`}</div>)}
     </section>
   </main>;
 }
