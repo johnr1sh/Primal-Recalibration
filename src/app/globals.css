@@ -907,3 +907,90 @@ p { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Small usability refinements */
+.scroll-progress {
+  position: fixed;
+  z-index: 10001;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  background: rgba(255,255,255,.045);
+}
+.scroll-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg,var(--lime-dim),var(--lime));
+  box-shadow: 0 0 14px rgba(200,243,27,.45);
+  will-change: transform;
+}
+.back-to-top {
+  position: fixed;
+  z-index: 70;
+  right: clamp(16px,3vw,34px);
+  bottom: clamp(18px,3vw,34px);
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid rgba(200,243,27,.32);
+  border-radius: 50%;
+  background: rgba(19,22,19,.88);
+  color: var(--lime);
+  box-shadow: 0 12px 35px rgba(0,0,0,.32);
+  backdrop-filter: blur(16px);
+  transition: transform .2s ease,background .2s ease,border-color .2s ease;
+}
+.back-to-top:hover { transform: translateY(-4px); border-color: var(--lime); background: rgba(200,243,27,.12); }
+.back-to-top[hidden] { display: none; }
+.booking-faq-section {
+  display: grid;
+  grid-template-columns: minmax(240px,.8fr) minmax(0,1.2fr);
+  gap: clamp(35px,7vw,100px);
+  width: min(calc(100% - 48px),1320px);
+  margin: 0 auto 110px;
+  padding: clamp(30px,5vw,70px);
+  border: 1px solid var(--glass-border);
+  border-radius: 32px;
+  background: linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+}
+.booking-faq-intro h2 {
+  margin: 18px 0 14px;
+  color: var(--white);
+  font: 800 clamp(34px,4vw,54px)/1.02 var(--display);
+  letter-spacing: -.07em;
+}
+.booking-faq-intro h2 em { color: var(--lime); font-style: normal; }
+.booking-faq-intro > p { max-width: 330px; color: var(--text-secondary); }
+.booking-faq-list { border-top: 1px solid var(--glass-border); }
+.booking-faq-item { border-bottom: 1px solid var(--glass-border); }
+.booking-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 72px;
+  padding: 18px 2px;
+  color: var(--white);
+  font: 700 15px/1.4 var(--display);
+  cursor: pointer;
+  list-style: none;
+}
+.booking-faq-item summary::-webkit-details-marker { display: none; }
+.booking-faq-item summary svg { flex: 0 0 auto; color: var(--lime); transition: transform .2s ease; }
+.booking-faq-item[open] summary svg { transform: rotate(180deg); }
+.booking-faq-item > p { max-width: 650px; margin: -2px 32px 22px 2px; color: var(--text-secondary); font-size: 14px; }
+@media (max-width: 760px) {
+  .booking-faq-section { grid-template-columns: 1fr; gap: 24px; width: calc(100% - 28px); margin-bottom: 70px; padding: 27px 22px; border-radius: 24px; }
+  .booking-faq-intro h2 { font-size: 38px; }
+  .booking-faq-item summary { min-height: 66px; font-size: 13px; }
+  .booking-faq-item > p { font-size: 12px; }
+  .back-to-top { width: 44px; height: 44px; right: 14px; bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .back-to-top,.booking-faq-item summary svg { transition: none; }
+}
