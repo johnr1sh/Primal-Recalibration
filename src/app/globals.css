@@ -887,9 +887,10 @@ p { color: inherit; }
 .contact-form .form-message { color: #ffd0c5; }
 .form-success { color: #d8ff62; }
 .form-success p { color: #fff; }
-.home-contact { color: #11150a; }
-.home-contact h2 { color: #11150a; }
-.home-contact p { color: #303a13; }
+.home-contact { color: var(--text-primary); }
+.home-contact h2 { color: var(--text-primary); }
+.home-contact p { color: #d0d2c8; }
+.home-contact .home-kicker { color: var(--lime); }
 .admin-screen .eyebrow { color: #776331; }
 .admin-screen .admin-login .eyebrow { color: #776331; }
 .admin-screen .admin-heading .eyebrow,
