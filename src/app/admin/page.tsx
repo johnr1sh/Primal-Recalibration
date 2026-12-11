@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { ArrowUpRight, CalendarDays, FileText, Gift, ImagePlus, Inbox, LogOut, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Download, FileText, Gift, ImagePlus, Inbox, LogOut, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 
 type Kind = "event" | "special" | "article";
 type Entry = {
@@ -157,6 +157,22 @@ export default function AdminPage() {
     }
   }
 
+  function exportEnquiries() {
+    const columns: (keyof Enquiry)[] = ["name", "email", "phone", "message", "status", "created_at"];
+    const escapeCell = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const csv = [columns.join(","), ...filteredEnquiries.map(item => columns.map(column => escapeCell(item[column])).join(","))].join("\\r\\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "primal-recalibration-enquiries-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setNotice(`Exported ${filteredEnquiries.length} message(s).`);
+  }
+
   async function signOut() {
     if (!supabaseBrowser) return;
     setError("");
@@ -199,7 +215,7 @@ export default function AdminPage() {
       </button>)}
       <button className={showEnquiries ? "active" : ""} onClick={() => { setShowEnquiries(true); setEditorOpen(false); setError(""); setNotice(""); setSearchTerm(""); setMessageFilter("all"); }}><Inbox size={16} /> Messages</button>
     </div>
-    {!showEnquiries && <button className="button button-dark" onClick={startNew}><Plus size={16} /> Add {kind === "event" ? "event" : kind === "special" ? "special" : "article"}</button>}
+    {showEnquiries ? <button className="button button-outline" onClick={exportEnquiries} disabled={filteredEnquiries.length === 0}><Download size={16} /> Export CSV</button> : <button className="button button-dark" onClick={startNew}><Plus size={16} /> Add {kind === "event" ? "event" : kind === "special" ? "special" : "article"}</button>}
     </nav>
     {notice && <div className="admin-message" role="status">{notice}</div>}
     {error && <div className="admin-error" role="alert">{error}</div>}
