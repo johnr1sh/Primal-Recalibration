@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getEntries } from '@/lib/content';
-import { EntryGrid } from '@/components/entry-list';
+import { InsightsExplorer } from '@/components/insights-explorer';
 
 export const metadata: Metadata = {
   title: 'Insights',
@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default async function InsightsPage() {
-  const entries = await getEntries('article', 30);
+  const entries = await getEntries('article', 100);
   return (
     <main>
       <section className="page-hero page-hero-insights">
@@ -21,10 +21,10 @@ export default async function InsightsPage() {
         <div className="section-heading">
           <div>
             <h2>Recent writing</h2>
-            <p>Ideas to consider at your own pace.</p>
+            <p>Ideas to consider at your own pace. Search for a topic or browse at your own speed.</p>
           </div>
         </div>
-        <EntryGrid entries={entries} type="article" />
+        <InsightsExplorer entries={entries} />
       </section>
     </main>
   );
