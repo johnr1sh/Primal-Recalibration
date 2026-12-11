@@ -1158,3 +1158,20 @@ p { color: inherit; }
   .insights-sort select { flex: 1; max-width: 190px; }
   .insights-count { margin-left: 0; }
 }
+
+
+/* Full enquiry reader */
+.enquiry-row .enquiry-preview { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; margin:8px 0 4px; color:#58665b; line-height:1.55; }
+.enquiry-view-button { display:inline-flex; align-items:center; gap:5px; padding:5px 0; border:0; background:transparent; color:#536c43; font-size:11px; font-weight:700; }
+.enquiry-view-button:hover { color:#263c25; }
+.enquiry-modal-backdrop { position:fixed; z-index:10020; inset:0; display:grid; place-items:center; padding:18px; background:rgba(8,12,9,.72); backdrop-filter:blur(9px); }
+.enquiry-modal { width:min(100%,660px); max-height:min(82vh,760px); overflow:auto; padding:clamp(22px,4vw,34px); border:1px solid #dce1d6; border-radius:20px; background:#fffefa; color:#26372e; box-shadow:0 28px 100px rgba(0,0,0,.38); animation:menu-rise .22s ease both; }
+.enquiry-modal > header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
+.enquiry-modal .eyebrow { color:#776331; font-size:10px; letter-spacing:.14em; }
+.enquiry-modal h2 { margin:8px 0 0; color:#24352b; font:700 clamp(25px,5vw,34px)/1.1 var(--display); letter-spacing:-.04em; }
+.enquiry-modal .icon-close { display:grid; place-items:center; width:38px; height:38px; flex:0 0 auto; border:1px solid #e1e5dc; border-radius:50%; background:#f5f6f0; color:#3d5144; }
+.enquiry-modal-meta { display:flex; flex-wrap:wrap; gap:9px 16px; margin:19px 0; padding-bottom:16px; border-bottom:1px solid #e5e8df; color:#657267; font-size:12px; }
+.enquiry-modal-meta a { color:#425d37; text-decoration:underline; text-underline-offset:3px; }
+.enquiry-full-message { margin:0; color:#34443a; font-size:14px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
+.enquiry-modal > footer { display:flex; flex-wrap:wrap; gap:9px; margin-top:26px; padding-top:18px; border-top:1px solid #e5e8df; }
+@media (max-width:560px) { .enquiry-modal-backdrop { align-items:end; padding:8px; } .enquiry-modal { max-height:88vh; border-radius:20px 20px 14px 14px; } .enquiry-modal-meta { flex-direction:column; gap:8px; } }
