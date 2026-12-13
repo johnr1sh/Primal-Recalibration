@@ -48,5 +48,6 @@ export function formatDate(value: string | null, options?: Intl.DateTimeFormatOp
   if (!value) return 'Date to be announced';
   return new Intl.DateTimeFormat('en-AU', {
     day: 'numeric', month: 'long', year: 'numeric', ...options,
+    timeZone: 'Australia/Brisbane',
   }).format(new Date(value));
 }

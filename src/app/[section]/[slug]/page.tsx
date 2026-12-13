@@ -49,7 +49,7 @@ export default async function EntryDetail({ params }: Props) {
     <main className="detail-page">
       <nav className="detail-top" aria-label="Breadcrumb">
         <Link href={`/${section}`} className="back-link"><ArrowLeft size={15} /> Back to {sectionName}</Link>
-        <span className="eyebrow">{type === 'event' ? 'EVENT / EXPERIENCE' : type === 'special' ? 'CURRENT OPPORTUNITY' : 'INSIGHTS'}</span>
+        <span className="eyebrow">{type === 'event' ? 'EVENT / EXPERIENCE' : type === 'special' ? 'OFFER DETAILS' : 'INSIGHTS'}</span>
       </nav>
       <article className="detail-article">
         <h1>{entry.title}</h1>

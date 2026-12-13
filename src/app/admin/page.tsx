@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { ArrowUpRight, CalendarDays, Download, FileText, Gift, ImagePlus, Inbox, LogOut, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Clock3, Download, FileText, Gift, ImagePlus, Inbox, LogOut, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 
 type Kind = "event" | "special" | "article";
 type Entry = {
@@ -17,6 +17,34 @@ type Enquiry = {
 const names: Record<Kind, string> = { event: "Events", special: "Specials", article: "Insights" };
 const blank = () => ({ title: "", summary: "", body: "", location: "", starts_at: "", ends_at: "", published: true });
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function toBrisbaneDateTimeInput(value: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-AU", {
+    timeZone: "Australia/Brisbane",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const part = (type: string) => parts.find(item => item.type === type)?.value || "";
+  return part("year") + "-" + part("month") + "-" + part("day") + "T" + part("hour") + ":" + part("minute");
+}
+function brisbaneDateTimeToIso(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) throw new Error("Please enter a valid Queensland date and time.");
+  const [, year, month, day, hour, minute] = match;
+  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour) - 10, Number(minute))).toISOString();
+}
+function getMessageField(message: string, label: string) {
+  return message.split(/\r?\n/).find(line => line.startsWith(label))?.slice(label.length).trim() || "";
+}
+function getBookingTopic(message: string) {
+  return message.match(/What they would like to discuss:\s*([\s\S]*)$/i)?.[1]?.trim() || "";
+}
+function isBookingRequest(message: string) {
+  return message.startsWith("BOOKING REQUEST");
+}
 
 export default function AdminPage() {
   const [session, setSession] = useState(false);
@@ -92,11 +120,10 @@ export default function AdminPage() {
   }
 
   function startEdit(entry: Entry) {
-    const localDate = (value: string | null) => value ? new Date(new Date(value).getTime() - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
     setForm({
       title: entry.title, summary: entry.summary || "", body: entry.body || "",
-      location: entry.location || "", starts_at: localDate(entry.starts_at),
-      ends_at: localDate(entry.ends_at), published: entry.published
+      location: entry.location || "", starts_at: toBrisbaneDateTimeInput(entry.starts_at),
+      ends_at: toBrisbaneDateTimeInput(entry.ends_at), published: entry.published
     });
     setEditing(entry.id); setImage(null); setError(""); setNotice(""); setEditorOpen(true);
   }
@@ -116,13 +143,18 @@ export default function AdminPage() {
         imageUrl = supabaseBrowser.storage.from("site-media").getPublicUrl(path).data.publicUrl;
       }
       const slug = slugify(form.title);
+      const startsAt = kind === "event" && form.starts_at ? brisbaneDateTimeToIso(form.starts_at) : null;
+      const endsAt = kind === "event" && form.ends_at ? brisbaneDateTimeToIso(form.ends_at) : null;
+      if (startsAt && endsAt && Date.parse(endsAt) < Date.parse(startsAt)) {
+        throw new Error("The finish time must be after the start time.");
+      }
       const payload = {
         entry_type: kind, title: form.title.trim(), slug,
         summary: form.summary.trim() || null, body: form.body.trim() || null,
         ...(imageUrl ? { image_url: imageUrl } : {}),
         location: kind === "event" ? form.location.trim() || null : null,
-        starts_at: kind === "event" && form.starts_at ? new Date(form.starts_at).toISOString() : null,
-        ends_at: kind === "event" && form.ends_at ? new Date(form.ends_at).toISOString() : null,
+        starts_at: startsAt,
+        ends_at: endsAt,
         published: form.published,
         published_at: form.published ? new Date().toISOString() : null
       };
@@ -161,8 +193,8 @@ export default function AdminPage() {
   function exportEnquiries() {
     const columns: (keyof Enquiry)[] = ["name", "email", "phone", "message", "status", "created_at"];
     const escapeCell = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-    const csv = [columns.join(","), ...filteredEnquiries.map(item => columns.map(column => escapeCell(item[column])).join(","))].join("\\r\\n");
-    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const csv = [columns.join(","), ...filteredEnquiries.map(item => columns.map(column => escapeCell(item[column])).join(","))].join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -229,9 +261,9 @@ export default function AdminPage() {
         <label className="span-two">More details <span className="optional">(optional)</span><textarea rows={6} value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} placeholder="Add the full details here. You can leave this blank." /></label>
         <label className="span-two image-upload"><span>Add a photo <span className="optional">(optional, up to 5 MB)</span></span><span className="upload-box"><ImagePlus size={18} />{image ? image.name : "Choose photo from your device"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImage(e.target.files?.[0] || null)} /></span></label>
         {kind === "event" && <>
-          <label>Date and time<input type="datetime-local" value={form.starts_at} onChange={e => setForm({ ...form, starts_at: e.target.value })} /></label>
+          <label>Date and time<input type="datetime-local" value={form.starts_at} onChange={e => setForm({ ...form, starts_at: e.target.value })} /><small className="admin-timezone-note">Queensland local time (AEST, UTC+10).</small></label>
           <label>Location<input value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} placeholder="Where will it happen?" /></label>
-          <label>Finish date and time <span className="optional">(optional)</span><input type="datetime-local" value={form.ends_at} onChange={e => setForm({ ...form, ends_at: e.target.value })} /></label>
+          <label>Finish date and time <span className="optional">(optional)</span><input type="datetime-local" value={form.ends_at} onChange={e => setForm({ ...form, ends_at: e.target.value })} /><small className="admin-timezone-note">Queensland local time (AEST, UTC+10).</small></label>
         </>}
       </div>
       <label className="publish-toggle"><input type="checkbox" checked={form.published} onChange={e => setForm({ ...form, published: e.target.checked })} /> Show this on the website</label>
@@ -256,13 +288,34 @@ export default function AdminPage() {
         <span className="admin-result-count">{showEnquiries ? filteredEnquiries.length : filteredEntries.length} shown</span>
       </div>
       {showEnquiries
-        ? (filteredEnquiries.length ? filteredEnquiries.map(item => <article className="admin-entry enquiry-row" key={item.id}><div className="admin-entry-info"><b>{item.name}</b><small>{item.email}{item.phone ? " · " + item.phone : ""} · {new Date(item.created_at).toLocaleString("en-AU")}</small><p className="enquiry-preview">{item.message}</p><button type="button" className="enquiry-view-button" onClick={() => setSelectedEnquiry(item)}>Read full message <ArrowUpRight size={13} /></button></div><select aria-label={"Message status for " + item.name} value={item.status} onChange={e => updateEnquiry(item.id, e.target.value as Enquiry["status"])}><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></article>) : <div className="admin-empty">{enquiries.length ? "No messages match your search or filter." : "No messages yet."}</div>)
+        ? (filteredEnquiries.length ? filteredEnquiries.map(item => {
+          const booking = isBookingRequest(item.message);
+          const preferredDate = getMessageField(item.message, "Preferred date:");
+          const preferredTime = getMessageField(item.message, "Preferred time:").replace(/\s*\(Queensland, Australia time\)\s*$/i, "");
+          const preview = booking ? getBookingTopic(item.message) : item.message;
+          return <article className={"admin-entry enquiry-row" + (booking ? " enquiry-booking-row" : "")} key={item.id}>
+            <div className="admin-entry-info">
+              <b>{item.name}</b>
+              <small>{item.email}{item.phone ? " · " + item.phone : ""} · {new Date(item.created_at).toLocaleString("en-AU", { timeZone: "Australia/Brisbane" })}</small>
+              <span className={"enquiry-type " + (booking ? "booking" : "general")}>{booking ? <CalendarDays size={13} /> : <Inbox size={13} />}{booking ? "Booking request" : "General enquiry"}</span>
+              {booking && <div className="enquiry-booking-meta">
+                {preferredDate && <span><CalendarDays size={13} />{preferredDate}</span>}
+                {preferredTime && <span><Clock3 size={13} />{preferredTime} AEST</span>}
+              </div>}
+              <p className="enquiry-preview">{preview || "No additional details provided."}</p>
+              <button type="button" className="enquiry-view-button" onClick={() => setSelectedEnquiry(item)}>Read full message <ArrowUpRight size={13} /></button>
+            </div>
+            <select aria-label={"Message status for " + item.name} value={item.status} onChange={e => updateEnquiry(item.id, e.target.value as Enquiry["status"])}>
+              <option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option>
+            </select>
+          </article>;
+        }) : <div className="admin-empty">{enquiries.length ? "No messages match your search or filter." : "No messages yet."}</div>)
         : (filteredEntries.length ? filteredEntries.map(entry => <article className="admin-entry" key={entry.id}><div className="admin-entry-thumb">{entry.image_url ? <img src={entry.image_url} alt="" /> : <span>{kind === "event" ? <CalendarDays size={18} /> : kind === "special" ? <Gift size={18} /> : <FileText size={18} />}</span>}</div><div className="admin-entry-info"><b>{entry.title}</b><small>{entry.published ? "Visible on website" : "Saved as draft"}</small><span className={entry.published ? "status-published" : "status-draft"}>{entry.published ? "Published" : "Draft"}</span></div><div className="admin-entry-actions"><button onClick={() => startEdit(entry)} aria-label={"Edit " + entry.title}><Pencil size={16} /></button><button onClick={() => removeEntry(entry.id)} aria-label={"Delete " + entry.title}><Trash2 size={16} /></button></div></article>) : <div className="admin-empty">{entries.length ? "No content matches your search or filter." : `There are no ${names[kind].toLowerCase()} yet. Select “Add ${kind === "event" ? "event" : kind === "special" ? "special" : "article"}” to create the first one.`}</div>)}
     </section>
     {selectedEnquiry && <div className="enquiry-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedEnquiry(null); }}>
       <section className="enquiry-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-modal-title">
         <header><div><span className="eyebrow">VISITOR MESSAGE</span><h2 id="enquiry-modal-title">{selectedEnquiry.name}</h2></div><button type="button" className="icon-close" onClick={() => setSelectedEnquiry(null)} aria-label="Close message"><X size={20} /></button></header>
-        <div className="enquiry-modal-meta"><a href={"mailto:" + selectedEnquiry.email}>{selectedEnquiry.email}</a>{selectedEnquiry.phone && <a href={"tel:" + selectedEnquiry.phone}>{selectedEnquiry.phone}</a>}<span>{new Date(selectedEnquiry.created_at).toLocaleString("en-AU")}</span></div>
+        <div className="enquiry-modal-meta"><a href={"mailto:" + selectedEnquiry.email}>{selectedEnquiry.email}</a>{selectedEnquiry.phone && <a href={"tel:" + selectedEnquiry.phone}>{selectedEnquiry.phone}</a>}<span>{new Date(selectedEnquiry.created_at).toLocaleString("en-AU", { timeZone: "Australia/Brisbane" })}</span></div>
         <p className="enquiry-full-message">{selectedEnquiry.message}</p>
         <footer><a className="button button-dark" href={"mailto:" + selectedEnquiry.email}>Reply by email <ArrowUpRight size={15} /></a><button type="button" className="button button-outline" onClick={() => setSelectedEnquiry(null)}>Close</button></footer>
       </section>

@@ -22,7 +22,7 @@ const bookingFaqs = [
   },
   {
     question: 'Which time zone should I use?',
-    answer: 'Please select your preferred time in Queensland, Australia time (AEST).',
+    answer: 'Please select your preferred time in Queensland local time (AEST, UTC+10). Queensland does not change clocks for daylight saving.',
   },
 ];
 

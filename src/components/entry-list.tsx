@@ -4,7 +4,9 @@ import type { ContentEntry, EntryType } from '@/lib/content';
 
 function formatDate(value: string | null) {
   if (!value) return 'Date to be announced';
-  return new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value));
+  return new Intl.DateTimeFormat('en-AU', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Brisbane',
+  }).format(new Date(value));
 }
 
 const paths: Record<EntryType,string> = { event:'/events', special:'/specials', article:'/insights' };

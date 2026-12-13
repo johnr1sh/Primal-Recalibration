@@ -1175,3 +1175,17 @@ p { color: inherit; }
 .enquiry-full-message { margin:0; color:#34443a; font-size:14px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
 .enquiry-modal > footer { display:flex; flex-wrap:wrap; gap:9px; margin-top:26px; padding-top:18px; border-top:1px solid #e5e8df; }
 @media (max-width:560px) { .enquiry-modal-backdrop { align-items:end; padding:8px; } .enquiry-modal { max-height:88vh; border-radius:20px 20px 14px 14px; } .enquiry-modal-meta { flex-direction:column; gap:8px; } }
+
+
+/* Accessibility and booking clarity */
+.skip-link { position:fixed; z-index:10030; top:12px; left:12px; transform:translateY(calc(-100% - 20px)); padding:12px 18px; border:1px solid rgba(200,243,27,.4); border-radius:999px; background:var(--lime); color:#11130b; font-size:12px; font-weight:800; box-shadow:0 10px 35px rgba(0,0,0,.3); transition:transform .2s ease; }
+.skip-link:focus { transform:translateY(0); }
+#main-content:focus { outline:none; }
+.admin-timezone-note { display:block; margin-top:2px; color:#6a786d; font-size:10px; font-weight:500; line-height:1.5; letter-spacing:0; }
+.enquiry-type { display:inline-flex; width:fit-content; align-items:center; gap:6px; margin-top:9px; padding:5px 9px; border:1px solid transparent; border-radius:999px; font-size:10px; font-weight:800; line-height:1; letter-spacing:.02em; }
+.enquiry-type.booking { border-color:#dce8cb; background:#f0f6e8; color:#496637; }
+.enquiry-type.general { border-color:#e1e6e0; background:#f4f6f2; color:#657269; }
+.enquiry-booking-meta { display:flex; flex-wrap:wrap; gap:7px; margin:9px 0 2px; }
+.enquiry-booking-meta span { display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border:1px solid #e2e8dc; border-radius:10px; background:#fbfcf8; color:#475b46; font-size:10px; font-weight:700; }
+.insights-search, .insights-sort select, .admin-list-tools > select { border-radius:14px; }
+@media (max-width:560px) { .enquiry-booking-meta { gap:6px; } .enquiry-booking-meta span { font-size:9px; } }

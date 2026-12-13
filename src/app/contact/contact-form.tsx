@@ -3,10 +3,19 @@ import { FormEvent, useState } from 'react';
 import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { supabaseBrowser } from '@/lib/supabase/browser';
 
+function getBrisbaneDate() {
+  const parts = new Intl.DateTimeFormat('en-AU', {
+    timeZone: 'Australia/Brisbane', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value || '';
+  return part('year') + '-' + part('month') + '-' + part('day');
+}
+
 export function ContactForm() {
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
   const [sent,setSent]=useState(false);
+  const minimumDate = getBrisbaneDate();
 
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,17 +61,17 @@ export function ContactForm() {
   }
 
   return <form className="contact-form" onSubmit={submit} aria-label="Book a conversation form">
-    {sent&&<div className="form-success"><CheckCircle2 size={22}/><p>{notice}</p></div>}
+    {sent&&<div className="form-success" role="status" aria-live="polite"><CheckCircle2 size={22}/><p>{notice}</p></div>}
     <div className="form-row">
       <label>Your name<input name="name" required minLength={2} maxLength={120} autoComplete="name" placeholder="Name"/></label>
       <label>Email address<input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com"/></label>
     </div>
     <label>Phone number <span className="optional">(optional)</span><input name="phone" type="tel" autoComplete="tel" placeholder="Best contact number"/></label>
     <div className="form-row">
-      <label>Preferred date<input name="preferred_date" type="date" required min={new Date().toLocaleDateString('en-CA')} /></label>
-      <label>Preferred time<input name="preferred_time" type="time" required /></label>
+      <label>Preferred date<input name="preferred_date" type="date" required min={minimumDate} /></label>
+      <label>Preferred time<input name="preferred_time" type="time" required aria-describedby="booking-time-zone" /></label>
     </div>
-    <p className="form-privacy">Please choose a time in Queensland, Australia time (AEST). Your appointment is not confirmed until John contacts you.</p>
+    <p className="form-privacy" id="booking-time-zone">Please choose a time in Queensland local time (AEST, UTC+10). Your appointment is not confirmed until John contacts you.</p>
     <label>What would you like to talk about?<textarea name="topic" required minLength={10} maxLength={3000} rows={5} placeholder="Share a little about what brings you here..."/></label>
     <label className="honeypot" aria-hidden="true">Leave this field empty<input name="website" tabIndex={-1} autoComplete="off"/></label>
     <button type="submit" className="button button-dark" disabled={busy}>{busy?'Sending request…':'Request a conversation'} <ArrowUpRight size={16}/></button>
