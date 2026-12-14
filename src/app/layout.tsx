@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { SiteHeader, SiteFooter } from '@/components/site-shell';
 import { ExperienceLayer } from '@/components/experience-layer';
+import { ChatbotWidget } from '@/components/chatbot-widget';
 import './globals.css';
 import './reference-ui.css';
+import './chatbot.css';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://theprimalrecalibration.com.au';
 const brandTitle = 'The Primal Recalibration | Born of Fire. Forged in Purpose.';
@@ -52,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <div id="main-content" tabIndex={-1}>{children}</div>
         <SiteFooter />
+        <ChatbotWidget />
       </body>
     </html>
   );
