@@ -142,9 +142,9 @@ export async function POST(request: Request) {
         topP: 0.9,
         maxOutputTokens: 550,
         httpOptions: {
-          timeout: isFallback ? 2500 : 3000,
+          timeout: 10000,
           retryOptions: {
-            attempts: isFallback ? 1 : 2,
+            attempts: 1,
             initialDelay: 0.25,
             maxDelay: 0.6,
             expBase: 2,
