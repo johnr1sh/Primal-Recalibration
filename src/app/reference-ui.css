@@ -610,3 +610,140 @@
 .editorial-founder-copy .about-pdf-link { margin: 12px 10px 0 0; }
 .about-pdf-description { display:block; margin-top:8px; color:rgba(16,37,54,.65); font-size:11px; line-height:1.6; }
 .detail-pdf-link { margin: 12px 10px 0 0; }
+
+
+/* 2026 interface refinement: calm glass navigation, tactile motion and an animated footer field. */
+.reference-nav {
+  position: fixed;
+  isolation: isolate;
+  min-height: 82px;
+  padding-top: 11px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid rgba(238,230,216,.19);
+  background: rgba(7,24,34,.76);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow: 0 8px 28px rgba(2,10,15,.12);
+  transition: min-height .28s ease, background .28s ease, border-color .28s ease, box-shadow .28s ease;
+}
+.reference-nav:after {
+  position:absolute;
+  z-index:-1;
+  right:0;
+  bottom:-1px;
+  left:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent 4%,rgba(198,174,123,.58) 50%,transparent 96%);
+  content:"";
+  opacity:.62;
+}
+.reference-nav-scrolled {
+  min-height:72px;
+  background:rgba(5,19,28,.92);
+  border-color:rgba(198,174,123,.24);
+  box-shadow:0 12px 35px rgba(2,10,15,.24);
+}
+.reference-brand-mark {
+  transition:transform .35s ease, border-color .35s ease, box-shadow .35s ease;
+}
+.reference-brand-link:hover .reference-brand-mark,
+.reference-footer-brand>a:hover .reference-brand-mark {
+  transform:rotate(-7deg) scale(1.045);
+  border-color:var(--gold-light);
+  box-shadow:0 0 0 5px rgba(198,174,123,.09);
+}
+.reference-menu-backdrop { padding-top:82px; }
+.reference-menu { box-shadow:-24px 24px 70px rgba(0,0,0,.24); }
+.reference-menu nav a span { transition:transform .28s cubic-bezier(.2,.7,.2,1); }
+.reference-menu nav a:hover span { transform:translateX(8px); }
+.reference-footer {
+  isolation:isolate;
+  padding-top:84px;
+  background:
+    radial-gradient(85% 115% at 86% 8%,rgba(198,174,123,.09),transparent 62%),
+    linear-gradient(155deg,#0a202c 0%,#071822 62%,#06131d 100%);
+}
+.reference-footer-atmosphere {
+  position:absolute;
+  z-index:-1;
+  top:-78px;
+  right:-34px;
+  width:min(66vw,850px);
+  height:auto;
+  aspect-ratio:780/430;
+  pointer-events:none;
+  opacity:.76;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 27%,#000 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 27%,#000 100%);
+}
+.reference-footer-atmosphere svg { display:block; width:100%; height:100%; overflow:visible; }
+.footer-orbit { transform-origin:510px 205px; animation:footer-orbit-turn 38s linear infinite; }
+.footer-orbit ellipse { fill:none; stroke:rgba(234,208,155,.26); stroke-width:1; stroke-dasharray:2 8; }
+.footer-orbit-two { animation-duration:52s; animation-direction:reverse; }
+.footer-orbit-three { animation-duration:29s; }
+.footer-energy-trace { fill:none; stroke-width:1.2; stroke-dasharray:2 11; animation:footer-trace-flow 19s linear infinite; }
+.footer-energy-trace-delayed { opacity:.58; animation-duration:25s; animation-direction:reverse; }
+.footer-core-glow { transform-origin:510px 205px; animation:footer-core-breathe 5.8s ease-in-out infinite; }
+.footer-orbit-point { fill:var(--gold-light); filter:drop-shadow(0 0 5px rgba(234,208,155,.8)); animation:footer-point-pulse 3.4s ease-in-out infinite; }
+.footer-orbit-point-two { animation-delay:1.1s; }
+.footer-orbit-point-three { animation-delay:2.1s; }
+@keyframes footer-orbit-turn { to { transform:rotate(360deg); } }
+@keyframes footer-trace-flow { to { stroke-dashoffset:-260; } }
+@keyframes footer-core-breathe { 50% { opacity:.46; transform:scale(1.12); } }
+@keyframes footer-point-pulse { 50% { opacity:.35; } }
+.reference-footer-main,.reference-footer-bottom { position:relative; z-index:1; }
+.reference-footer-main { padding-top:10px; }
+.reference-footer-links a { position:relative; transition:color .22s ease,transform .22s ease; }
+.reference-footer-links a:hover { transform:translateX(4px); }
+.reference-footer-cta { transition:gap .25s ease,color .25s ease,border-color .25s ease; }
+.reference-footer-cta:hover { gap:18px; border-color:var(--gold-light); color:#fff; }
+.reference-footer-bottom a { transition:color .2s ease,transform .2s ease; }
+.reference-footer-bottom a:hover { color:#fff; transform:translateY(-2px); }
+
+/* Small, consistent interactions across content pages. */
+.editorial-hero-image { transform:scale(1.015); transition:transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.editorial-page:has(.editorial-hero) .editorial-hero:hover .editorial-hero-image { transform:scale(1.045); }
+.entry-card,.coaching-principle-grid article,.editorial-values-grid article {
+  transition:transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s ease, border-color .35s ease;
+}
+.entry-card:hover,.coaching-principle-grid article:hover,.editorial-values-grid article:hover {
+  transform:translateY(-5px);
+  box-shadow:0 17px 42px rgba(7,24,34,.11);
+}
+.editorial-founder-photo img { transition:transform .85s cubic-bezier(.2,.7,.2,1); }
+.editorial-founder-photo:hover img { transform:scale(1.025); }
+.booking-faq-item summary svg { transition:transform .28s ease; }
+.booking-faq-item[open] summary svg { transform:rotate(180deg); }
+.reference-button svg,.button svg,.plf-button svg { transition:transform .25s ease; }
+.reference-button:hover svg,.button:hover svg,.plf-button:hover svg { transform:translateX(3px); }
+
+/* Admin is a separate workspace, not a page beneath the public navigation. */
+body:has(.admin-screen) .reference-nav,
+body:has(.admin-screen) .reference-footer,
+body:has(.admin-screen) .scroll-progress,
+body:has(.admin-screen) .back-to-top { display:none !important; }
+body:has(.admin-screen) { background:#e5ddcf; }
+body:has(.admin-screen) #main-content { padding-top:0 !important; }
+body:has(.admin-screen) .admin-screen { padding-top:max(22px,env(safe-area-inset-top)); }
+
+/* Keep the menu, floating assistant and all motion usable on small devices. */
+@media (max-width:900px) {
+  .reference-nav { min-height:76px; }
+  .reference-nav-scrolled { min-height:68px; }
+  .reference-menu-backdrop { padding-top:76px; }
+}
+@media (max-width:700px) {
+  .reference-nav { min-height:70px; background:rgba(7,24,34,.88); }
+  .reference-nav-scrolled { min-height:66px; background:rgba(5,19,28,.95); }
+  .reference-menu-backdrop { padding-top:70px; }
+  .reference-footer { padding-top:62px; }
+  .reference-footer-atmosphere { top:-20px; right:-100px; width:110vw; opacity:.42; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .reference-nav,.reference-brand-mark,.reference-menu nav a span,
+  .reference-footer-links a,.reference-footer-cta,.reference-footer-bottom a,
+  .editorial-hero-image,.entry-card,.coaching-principle-grid article,
+  .editorial-values-grid article,.editorial-founder-photo img,
+  .booking-faq-item summary svg { transition:none !important; }
+  .footer-orbit,.footer-energy-trace,.footer-core-glow,.footer-orbit-point { animation:none !important; }
+}

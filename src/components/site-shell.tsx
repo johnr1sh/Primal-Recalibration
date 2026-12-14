@@ -31,8 +31,27 @@ function Brand() {
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const next = window.scrollY > 28;
+      setScrolled((current) => current === next ? current : next);
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +103,7 @@ export function SiteHeader() {
   const active = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
 
   return (
-    <header className="reference-nav">
+    <header className={'reference-nav' + (scrolled ? ' reference-nav-scrolled' : '')}>
       <Link className="reference-brand-link" href="/" aria-label="The Primal Recalibration home">
         <Brand />
       </Link>
@@ -150,6 +169,37 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="reference-footer">
+      <div className="reference-footer-atmosphere" aria-hidden="true">
+        <svg viewBox="0 0 780 430" role="presentation" focusable="false">
+          <defs>
+            <radialGradient id="footer-core" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stopColor="#ead09b" stopOpacity=".5" />
+              <stop offset=".36" stopColor="#c6ae7b" stopOpacity=".13" />
+              <stop offset="1" stopColor="#c6ae7b" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="footer-trace" x1="0" y1="0" x2="1" y2="1">
+              <stop stopColor="#c6ae7b" stopOpacity="0" />
+              <stop offset=".5" stopColor="#ead09b" stopOpacity=".7" />
+              <stop offset="1" stopColor="#c6ae7b" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <circle className="footer-core-glow" cx="510" cy="205" r="142" fill="url(#footer-core)" />
+          <g className="footer-orbit footer-orbit-one">
+            <ellipse cx="510" cy="205" rx="220" ry="88" />
+          </g>
+          <g className="footer-orbit footer-orbit-two">
+            <ellipse cx="510" cy="205" rx="180" ry="116" />
+          </g>
+          <g className="footer-orbit footer-orbit-three">
+            <ellipse cx="510" cy="205" rx="136" ry="72" />
+          </g>
+          <path className="footer-energy-trace" d="M160 290C270 135 360 330 486 178S675 92 770 180" stroke="url(#footer-trace)" />
+          <path className="footer-energy-trace footer-energy-trace-delayed" d="M115 355C235 250 360 395 480 255S666 175 770 265" stroke="url(#footer-trace)" />
+          <circle className="footer-orbit-point" cx="510" cy="89" r="4" />
+          <circle className="footer-orbit-point footer-orbit-point-two" cx="690" cy="205" r="3" />
+          <circle className="footer-orbit-point footer-orbit-point-three" cx="354" cy="205" r="3" />
+        </svg>
+      </div>
       <div className="reference-footer-main">
         <div className="reference-footer-brand">
           <Link href="/" aria-label="The Primal Recalibration home"><Brand /></Link>

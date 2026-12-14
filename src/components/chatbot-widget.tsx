@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, LoaderCircle, MessageCircle, Mic, Send, X } from 'lucide-react';
+import { LoaderCircle, Mic, Send, X } from 'lucide-react';
 
 type ChatRole = 'user' | 'model';
 type ChatMessage = { id: number; role: ChatRole; text: string };
@@ -250,8 +250,8 @@ export function ChatbotWidget() {
               </small>
             </div>
             <Link className="pc-book" href="/contact#booking" onClick={() => setOpen(false)}>Book</Link>
-            <button className="pc-close" id="pc-close" type="button" aria-label="Close chat" onClick={() => setOpen(false)}>
-              <X size={21} strokeWidth={1.8} />
+            <button className="pc-close" id="pc-close" type="button" aria-label="Close chat" onClick={() => { setOpen(false); launcherRef.current?.focus(); }}>
+              <X size={20} strokeWidth={1.8} />
             </button>
           </header>
 
@@ -321,17 +321,32 @@ export function ChatbotWidget() {
         </section>
       )}
 
-      <button
-        className={'primal-assistant-launcher ' + (open ? 'pc-launcher-open' : '')}
-        type="button"
-        ref={launcherRef}
-        onClick={() => setOpen((value) => !value)}
-        aria-label={open ? 'Close AI receptionist' : 'Open AI receptionist'}
-        aria-expanded={open}
-      >
-        {open ? <X size={24} strokeWidth={1.6} /> : <MessageCircle size={25} strokeWidth={1.7} />}
-        <span className="pc-launcher-label">{open ? 'Close' : 'Chat with us'}</span>
-      </button>
+      {!open && (
+        <button
+          className="primal-assistant-launcher"
+          type="button"
+          ref={launcherRef}
+          onClick={() => setOpen(true)}
+          aria-label="Open AI receptionist"
+          aria-expanded="false"
+          title="Chat with us"
+        >
+          <svg className="pc-launcher-art" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle className="pc-mark-halo" cx="32" cy="32" r="25" />
+            <g className="pc-mark-orbit">
+              <ellipse cx="32" cy="32" rx="23" ry="9" />
+              <path d="M9 32c4-12 15-20 23-20s19 8 23 20" />
+            </g>
+            <g className="pc-mark-orbit pc-mark-orbit-reverse">
+              <ellipse cx="32" cy="32" rx="16" ry="25" />
+            </g>
+            <circle className="pc-mark-core" cx="32" cy="32" r="10" />
+            <path className="pc-mark-core-line" d="M24 32h5l3-6 4 12 3-6h2" />
+            <circle className="pc-mark-spark pc-mark-spark-one" cx="51" cy="17" r="2" />
+            <circle className="pc-mark-spark pc-mark-spark-two" cx="13" cy="45" r="1.7" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }
