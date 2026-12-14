@@ -355,21 +355,24 @@
 }
 .primal-assistant-launcher:hover { transform: translateY(-3px) scale(1.035); box-shadow: 0 17px 35px rgba(0,0,0,.4),0 0 0 8px rgba(198,174,123,.16); }
 .primal-assistant-launcher:active { transform:scale(.97); }
-.pc-launcher-art { display:block; width:43px; height:43px; overflow:visible; }
-.pc-mark-halo { fill:rgba(255,255,255,.14); stroke:rgba(16,37,54,.28); stroke-width:1; }
-.pc-mark-orbit { transform-origin:32px 32px; animation:pc-mark-rotate 16s linear infinite; }
-.pc-mark-orbit ellipse,.pc-mark-orbit path { fill:none; stroke:rgba(16,37,54,.76); stroke-width:1.15; stroke-linecap:round; }
-.pc-mark-orbit path { stroke:rgba(16,37,54,.5); stroke-dasharray:2 4; }
-.pc-mark-orbit-reverse { animation-duration:22s; animation-direction:reverse; }
-.pc-mark-orbit-reverse ellipse { stroke:rgba(16,37,54,.44); stroke-dasharray:3 5; }
-.pc-mark-core { fill:rgba(255,255,255,.56); stroke:#102536; stroke-width:1; animation:pc-mark-breathe 3.2s ease-in-out infinite; }
-.pc-mark-core-line { fill:none; stroke:#102536; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:32; stroke-dashoffset:0; animation:pc-mark-signal 3.8s ease-in-out infinite; }
-.pc-mark-spark { fill:#fffdf8; transform-origin:32px 32px; animation:pc-mark-twinkle 2.8s ease-in-out infinite; }
-.pc-mark-spark-two { animation-delay:1.25s; }
-@keyframes pc-mark-rotate { to { transform:rotate(360deg); } }
-@keyframes pc-mark-breathe { 50% { transform:scale(1.12); opacity:.7; } }
-@keyframes pc-mark-signal { 0%,100% { stroke-dashoffset:32; opacity:.4; } 42%,65% { stroke-dashoffset:0; opacity:1; } }
-@keyframes pc-mark-twinkle { 50% { opacity:.25; transform:scale(.58); } }
+.pc-launcher-art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  color: #102536;
+  transition: filter .25s ease;
+}
+.pc-launcher-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.primal-assistant-launcher:hover .pc-launcher-art {
+  filter: drop-shadow(0 2px 5px rgba(16,37,54,.18));
+}
 .pc-send { color:#102536; }
 .pc-send:hover:not(:disabled) { background:var(--pc-accent-bright); color:#102536; }
 @media (max-width: 600px) {
@@ -400,9 +403,6 @@
   }
 }
 
-@media (prefers-reduced-motion:reduce) {
-  .pc-mark-orbit,.pc-mark-core,.pc-mark-core-line,.pc-mark-spark { animation:none !important; }
-}
 
 /* Keep the gold-accented user bubbles comfortably readable. */
 .pc-user .pc-bubble { color:#102536; }

@@ -747,3 +747,102 @@ body:has(.admin-screen) .admin-screen { padding-top:max(22px,env(safe-area-inset
   .booking-faq-item summary svg { transition:none !important; }
   .footer-orbit,.footer-energy-trace,.footer-core-glow,.footer-orbit-point { animation:none !important; }
 }
+
+
+/* Warm, slow shimmer passes across the glass header and footer edge. */
+.reference-nav::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 0%,
+    rgba(234,208,155,.012) 35%,
+    rgba(234,208,155,.13) 49%,
+    rgba(255,255,255,.055) 52%,
+    rgba(234,208,155,.015) 58%,
+    transparent 76%
+  );
+  background-size: 230% 100%;
+  background-position: 140% 0;
+  content: "";
+  opacity: .68;
+  animation: reference-nav-shimmer 13s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+.reference-nav > .reference-brand-link,
+.reference-nav > .reference-desktop-nav,
+.reference-nav > .reference-nav-actions {
+  position: relative;
+  z-index: 1;
+}
+.reference-nav::after {
+  z-index: 0;
+  background-size: 220% 100%;
+  background-position: 145% 0;
+  animation: reference-nav-edge-glint 8.5s ease-in-out infinite;
+}
+@keyframes reference-nav-shimmer {
+  0%, 8% { background-position: 140% 0; opacity: 0; }
+  20% { opacity: .68; }
+  62% { background-position: -40% 0; opacity: .42; }
+  72%, 100% { background-position: -40% 0; opacity: 0; }
+}
+@keyframes reference-nav-edge-glint {
+  0%, 100% { background-position: 145% 0; opacity: .35; }
+  50% { background-position: -45% 0; opacity: .86; }
+}
+
+.reference-footer::before {
+  z-index: 0;
+  background-size: 230% 100%;
+  background-position: 145% 0;
+  animation: reference-footer-edge-glint 9.5s ease-in-out infinite;
+}
+.reference-footer::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 12%,
+    rgba(198,174,123,.012) 38%,
+    rgba(234,208,155,.075) 50%,
+    rgba(255,255,255,.028) 54%,
+    transparent 78%
+  );
+  background-size: 230% 100%;
+  background-position: 145% 0;
+  content: "";
+  opacity: 0;
+  animation: reference-footer-shimmer 17s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+@keyframes reference-footer-edge-glint {
+  0%, 100% { background-position: 145% 0; opacity: .32; }
+  50% { background-position: -45% 0; opacity: .88; }
+}
+@keyframes reference-footer-shimmer {
+  0%, 10% { background-position: 145% 0; opacity: 0; }
+  24% { opacity: .62; }
+  63% { background-position: -45% 0; opacity: .42; }
+  74%, 100% { background-position: -45% 0; opacity: 0; }
+}
+.reference-footer-main,
+.reference-footer-bottom {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 700px) {
+  .reference-nav::before { opacity: .46; animation-duration: 15s; }
+  .reference-footer::after { opacity: .5; animation-duration: 20s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reference-nav::before,
+  .reference-nav::after,
+  .reference-footer::before,
+  .reference-footer::after {
+    animation: none !important;
+    background-position: 50% 0;
+  }
+}
