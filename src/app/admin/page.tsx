@@ -216,8 +216,16 @@ export default function AdminPage(){
     else{setDeleteEntryId(null);setNotice("Post deleted.");await loadData();}
   }
   async function updateBooking(item:Enquiry,status:BookingStatus){
-    if(!supabaseBrowser)return;setBusy(true);setError("");setNotice("");
-    const {error:updateError}=await supabaseBrowser.from("contact_enquiries").update({enquiry_type:"booking",booking_status:status}).eq("id",item.id);
+    if(!supabaseBrowser)return;
+    const preferredAt=item.preferred_at||bookingTime(item);
+    if(status==="confirmed"&&!preferredAt){
+      setError("This request has no saved preferred time. Contact the person to agree on a time before confirming.");
+      return;
+    }
+    setBusy(true);setError("");setNotice("");
+    const {error:updateError}=await supabaseBrowser.from("contact_enquiries")
+      .update({enquiry_type:"booking",booking_status:status,preferred_at:preferredAt,timezone:item.timezone||"Australia/Brisbane"})
+      .eq("id",item.id);
     setBusy(false);
     if(updateError?.code==="23505")setError("That time has already been confirmed for someone else. Choose another time before confirming.");
     else if(updateError)setError("We could not update this booking. Please try again.");

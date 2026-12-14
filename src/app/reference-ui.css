@@ -605,3 +605,8 @@
 @media (min-width: 1181px) {
   .reference-menu-toggle { display: none; }
 }
+
+/* Download actions for About and attached PDFs */
+.editorial-founder-copy .about-pdf-link { margin: 12px 10px 0 0; }
+.about-pdf-description { display:block; margin-top:8px; color:rgba(16,37,54,.65); font-size:11px; line-height:1.6; }
+.detail-pdf-link { margin: 12px 10px 0 0; }
