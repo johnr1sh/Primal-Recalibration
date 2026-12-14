@@ -27,9 +27,13 @@ export async function getEntries(entryType: EntryType, limit = 12): Promise<Cont
   if (!supabase) return [];
   let query = supabase.from('content_entries').select('*')
     .eq('entry_type', entryType).eq('published', true);
-  query = entryType === 'event'
-    ? query.order('starts_at', { ascending: true, nullsFirst: false })
-    : query.order('published_at', { ascending: false });
+  if (entryType === 'event') {
+    // Keep undated announcements visible, but never advertise an event that has already passed.
+    query = query.or(`starts_at.is.null,starts_at.gte.${new Date().toISOString()}`)
+      .order('starts_at', { ascending: true, nullsFirst: false });
+  } else {
+    query = query.order('published_at', { ascending: false });
+  }
   const { data, error } = await query.limit(limit);
   if (error) { console.error('Content lookup failed:', error.message); return []; }
   return (data || []) as ContentEntry[];
