@@ -15,10 +15,12 @@ const nav = [
   { href: '/contact', label: 'Contact' },
 ];
 
+const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
+
 function BrandLockup({ footer = false }: { footer?: boolean }) {
   return (
     <span className={footer ? 'brand-lockup footer-lockup' : 'brand-lockup'}>
-      <span className="brand-mark"><img src="https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png" alt="" /></span>
+      <span className="brand-mark"><img src={crest} alt="" /></span>
       <span className="brand-wordmark">
         <b>The Primal Recalibration</b>
         <small>Born of Fire. Forged in Purpose.</small>
@@ -33,6 +35,7 @@ export function SiteHeader() {
   const [mounted, setMounted] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const active = (href: string) => path === href || path.startsWith(href + '/');
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -40,24 +43,27 @@ export function SiteHeader() {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    function closeOutside(event: PointerEvent) {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
-      setOpen(false);
-    }
+
     function closeEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setOpen(false);
         triggerRef.current?.focus();
       }
     }
-    document.addEventListener('pointerdown', closeOutside);
+
+    function closeOutside(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      setOpen(false);
+    }
+
     document.addEventListener('keydown', closeEscape);
+    document.addEventListener('pointerdown', closeOutside);
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener('pointerdown', closeOutside);
       document.removeEventListener('keydown', closeEscape);
+      document.removeEventListener('pointerdown', closeOutside);
     };
   }, [open]);
 
@@ -70,52 +76,61 @@ export function SiteHeader() {
           <BrandLockup />
         </Link>
       </div>
-      <div className="header-middle">
-        <strong>Coaching with John England</strong>
-        <span />
-        <p>Queensland, Australia · Online sessions available</p>
+
+      <nav className="header-nav" aria-label="Main navigation">
+        {nav.slice(0, 5).map((item) => (
+          <Link href={item.href} key={item.href} aria-current={active(item.href) ? 'page' : undefined}>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="header-actions">
+        <Link className="header-cta" href="/contact#booking">
+          Explore your path <ArrowUpRight size={15} />
+        </Link>
+        <button
+          ref={triggerRef}
+          type="button"
+          className="header-menu-button"
+          onClick={() => setOpen((value) => !value)}
+          aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={open}
+          aria-controls="primal-navigation"
+          aria-haspopup="dialog"
+        >
+          <span>{open ? 'CLOSE' : 'MENU'}</span>
+          {open ? <X size={22} strokeWidth={1.5} /> : <span className="menu-lines" aria-hidden="true"><i /><i /></span>}
+        </button>
       </div>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="header-menu-button"
-        onClick={() => setOpen((value) => !value)}
-        aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
-        aria-expanded={open}
-        aria-controls="primal-navigation"
-        aria-haspopup="dialog"
-      >
-        <span>{open ? 'CLOSE' : 'MENU'}</span>
-        {open ? <X size={25} strokeWidth={1.5} /> : <span className="menu-lines" aria-hidden="true"><i /><i /><i /></span>}
-      </button>
 
       {mounted && open && createPortal(
         <div className="menu-backdrop" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <div className="menu-panel" id="primal-navigation" ref={menuRef} role="dialog" aria-modal="true" aria-label="Main navigation">
-          <div className="menu-panel-head">
-            <Link className="brand" href="/" onClick={() => setOpen(false)}><BrandLockup /></Link>
-            <button className="menu-close" type="button" onClick={() => setOpen(false)}><span>Close</span><X size={21} /></button>
+          <div className="menu-panel" id="primal-navigation" ref={menuRef} role="dialog" aria-modal="true" aria-label="Main navigation">
+            <div className="menu-panel-head">
+              <Link className="brand" href="/" onClick={() => setOpen(false)}><BrandLockup /></Link>
+              <button className="menu-close" type="button" onClick={() => setOpen(false)}><span>Close</span><X size={21} /></button>
+            </div>
+            <div className="menu-panel-content">
+              <nav className="menu-list" aria-label="Main navigation">
+                {nav.map((item, index) => (
+                  <Link href={item.href} key={item.href} onClick={() => setOpen(false)} aria-current={active(item.href) ? 'page' : undefined}>
+                    <span>{item.label}</span><span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                  </Link>
+                ))}
+              </nav>
+              <aside className="menu-aside">
+                <div className="menu-aside-block"><small>BASED IN</small><p>Queensland, Australia</p></div>
+                <div className="menu-aside-block"><small>SESSIONS</small><p>Online conversations available across Australia.</p></div>
+                <div className="menu-aside-block"><small>START HERE</small><p>You do not need a polished plan to begin. Start with what is happening now.</p></div>
+                <div className="menu-booking">
+                  <Link href="/contact#booking" onClick={() => setOpen(false)}>
+                    Book a conversation <ArrowUpRight size={16} />
+                  </Link>
+                </div>
+              </aside>
+            </div>
           </div>
-          <div className="menu-panel-content">
-            <nav className="menu-list" aria-label="Main navigation">
-              {nav.map((item, index) => (
-                <Link href={item.href} key={item.href} onClick={() => setOpen(false)} aria-current={path === item.href ? 'page' : undefined}>
-                  <span>{item.label}</span><span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                </Link>
-              ))}
-            </nav>
-            <aside className="menu-aside">
-              <div className="menu-aside-block"><small>BASED IN</small><p>Queensland, Australia</p></div>
-              <div className="menu-aside-block"><small>SESSIONS</small><p>Online coaching across Australia.</p></div>
-              <div className="menu-aside-block"><small>START HERE</small><p>Have a question or want to talk through your next step?</p></div>
-              <div className="menu-booking">
-                <Link href="/contact#booking" onClick={() => setOpen(false)}>
-                  Book a conversation <ArrowUpRight size={16} />
-                </Link>
-              </div>
-            </aside>
-          </div>
-        </div>
         </div>,
         document.body
       )}
@@ -129,7 +144,8 @@ export function SiteFooter() {
       <div className="footer-inner">
         <div className="footer-brand-block">
           <Link className="brand footer-brand" href="/"><BrandLockup footer /></Link>
-          <p>Coaching with John England in Queensland, Australia and online. Born of Fire. Forged in Purpose.</p>
+          <p>Purposeful coaching conversations with John England in Queensland, Australia and online.</p>
+          <Link className="footer-booking" href="/contact#booking">Begin with a conversation <ArrowUpRight size={15} /></Link>
         </div>
         <nav className="footer-links" aria-label="Explore">
           <span className="footer-label">Explore</span>
@@ -139,16 +155,20 @@ export function SiteFooter() {
           <Link href="/specials">Offers</Link>
           <Link href="/insights">Insights</Link>
         </nav>
-        <nav className="footer-links" aria-label="Contact">
+        <nav className="footer-links" aria-label="Get in touch">
           <span className="footer-label">Get in touch</span>
           <Link href="/contact">Contact John</Link>
+          <Link href="/contact#booking">Request a conversation</Link>
           <Link href="/privacy">Privacy</Link>
-          <Link href="/contact#booking">Book a conversation <ArrowUpRight size={13} /></Link>
         </nav>
       </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} The Primal Recalibration</span>
         <span>Queensland, Australia</span>
+        <a href="#top" onClick={(event) => {
+          event.preventDefault();
+          window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }}>Back to the beginning ↑</a>
       </div>
     </footer>
   );

@@ -9,27 +9,33 @@ export function ExperienceLayer() {
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const elements = Array.from(document.querySelectorAll<HTMLElement>('main section, .entry-card, .value-grid article'));
+    const elements = Array.from(document.querySelectorAll<HTMLElement>(
+      'main > section:not(.primal-opening):not(.primal-journey), .entry-card, .value-grid article'
+    ));
+
     elements.forEach((element, index) => {
       if (!element.hasAttribute('data-reveal')) {
         element.setAttribute('data-reveal', '');
-        element.style.transitionDelay = `${Math.min(index % 4, 3) * 70}ms`;
+        element.style.transitionDelay = String(Math.min(index % 4, 3) * 65) + 'ms';
       }
     });
+
     if (reduceMotion || !('IntersectionObserver' in window)) {
       elements.forEach((element) => element.classList.add('is-visible'));
-    } else {
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-      elements.forEach((element) => observer.observe(element));
-      return () => observer.disconnect();
+      return;
     }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -57,7 +63,7 @@ export function ExperienceLayer() {
   return (
     <>
       <div className="scroll-progress" role="progressbar" aria-label="Page reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
-        <span style={{ transform: `scaleX(${progress / 100})` }} />
+        <span style={{ transform: 'scaleX(' + (progress / 100) + ')' }} />
       </div>
       <button
         className="back-to-top"
