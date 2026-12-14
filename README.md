@@ -15,7 +15,7 @@ A responsive Next.js website with a Supabase-powered content manager and a Gemin
 
 The site-wide chat widget is styled from the supplied Pure Life Force chat-widget capture and adapted to The Primal Recalibration brand. It supports text chat, suggested starter questions, a booking link and optional browser speech-to-text input.
 
-The server endpoint is `POST /api/chat`. It uses Google's official `@google/genai` SDK and keeps the API key on the server. The default model is `gemini-flash-latest`; set `GEMINI_MODEL` to override it. The browser never receives the Gemini API key.
+The server endpoint is `POST /api/chat`. It uses Google's official `@google/genai` SDK and keeps the API key on the server. The default model is `gemini-3.8-flash`; set `GEMINI_MODEL` to override it. If a configured model ID is no longer available, the endpoint retries with `gemini-3.8-flash`. The browser never receives the Gemini API key.
 
 Add `GEMINI_API_KEY` to Vercel Project Settings → Environment Variables for Production (and Preview/Development as needed), then redeploy. Do not use a `NEXT_PUBLIC_*` name for the key.
 

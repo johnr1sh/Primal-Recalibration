@@ -116,8 +116,9 @@ export async function POST(request: Request) {
 
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const response = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || 'gemini-flash-latest',
+    const configuredModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+    const generate = (model: string) => ai.models.generateContent({
+      model,
       contents,
       config: {
         systemInstruction,
@@ -126,6 +127,17 @@ export async function POST(request: Request) {
         maxOutputTokens: 550,
       },
     });
+
+    let response;
+    try {
+      response = await generate(configuredModel);
+    } catch (modelError) {
+      const modelDetail = modelError instanceof Error ? modelError.message : String(modelError);
+      const modelUnavailable = /404|NOT_FOUND|not found|unsupported model/i.test(modelDetail);
+      if (configuredModel === 'gemini-3.8-flash' || !modelUnavailable) throw modelError;
+      console.warn('[primal-chat] Configured model unavailable; falling back to gemini-3.8-flash.');
+      response = await generate('gemini-3.8-flash');
+    }
 
     const reply = response.text?.trim();
     if (!reply) return json({ error: 'EMPTY_RESPONSE' }, 502);
