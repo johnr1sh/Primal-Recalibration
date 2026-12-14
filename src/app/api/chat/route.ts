@@ -133,7 +133,7 @@ export async function POST(request: Request) {
       ? 'gemini-3.8-flash'
       : 'gemini-3.5-flash-lite';
     const modelSequence = [...new Set([configuredModel, fallbackModel])];
-    const generate = (model: string) => ai.models.generateContent({
+    const generate = (model: string, isFallback: boolean) => ai.models.generateContent({
       model,
       contents,
       config: {
@@ -141,6 +141,17 @@ export async function POST(request: Request) {
         temperature: 0.65,
         topP: 0.9,
         maxOutputTokens: 550,
+        httpOptions: {
+          timeout: isFallback ? 2500 : 3000,
+          retryOptions: {
+            attempts: isFallback ? 1 : 2,
+            initialDelay: 0.25,
+            maxDelay: 0.6,
+            expBase: 2,
+            jitter: 0.25,
+            httpStatusCodes: [408, 429, 500, 502, 503, 504, 529],
+          },
+        },
       },
     });
 
@@ -149,7 +160,7 @@ export async function POST(request: Request) {
 
     for (const model of modelSequence) {
       try {
-        response = await generate(model);
+        response = await generate(model, model !== configuredModel);
         if (model !== configuredModel) {
           console.warn('[primal-chat] Primary Gemini model unavailable; fallback model replied:', model);
         }
