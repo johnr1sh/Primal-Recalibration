@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { getEntries } from '@/lib/content';
 import { EntryGrid } from '@/components/entry-list';
+import { PageHero, EditorialSectionHeading } from '@/components/editorial';
+
+const dusk = 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg';
 
 export const metadata: Metadata = {
   title: 'Offers',
@@ -10,21 +13,17 @@ export const metadata: Metadata = {
 export default async function SpecialsPage() {
   const entries = await getEntries('special', 30);
   return (
-    <main>
-      <section className="page-hero page-hero-specials">
-        <div className="page-hero-inner">
-          <h1>Ways to <em>begin.</em></h1>
-          <p>See the current ways to work with The Primal Recalibration.</p>
+    <main className="editorial-page">
+      <PageHero
+        title={<>Ways to<br /><em>begin.</em></>}
+        description="See the current ways to work with The Primal Recalibration."
+        image={dusk}
+      />
+      <section className="editorial-listing editorial-listing-paper">
+        <div className="editorial-listing-inner">
+          <EditorialSectionHeading title="Available offers" description="Choose an option that feels like the right next step." />
+          <EntryGrid entries={entries} type="special" />
         </div>
-      </section>
-      <section className="section-wrap listing-section">
-        <div className="section-heading">
-          <div>
-            <h2>Available offers</h2>
-            <p>Choose an option that feels like the right next step.</p>
-          </div>
-        </div>
-        <EntryGrid entries={entries} type="special" />
       </section>
     </main>
   );

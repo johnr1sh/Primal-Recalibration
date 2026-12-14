@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { ArrowUpRight, MoveDown } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
 const media = {
   hero: 'https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg',
@@ -11,38 +11,29 @@ const media = {
   landscape: 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg',
 };
 
-const chapters = [
+const storySteps = [
+  ['01', 'When everything keeps moving.', 'Work, family, relationships and responsibilities can leave very little room to hear what matters to you.'],
+  ['02', 'You can lose your own direction.', 'Old patterns and expectations can quietly begin to make your decisions for you.'],
+  ['03', 'Make room to slow down.', 'A grounded conversation gives you space to look honestly at what is happening, without needing every answer first.'],
+  ['04', 'Choose what comes next.', 'Reconnect with your values and take a practical step towards the life you want to lead.'],
+];
+
+const journey = [
   {
     number: '01',
-    label: 'AWARENESS',
     title: <>Pause.<br /><em>Notice what is there.</em></>,
     copy: 'Make room to recognise what has been taking your energy, attention and time.',
   },
   {
     number: '02',
-    label: 'UNDERSTANDING',
     title: <>Look beneath<br /><em>the pattern.</em></>,
     copy: 'Explore the habits, expectations and reactions shaping the way you move through life.',
   },
   {
     number: '03',
-    label: 'DIRECTION',
     title: <>Choose your<br /><em>next step.</em></>,
     copy: 'Reconnect with what matters and turn a clearer sense of direction into deliberate action.',
   },
-];
-
-const storySteps = [
-  ['01 / THE PRESSURE', 'Carrying a lot.', 'Responsibilities can keep arriving until there is little space left to consider what you need.'],
-  ['02 / THE PATTERN', 'Running on habit.', 'Old responses can quietly shape decisions, relationships and the way you lead yourself.'],
-  ['03 / THE PAUSE', 'Make room to notice.', 'A grounded conversation gives you space to name what is happening without needing a perfect explanation.'],
-  ['04 / THE NEXT STEP', 'Move with intention.', 'Reconnect with what matters and consider a practical way forward that fits your circumstances.'],
-];
-
-const conversationSteps = [
-  ['01', 'Be heard', 'Start with what is happening now. There is no need to arrive with a polished story or all the answers.'],
-  ['02', 'Explore what matters', 'Talk through the patterns, pressures and priorities you would like to understand more clearly.'],
-  ['03', 'Consider your next step', 'Decide whether further support makes sense and what a useful next step could look like.'],
 ];
 
 export function HomeExperience() {
@@ -53,7 +44,8 @@ export function HomeExperience() {
   const heroCopyRef = useRef<HTMLDivElement>(null);
   const heroEndRef = useRef<HTMLDivElement>(null);
   const journeyRef = useRef<HTMLElement>(null);
-  const chapterCountRef = useRef<HTMLSpanElement>(null);
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const founderImageRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -62,76 +54,124 @@ export function HomeExperience() {
     const portrait = portraitRef.current;
     const heroCopy = heroCopyRef.current;
     const heroEnd = heroEndRef.current;
-    const journey = journeyRef.current;
-    if (!root || !opening || !hero || !portrait || !heroCopy || !heroEnd || !journey) return;
+    const journeySection = journeyRef.current;
+    const marquee = marqueeRef.current;
+    const founderImage = founderImageRef.current;
+    if (!root || !opening || !hero || !portrait || !heroCopy || !heroEnd || !journeySection || !marquee) return;
 
-    const scenes = Array.from(root.querySelectorAll<HTMLElement>('[data-scene]'));
-    const chapterNodes = Array.from(root.querySelectorAll<HTMLElement>('[data-chapter]'));
-    const storyNodes = Array.from(root.querySelectorAll<HTMLElement>('.plf-story-step'));
-    const pathCards = Array.from(root.querySelectorAll<HTMLElement>('.plf-card'));
+    const stage = journeySection.querySelector<HTMLElement>('.plf-stage');
+    if (!stage) return;
+
+    const cliff = root.querySelector<HTMLElement>('.plf-cliff');
+    const beach = root.querySelector<HTMLElement>('.plf-beach');
+    const horizon = root.querySelector<HTMLElement>('.plf-horizon');
+    const beachImage = beach?.querySelector<HTMLElement>('img');
+    const orbit = root.querySelector<HTMLElement>('.plf-orbits');
+    const chapters = Array.from(root.querySelectorAll<HTMLElement>('[data-chapter]'));
+    const storySteps = Array.from(root.querySelectorAll<HTMLElement>('.plf-story-step'));
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('.plf-card'));
     const reveals = Array.from(root.querySelectorAll<HTMLElement>('.plf-reveal'));
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
 
-    const clamp = (value: number) => Math.min(1, Math.max(0, value));
+    const clamp = (value: number) => Math.max(0, Math.min(1, value));
     const smooth = (value: number) => {
-      const t = clamp(value);
-      return t * t * (3 - 2 * t);
+      const progress = clamp(value);
+      return progress * progress * (3 - 2 * progress);
+    };
+    const sectionProgress = (section: HTMLElement, pin: HTMLElement) => {
+      const rect = section.getBoundingClientRect();
+      return clamp(-rect.top / Math.max(1, section.offsetHeight - pin.offsetHeight));
     };
 
     const paint = () => {
       frame = 0;
+      if (!root.isConnected) return;
+
       const viewport = window.innerHeight;
+      const pageRect = root.getBoundingClientRect();
+      root.style.setProperty('--page-progress', String(clamp(-pageRect.top / Math.max(1, root.offsetHeight - viewport))));
 
       if (!reduceMotion.matches) {
-        const openingDistance = Math.max(1, opening.offsetHeight - hero.offsetHeight);
-        const openingProgress = clamp(-opening.getBoundingClientRect().top / openingDistance);
-        const leave = smooth((openingProgress - 0.08) / 0.55);
-        const arrive = smooth((openingProgress - 0.53) / 0.36);
+        const openingProgress = sectionProgress(opening, hero);
+        const heroExit = smooth((openingProgress - 0.08) / 0.55);
+        const heroArrival = smooth((openingProgress - 0.53) / 0.36);
 
         portrait.style.transform =
           'translate3d(' + (-openingProgress * 6) + '%,0,0) scale(' + (1 + openingProgress * 0.28) +
           ') rotateZ(' + (-openingProgress * 3) + 'deg)';
         heroCopy.style.transform =
-          'translate3d(0,' + (-leave * 110) + 'px,' + (-leave * 180) + 'px) rotateX(' + (leave * 12) + 'deg)';
-        heroCopy.style.opacity = String(1 - leave);
-        heroCopy.style.visibility = leave > 0.99 ? 'hidden' : 'visible';
-        heroEnd.style.opacity = String(arrive);
-        heroEnd.style.transform = 'translateY(' + ((1 - arrive) * 100) + 'px)';
+          'translate3d(0,' + (-heroExit * 110) + 'px,' + (-heroExit * 180) +
+          'px) rotateX(' + (heroExit * 12) + 'deg)';
+        heroCopy.style.opacity = String(1 - heroExit);
+        heroCopy.style.visibility = heroExit > 0.99 ? 'hidden' : 'visible';
+        heroEnd.style.opacity = String(heroArrival);
+        heroEnd.style.transform = 'translateY(' + ((1 - heroArrival) * 100) + 'px)';
 
-        const journeyDistance = Math.max(1, journey.offsetHeight - journey.querySelector<HTMLElement>('.plf-stage')!.offsetHeight);
-        const progress = clamp(-journey.getBoundingClientRect().top / journeyDistance);
-        const wipe = smooth((progress - 0.28) / 0.52);
-        journey.style.setProperty('--journey-progress', String(progress));
+        const journeyProgress = sectionProgress(journeySection, stage);
+        const reveal = smooth((journeyProgress - 0.28) / 0.52);
+        journeySection.style.setProperty('--journey-progress', String(journeyProgress));
 
-        const sceneBands = [[-0.16, 0.43], [0.2, 0.8], [0.58, 1.18]];
-        scenes.forEach((scene, index) => {
-          const [start, end] = sceneBands[index] || [0, 1];
-          const enter = smooth((progress - start) / 0.2);
-          const exit = smooth((progress - end) / 0.18);
-          scene.style.opacity = String(clamp(enter * (1 - exit)));
-          scene.style.transform =
-            'perspective(1200px) translateZ(' + (progress * 140) + 'px) scale(' +
-            (1.08 + progress * 0.22 + (1 - wipe) * 0.04) + ') translate3d(0,' + (progress * -2) + '%,0)';
-        });
+        if (cliff) {
+          cliff.style.transform =
+            'perspective(1200px) translateZ(' + (journeyProgress * 180) + 'px) scale(' +
+            (1.08 + journeyProgress * 0.35) + ') translateX(' + (-journeyProgress * 5) + '%) rotateZ(' +
+            (-journeyProgress * 2) + 'deg)';
+          cliff.style.opacity = String(1 - smooth((journeyProgress - 0.48) / 0.18));
+        }
+        if (beach) {
+          beach.style.clipPath = 'circle(' + (reveal * 150) + '% at 70% 50%)';
+          beach.style.opacity = String(1 - smooth((journeyProgress - 0.66) / 0.17));
+        }
+        if (beachImage) {
+          beachImage.style.transform =
+            'perspective(1200px) scale(' + (1.65 - reveal * 0.6) + ') rotateY(' +
+            ((1 - reveal) * -12) + 'deg) rotateZ(' + ((1 - reveal) * 4) + 'deg)';
+        }
+        if (horizon) {
+          horizon.style.opacity = String(smooth((journeyProgress - 0.62) / 0.2));
+          horizon.style.transform =
+            'scale(' + (1.2 - smooth((journeyProgress - 0.62) / 0.3) * 0.12) + ') translateY(' +
+            ((1 - smooth((journeyProgress - 0.62) / 0.2)) * 2) + '%)';
+        }
+        if (orbit) {
+          orbit.style.transform =
+            'translate(-50%,-50%) rotateX(' + (journeyProgress * 35) +
+            'deg) rotateY(' + (journeyProgress * 180) +
+            'deg) rotateZ(' + (journeyProgress * 140) + 'deg)';
+        }
 
-        chapterNodes.forEach((chapter, index) => {
-          const alpha = index === 0
-            ? 1 - smooth((progress - 0.2) / 0.18)
+        chapters.forEach((chapter, index) => {
+          const opacity = index === 0
+            ? 1 - smooth((journeyProgress - 0.18) / 0.14)
             : index === 1
-              ? smooth((progress - 0.2) / 0.18) * (1 - smooth((progress - 0.57) / 0.18))
-              : smooth((progress - 0.57) / 0.18);
+              ? smooth((journeyProgress - 0.27) / 0.13) * (1 - smooth((journeyProgress - 0.58) / 0.13))
+              : smooth((journeyProgress - 0.67) / 0.14);
           const center = [0.08, 0.46, 0.88][index] ?? 0.5;
-          const travel = (progress - center) * -150;
-          chapter.style.opacity = String(clamp(alpha));
+          const travel = (journeyProgress - center) * -220;
+          chapter.style.opacity = String(clamp(opacity));
           chapter.style.transform =
             'translateY(calc(-50% + ' + travel + 'px)) perspective(1000px) rotateX(' +
-            ((progress - center) * 14) + 'deg)';
-          chapter.setAttribute('aria-hidden', alpha < 0.1 ? 'true' : 'false');
+            ((journeyProgress - center) * 18) + 'deg)';
+          chapter.setAttribute('aria-hidden', opacity < 0.1 ? 'true' : 'false');
         });
 
-        if (chapterCountRef.current) {
-          chapterCountRef.current.textContent = (progress < 0.3 ? '01' : progress < 0.68 ? '02' : '03') + ' / 03';
+        const bandRect = marquee.getBoundingClientRect();
+        const bandProgress = clamp((viewport - bandRect.top) / (viewport + bandRect.height));
+        const track = marquee.querySelector<HTMLElement>('.plf-word-track');
+        if (track) track.style.transform = 'translateX(' + (-bandProgress * 260) + 'px)';
+
+        cards.forEach((card, index) => {
+          const rect = card.getBoundingClientRect();
+          const distance = 1 - clamp((viewport - rect.top) / (viewport * 0.8));
+          card.style.transform =
+            'translateY(' + (distance * 70) + 'px) rotateY(' + ((index ? -1 : 1) * distance * 10) + 'deg)';
+        });
+
+        if (founderImage) {
+          const imageRect = founderImage.getBoundingClientRect();
+          const imageProgress = clamp((viewport - imageRect.top) / (viewport + imageRect.height));
+          founderImage.style.transform = 'translateY(' + ((imageProgress - 0.5) * 48) + 'px)';
         }
       } else {
         portrait.style.transform = 'none';
@@ -139,37 +179,36 @@ export function HomeExperience() {
         heroCopy.style.opacity = '1';
         heroCopy.style.visibility = 'visible';
         heroEnd.style.opacity = '0';
-        scenes.forEach((scene, index) => {
-          scene.style.opacity = index === 0 ? '1' : '0';
-          scene.style.transform = 'none';
-        });
-        chapterNodes.forEach((chapter) => {
+        if (cliff) { cliff.style.transform = 'none'; cliff.style.opacity = '1'; }
+        if (beach) { beach.style.clipPath = 'none'; beach.style.opacity = '0'; }
+        if (beachImage) beachImage.style.transform = 'none';
+        if (horizon) { horizon.style.opacity = '0'; horizon.style.transform = 'none'; }
+        if (orbit) orbit.style.transform = 'translate(-50%,-50%)';
+        chapters.forEach((chapter) => {
           chapter.style.opacity = '1';
           chapter.style.transform = 'none';
           chapter.setAttribute('aria-hidden', 'false');
         });
+        cards.forEach((card) => { card.style.transform = 'none'; });
+        if (founderImage) founderImage.style.transform = 'none';
       }
 
-      const center = viewport * 0.55;
-      let activeStep = -1;
-      let nearest = Number.POSITIVE_INFINITY;
-      storyNodes.forEach((item, index) => {
+      const focusLine = viewport * 0.55;
+      let activeIndex = -1;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      storySteps.forEach((item, index) => {
         const rect = item.getBoundingClientRect();
-        const distance = Math.abs(rect.top + rect.height / 2 - center);
-        if (distance < nearest) {
-          nearest = distance;
-          activeStep = index;
+        const distance = Math.abs(rect.top + rect.height / 2 - focusLine);
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          activeIndex = index;
         }
       });
-      storyNodes.forEach((item, index) => {
-        item.classList.toggle('plf-step-active', index === activeStep);
-        if (index === activeStep) item.setAttribute('aria-current', 'step');
+      storySteps.forEach((item, index) => {
+        const active = index === activeIndex;
+        item.classList.toggle('plf-step-active', active);
+        if (active) item.setAttribute('aria-current', 'step');
         else item.removeAttribute('aria-current');
-      });
-
-      pathCards.forEach((card) => {
-        const rect = card.getBoundingClientRect();
-        card.classList.toggle('plf-card-lit', rect.top < viewport * 0.76 && rect.bottom > viewport * 0.24);
       });
     };
 
@@ -193,116 +232,117 @@ export function HomeExperience() {
 
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
+    document.addEventListener('visibilitychange', schedule);
     reduceMotion.addEventListener?.('change', schedule);
+    const onImageLoad = schedule;
+    root.querySelectorAll('img').forEach((img) => img.addEventListener('load', onImageLoad, { once: true }));
     schedule();
 
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
+      document.removeEventListener('visibilitychange', schedule);
       reduceMotion.removeEventListener?.('change', schedule);
+      root.querySelectorAll('img').forEach((img) => img.removeEventListener('load', onImageLoad));
     };
   }, []);
 
   return (
-    <div id="primal-reference-home" ref={rootRef}>
+    <div id="plf-motion" ref={rootRef}>
       <section className="plf-opening" id="plf-top" ref={openingRef} aria-labelledby="plf-home-title">
         <div className="plf-opening-stage" ref={heroRef}>
           <div className="plf-portrait" ref={portraitRef}>
-            <img src={media.hero} alt="John England outdoors in Queensland" fetchPriority="high" />
+            <img src={media.hero} alt="John England outdoors in Queensland" fetchPriority="high" decoding="async" />
           </div>
           <div className="plf-shade" aria-hidden="true" />
           <div className="plf-hero-copy" ref={heroCopyRef}>
-            <p className="plf-label">COACHING · PURPOSE · PERSONAL LEADERSHIP</p>
-            <h1 id="plf-home-title">Come back<br />to <em>yourself.</em></h1>
-            <p>Beyond the pressure. Beneath the noise.<br />Make space for the man you want to become.</p>
-            <Link className="plf-button" href="/contact#booking">Begin the conversation <span>↘</span></Link>
+            <h1 id="plf-home-title">Reclaim your<br /><em>fire.</em></h1>
+            <p>Purposeful coaching conversations for men ready to take an honest look at where they are and decide what comes next.</p>
+            <div className="plf-hero-actions">
+              <Link className="plf-button" href="/contact#booking">Start a conversation <ArrowUpRight size={18} /></Link>
+              <Link className="plf-secondary-link" href="/coaching">Explore coaching <ArrowDownRight size={17} /></Link>
+            </div>
           </div>
           <div className="plf-hero-end" ref={heroEndRef} aria-hidden="true">
-            Find your<br /><em>next step.</em>
+            Find your<br /><em>direction.</em>
           </div>
-          <a className="plf-scroll-cue" href="#plf-journey" aria-label="Scroll to explore">
-            <i aria-hidden="true" /> SCROLL TO EXPLORE <MoveDown size={13} />
+          <a className="plf-scroll-cue" href="#plf-intro" aria-label="Continue down the page">
+            <span className="plf-scroll-line" aria-hidden="true" />
+            <ArrowDownRight size={17} aria-hidden="true" />
           </a>
-          <span className="plf-side-note" aria-hidden="true">THE PRIMAL RECALIBRATION / JOHN ENGLAND</span>
         </div>
       </section>
 
-      <section className="plf-intro plf-pad plf-story-layout" aria-labelledby="plf-intro-title">
+      <section className="plf-intro plf-pad plf-story-layout" id="plf-intro" aria-labelledby="plf-intro-title">
         <div className="plf-story-heading plf-reveal">
-          <p className="plf-label">THERE IS ANOTHER WAY TO LIVE</p>
-          <h2 id="plf-intro-title">You can hold<br /><span className="plf-align-word" aria-label="everything">e v e r y t h i n g</span> together.<br /><em>And still feel<br />far from yourself.</em></h2>
+          <h2 id="plf-intro-title">Meet the moment<br /><em>you are in.</em></h2>
+          <p>Life can move quickly. Work, family, relationships and responsibilities keep asking for your attention. Over time, it can become difficult to hear what matters to you.</p>
         </div>
-        <ol className="plf-story-steps" aria-label="A path from pressure to a deliberate next step">
-          {storySteps.map(([label, title, copy]) => (
-            <li className="plf-story-step" key={label}>
-              <small>{label}</small>
-              <h3>{title}</h3>
-              <p>{copy}</p>
+        <ol className="plf-story-steps" aria-label="A path towards a deliberate next step">
+          {storySteps.map(([number, title, copy]) => (
+            <li className="plf-story-step" key={number}>
+              <span className="plf-step-number" aria-hidden="true">{number}</span>
+              <div>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="plf-journey" id="plf-journey" ref={journeyRef} aria-label="The journey: awareness, understanding and direction">
+      <section className="plf-journey" id="plf-journey" ref={journeyRef} aria-label="Awareness, understanding and deliberate action">
         <div className="plf-stage">
           <div className="plf-landscape plf-cliff" data-scene="0">
-            <img src={media.landscape} alt="" loading="lazy" />
+            <img src={media.landscape} alt="" loading="lazy" decoding="async" />
           </div>
           <div className="plf-landscape plf-beach" data-scene="1">
-            <img src={media.dusk} alt="" loading="lazy" />
+            <img src={media.dusk} alt="" loading="lazy" decoding="async" />
           </div>
           <div className="plf-landscape plf-horizon" data-scene="2">
-            <img src={media.portrait} alt="" loading="lazy" />
+            <img src={media.portrait} alt="" loading="lazy" decoding="async" />
           </div>
           <div className="plf-shade" aria-hidden="true" />
           <div className="plf-orbits" aria-hidden="true"><i /><i /><i /></div>
-          <div className="plf-chapter-bar">
-            <span>THE WORK, STEP BY STEP</span>
-            <span className="plf-chapter-number" ref={chapterCountRef}>01 / 03</span>
-          </div>
-          {chapters.map((item, index) => (
+          <div className="plf-chapter-progress" aria-hidden="true"><span /></div>
+          {journey.map((item, index) => (
             <article className="plf-chapter" data-chapter={index} key={item.number} aria-hidden={index !== 0}>
-              <p className="plf-label">{item.number} / {item.label}</p>
+              <span className="plf-chapter-number" aria-hidden="true">{item.number}</span>
               <h2>{item.title}</h2>
               <p>{item.copy}</p>
             </article>
           ))}
-          <div className="plf-chapter-footer" aria-hidden="true">
-            <span>CLARITY</span><i><b /></i><span>DELIBERATE ACTION</span>
-          </div>
         </div>
       </section>
 
-      <div className="plf-marquee" aria-hidden="true">
+      <div className="plf-marquee" ref={marqueeRef} aria-hidden="true">
         <div className="plf-word-track">
           <div className="plf-word-set"><span>AWARENESS</span><em>→</em><span>CONNECTION</span><em>→</em><span>SELF-TRUST</span><em>→</em><span>DIRECTION</span><em>→</em></div>
-          <div className="plf-word-set" aria-hidden="true"><span>AWARENESS</span><em>→</em><span>CONNECTION</span><em>→</em><span>SELF-TRUST</span><em>→</em><span>DIRECTION</span><em>→</em></div>
+          <div className="plf-word-set"><span>AWARENESS</span><em>→</em><span>CONNECTION</span><em>→</em><span>SELF-TRUST</span><em>→</em><span>DIRECTION</span><em>→</em></div>
         </div>
       </div>
 
       <section className="plf-pad plf-paths" id="plf-paths" aria-labelledby="plf-paths-title">
         <div className="plf-section-head plf-reveal">
-          <p className="plf-label">TWO WAYS TO BEGIN</p>
-          <h2 id="plf-paths-title">Meet yourself<br /><em>where you are.</em></h2>
+          <h2 id="plf-paths-title">Start where<br /><em>you are.</em></h2>
+          <p>There is no single right way to begin. Choose the next step that feels useful now.</p>
         </div>
         <div className="plf-cards">
           <Link className="plf-card" href="/coaching">
-            <img src={media.landscape} alt="" loading="lazy" />
+            <img src={media.landscape} alt="" loading="lazy" decoding="async" />
             <div>
-              <p className="plf-label">01 / EXPLORE THE WORK</p>
-              <h3>Coaching with John</h3>
-              <p>Understand the approach, the conversations and the areas you may want to explore.</p>
-              <span className="plf-card-link">Explore coaching <span aria-hidden="true">↗</span></span>
+              <h3>Explore coaching.</h3>
+              <p>Understand the approach, the conversations and the areas you may want to explore with John.</p>
+              <span className="plf-card-link">Explore coaching <ArrowUpRight size={17} /></span>
             </div>
           </Link>
           <Link className="plf-card" href="/contact#booking">
-            <img src={media.dusk} alt="" loading="lazy" />
+            <img src={media.dusk} alt="" loading="lazy" decoding="async" />
             <div>
-              <p className="plf-label">02 / TAKE THE FIRST STEP</p>
-              <h3>Talk with John</h3>
-              <p>Start with what is happening now. A conversation can help you consider what comes next.</p>
-              <span className="plf-card-link">Request a conversation <span aria-hidden="true">↗</span></span>
+              <h3>Talk with John.</h3>
+              <p>Start with what is happening now. You do not need to arrive with a polished plan.</p>
+              <span className="plf-card-link">Request a conversation <ArrowUpRight size={17} /></span>
             </div>
           </Link>
         </div>
@@ -310,47 +350,30 @@ export function HomeExperience() {
 
       <section className="plf-about plf-pad" aria-labelledby="plf-about-title">
         <figure className="plf-about-photo plf-reveal">
-          <img src={media.portrait} alt="John England outdoors in Queensland" loading="lazy" />
-          <figcaption>JOHN ENGLAND · THE PRIMAL RECALIBRATION</figcaption>
+          <img ref={founderImageRef} src={media.portrait} alt="John England outdoors in Queensland" loading="lazy" decoding="async" />
+          <figcaption>John England · Queensland, Australia</figcaption>
         </figure>
         <div className="plf-about-copy plf-reveal">
-          <p className="plf-label">THE PERSON BEHIND THE WORK</p>
           <h2 id="plf-about-title">A space to<br /><em>be real.</em></h2>
           <p>Purpose, presence and responsibility. The Primal Recalibration creates room to look at the patterns shaping your choices and reconnect with the values you want your life to reflect.</p>
           <p>You do not need a perfect plan before starting. A first conversation is simply a chance to talk through where you are and what you would like to change.</p>
-          <Link className="plf-button plf-button-light" href="/about">Meet John <span>↗</span></Link>
+          <Link className="plf-button plf-button-light" href="/about">Meet John <ArrowUpRight size={17} /></Link>
         </div>
       </section>
 
-      <section className="plf-quote plf-pad" aria-label="A principle of the work">
-        <p className="plf-label">A PRINCIPLE OF THE WORK</p>
-        <p className="plf-quote-copy plf-reveal">Change starts with honesty. Direction grows when you make room to listen to what matters.</p>
-      </section>
-
-      <section className="plf-conversation plf-pad" aria-labelledby="plf-conversation-title">
-        <div className="plf-conversation-head plf-reveal">
-          <p className="plf-label">A GROUNDED PLACE TO BEGIN</p>
-          <h2 id="plf-conversation-title">A first conversation.<br /><em>No need to have it figured out.</em></h2>
-          <p>Use the first conversation to talk through where you are, what matters and whether further support feels right.</p>
-        </div>
-        <div className="plf-conversation-grid">
-          {conversationSteps.map(([number, title, copy]) => (
-            <article className="plf-conversation-card" key={number}>
-              <span>{number}</span>
-              <h3>{title}</h3>
-              <p>{copy}</p>
-            </article>
-          ))}
-        </div>
+      <section className="plf-quote plf-pad" aria-label="A thought about beginning">
+        <p className="plf-quote-copy plf-reveal">You do not need to have it all figured out to begin.</p>
       </section>
 
       <section className="plf-reset plf-pad" aria-labelledby="plf-reset-title">
         <div className="plf-reset-rings" aria-hidden="true"><i /><i /><i /></div>
-        <div className="plf-reveal">
-          <p className="plf-label">YOUR NEXT STEP CAN BE SIMPLE</p>
+        <div className="plf-reset-copy plf-reveal">
           <h2 id="plf-reset-title">Take a breath.<br /><em>Begin again.</em></h2>
-          <p>Make a little space to talk through what is happening and what you want to change.</p>
-          <Link className="plf-button" href="/contact#booking">Start a conversation <span>↗</span></Link>
+          <p>Make a little space to talk through what is happening and what you would like to change.</p>
+          <div className="plf-reset-actions">
+            <Link className="plf-button" href="/contact#booking">Start a conversation <ArrowUpRight size={17} /></Link>
+            <Link className="plf-secondary-link" href="/coaching">Explore coaching <ArrowDownRight size={17} /></Link>
+          </div>
         </div>
       </section>
     </div>
