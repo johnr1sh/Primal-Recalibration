@@ -99,7 +99,7 @@ export function HomeExperience() {
         heroEnd.style.opacity = String(arrive);
         heroEnd.style.transform = 'translateY(' + ((1 - arrive) * 100) + 'px)';
 
-        const journeyDistance = Math.max(1, journey.offsetHeight - journey.querySelector('.plf-stage')!.offsetHeight);
+        const journeyDistance = Math.max(1, journey.offsetHeight - journey.querySelector<HTMLElement>('.plf-stage')!.offsetHeight);
         const progress = clamp(-journey.getBoundingClientRect().top / journeyDistance);
         const wipe = smooth((progress - 0.28) / 0.52);
         journey.style.setProperty('--journey-progress', String(progress));
