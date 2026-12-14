@@ -231,7 +231,7 @@ export default function AdminPage() {
   if (checking) return <main className="admin-screen"><div className="admin-loading">Getting things ready…</div></main>;
   if (!supabaseBrowser) return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured yet. Please contact the person who built the website.</p></div></main>;
   if (!session) return <main className="admin-screen"><form className="admin-login" onSubmit={signIn}>
-    <span className="eyebrow">THE PRIMAL RECALIBRATION</span><h1>Welcome back</h1><p>Sign in to update your website.</p>
+    <h1>Welcome back</h1><p>Sign in to update your website.</p>
     <label>Email address<input name="email" type="email" autoComplete="username" required /></label>
     <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
     {error && <p className="admin-error">{error}</p>}
@@ -240,7 +240,7 @@ export default function AdminPage() {
   if (!authorized) return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website. Please contact your website administrator.</p><button className="button button-outline" onClick={signOut}><LogOut size={15} /> Sign out</button></div></main>;
 
   return <main className="admin-screen admin-dashboard">
-    <header className="admin-heading"><div><span className="eyebrow">THE PRIMAL RECALIBRATION</span><h1>Your website</h1><p>Update your events, offers and articles here. No technical knowledge needed.</p></div><button className="button button-outline" onClick={signOut}><LogOut size={15} /> Sign out</button></header>
+    <header className="admin-heading"><div><h1>Your website</h1><p>Update your events, offers and articles here. No technical knowledge needed.</p></div><button className="button button-outline" onClick={signOut}><LogOut size={15} /> Sign out</button></header>
     <section className="admin-help"><b>What would you like to update?</b><span>Choose a section below, then add or edit an item. Your changes appear on the website when published.</span></section>
     <nav className="admin-toolbar"><div className="admin-tabs">
       {(["event", "special", "article"] as Kind[]).map(item => <button key={item} className={!showEnquiries && kind === item ? "active" : ""} onClick={() => { setKind(item); setShowEnquiries(false); setEditorOpen(false); setError(""); setNotice(""); setSearchTerm(""); setVisibilityFilter("all"); }}>
@@ -254,7 +254,7 @@ export default function AdminPage() {
     {error && <div className="admin-error" role="alert">{error}</div>}
 
     {editorOpen && !showEnquiries && <form className="admin-editor" onSubmit={save}>
-      <div className="editor-heading"><div><span className="eyebrow">{editing ? "MAKE A CHANGE" : "ADD SOMETHING NEW"}</span><h2>{editing ? "Edit" : "Add"} {kind === "event" ? "event" : kind === "special" ? "special" : "article"}</h2></div><button type="button" className="icon-close" onClick={() => setEditorOpen(false)} aria-label="Close"><X size={20} /></button></div>
+      <div className="editor-heading"><div><h2>{editing ? "Edit" : "Add"} {kind === "event" ? "event" : kind === "special" ? "special" : "article"}</h2></div><button type="button" className="icon-close" onClick={() => setEditorOpen(false)} aria-label="Close"><X size={20} /></button></div>
       <div className="admin-form-grid">
         <label className="span-two">What is the title?<input required maxLength={180} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder={kind === "event" ? "e.g. Men's Leadership Workshop" : kind === "special" ? "e.g. December Coaching Offer" : "e.g. Finding Your Direction"} /></label>
         <label className="span-two">A short introduction<textarea rows={3} maxLength={350} value={form.summary} onChange={e => setForm({ ...form, summary: e.target.value })} placeholder="A few sentences to introduce this item." /></label>
@@ -271,7 +271,7 @@ export default function AdminPage() {
     </form>}
 
     <section className="admin-entry-list">
-      <div className="admin-list-head"><div><span className="eyebrow">{showEnquiries ? "CONTACT FORM" : "YOUR CONTENT"}</span><h2>{showEnquiries ? "Messages from visitors" : names[kind]}</h2></div></div>
+      <div className="admin-list-head"><div><h2>{showEnquiries ? "Messages from visitors" : names[kind]}</h2></div></div>
       <div className="admin-list-tools">
         <label className="admin-search">
           <Search size={16} aria-hidden="true" />
@@ -314,7 +314,7 @@ export default function AdminPage() {
     </section>
     {selectedEnquiry && <div className="enquiry-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedEnquiry(null); }}>
       <section className="enquiry-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-modal-title">
-        <header><div><span className="eyebrow">VISITOR MESSAGE</span><h2 id="enquiry-modal-title">{selectedEnquiry.name}</h2></div><button type="button" className="icon-close" onClick={() => setSelectedEnquiry(null)} aria-label="Close message"><X size={20} /></button></header>
+        <header><div><h2 id="enquiry-modal-title">{selectedEnquiry.name}</h2></div><button type="button" className="icon-close" onClick={() => setSelectedEnquiry(null)} aria-label="Close message"><X size={20} /></button></header>
         <div className="enquiry-modal-meta"><a href={"mailto:" + selectedEnquiry.email}>{selectedEnquiry.email}</a>{selectedEnquiry.phone && <a href={"tel:" + selectedEnquiry.phone}>{selectedEnquiry.phone}</a>}<span>{new Date(selectedEnquiry.created_at).toLocaleString("en-AU", { timeZone: "Australia/Brisbane" })}</span></div>
         <p className="enquiry-full-message">{selectedEnquiry.message}</p>
         <footer><a className="button button-dark" href={"mailto:" + selectedEnquiry.email}>Reply by email <ArrowUpRight size={15} /></a><button type="button" className="button button-outline" onClick={() => setSelectedEnquiry(null)}>Close</button></footer>
