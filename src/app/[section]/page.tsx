@@ -1,23 +1,25 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { getEntries, EntryType } from '@/lib/content';
 import { EntryGrid } from '@/components/entry-list';
+import { PageHero, EditorialSectionHeading } from '@/components/editorial';
 
-const config: Record<string, { title: string; description: string; type: EntryType }> = {
+const config: Record<string, { title: ReactNode; plainTitle: string; description: string; type: EntryType; image: string; sectionTitle: string }> = {
   events: {
-    title: 'Events & experiences',
+    title: <>Events &<br /><em>experiences.</em></>, plainTitle: 'Events & experiences',
     description: 'Make time to step away from the everyday, connect with others and see things from a new perspective.',
-    type: 'event',
+    type: 'event', image: 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg', sectionTitle: 'Upcoming dates',
   },
   specials: {
-    title: 'Ways to begin.',
-    description: 'Explore the current offers available through The Primal Recalibration.',
-    type: 'special',
+    title: <>Ways to<br /><em>begin.</em></>, plainTitle: 'Ways to begin',
+    description: 'See the current ways to work with The Primal Recalibration.',
+    type: 'special', image: 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg', sectionTitle: 'Available offers',
   },
   insights: {
-    title: 'Pause. Reflect. Move forward.',
+    title: <>Pause. Reflect.<br /><em>Move forward.</em></>, plainTitle: 'Pause. Reflect. Move forward.',
     description: 'Ideas and reflections to help bring more intention to the way you live and lead.',
-    type: 'article',
+    type: 'article', image: 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg', sectionTitle: 'Recent writing',
   },
 };
 
@@ -26,30 +28,23 @@ type Props = { params: Promise<{ section: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { section } = await params;
   const item = config[section];
-  return item ? { title: item.title, description: item.description } : {};
+  return item ? { title: item.plainTitle, description: item.description } : {};
 }
 
 export default async function ListingPage({ params }: Props) {
   const { section } = await params;
   const item = config[section];
   if (!item) notFound();
-
   const entries = await getEntries(item.type, 30);
-  const heading = section === 'events' ? 'Upcoming events' : section === 'specials' ? 'Available offers' : 'Recent writing';
 
   return (
-    <main>
-      <section className={'page-hero page-hero-' + section}>
-        <div className="page-hero-inner">
-          <h1>{item.title}</h1>
-          <p>{item.description}</p>
+    <main className="editorial-page">
+      <PageHero title={item.title} description={item.description} image={item.image} />
+      <section className="editorial-listing">
+        <div className="editorial-listing-inner">
+          <EditorialSectionHeading title={item.sectionTitle} />
+          <EntryGrid entries={entries} type={item.type} />
         </div>
-      </section>
-      <section className="section-wrap listing-section">
-        <div className="section-heading">
-          <div><h2>{heading}</h2></div>
-        </div>
-        <EntryGrid entries={entries} type={item.type} />
       </section>
     </main>
   );

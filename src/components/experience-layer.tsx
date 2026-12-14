@@ -1,22 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 
 export function ExperienceLayer() {
-  const [progress, setProgress] = useState(0);
+  const progressRef = useRef<HTMLDivElement>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const elements = Array.from(document.querySelectorAll<HTMLElement>(
-      'main > section:not(.primal-opening):not(.primal-journey), .entry-card, .value-grid article'
+      'main > section:not(.plf-opening):not(.plf-journey), .entry-card, .value-grid article'
     ));
-
     elements.forEach((element, index) => {
       if (!element.hasAttribute('data-reveal')) {
         element.setAttribute('data-reveal', '');
-        element.style.transitionDelay = String(Math.min(index % 4, 3) * 65) + 'ms';
+        element.style.setProperty('--reveal-delay', String(Math.min(index % 3, 2) * 55) + 'ms');
       }
     });
 
@@ -25,56 +24,51 @@ export function ExperienceLayer() {
       return;
     }
 
-    const observer = new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver((entries, currentObserver) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
+          currentObserver.unobserve(entry.target);
         }
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
-
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    let ticking = false;
-    const updateScrollUI = () => {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(() => {
-        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-        const nextProgress = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0;
-        setProgress(Math.min(100, Math.max(0, nextProgress)));
-        setShowBackToTop(window.scrollY > 520);
-        ticking = false;
-      });
+    let frame = 0;
+    let lastVisibility = false;
+    const update = () => {
+      frame = 0;
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+      progressRef.current?.style.setProperty('--reading-progress', String(progress));
+      const visible = window.scrollY > 560;
+      if (visible !== lastVisibility) {
+        lastVisibility = visible;
+        setShowBackToTop(visible);
+      }
     };
-    updateScrollUI();
-    window.addEventListener('scroll', updateScrollUI, { passive: true });
-    window.addEventListener('resize', updateScrollUI);
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
     return () => {
-      window.removeEventListener('scroll', updateScrollUI);
-      window.removeEventListener('resize', updateScrollUI);
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
     };
   }, []);
 
   return (
     <>
-      <div className="scroll-progress" role="progressbar" aria-label="Page reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
-        <span style={{ transform: 'scaleX(' + (progress / 100) + ')' }} />
-      </div>
-      <button
-        className="back-to-top"
-        type="button"
-        aria-label="Back to top"
+      <div className="scroll-progress" ref={progressRef} aria-hidden="true"><span /></div>
+      <button className="back-to-top" type="button" aria-label="Back to top"
         onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
-        hidden={!showBackToTop}
-      >
+        hidden={!showBackToTop}>
         <ArrowUp size={18} strokeWidth={1.8} />
       </button>
-      <div className="ambient-grain" aria-hidden="true" />
     </>
   );
 }
