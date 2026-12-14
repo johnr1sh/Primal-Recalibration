@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 
 const navigation = [
+  { href: '/', label: 'Home' },
   { href: '/about', label: 'About John' },
   { href: '/coaching', label: 'Coaching' },
   { href: '/events', label: 'Events' },
@@ -127,7 +128,7 @@ export function SiteHeader() {
               <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setOpen(false)}>
                 <span>Home</span><small>01</small>
               </Link>
-              {navigation.map((item, index) => (
+              {navigation.slice(1).map((item, index) => (
                 <Link href={item.href} key={item.href} aria-current={active(item.href) ? 'page' : undefined} onClick={() => setOpen(false)}>
                   <span>{item.label}</span><small>{String(index + 2).padStart(2, '0')}</small>
                 </Link>

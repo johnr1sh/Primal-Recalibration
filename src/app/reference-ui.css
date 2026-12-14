@@ -80,8 +80,8 @@
 #plf-motion .plf-portrait { position:absolute; inset:0 0 0 30%; transform-origin:48% 16%; will-change:transform; -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 27%); mask-image:linear-gradient(90deg,transparent 0,#000 27%); }
 #plf-motion .plf-portrait img { object-position:50% 10%; }
 #plf-motion .plf-shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,rgba(4,17,25,.94),rgba(4,17,25,.4) 57%,rgba(4,17,25,.15)),linear-gradient(0deg,rgba(4,17,25,.8),transparent 58%); }
-#plf-motion .plf-hero-copy { position:absolute; z-index:2; top:27%; left:max(7%,calc((100% - 1440px)/2)); width:min(850px,82%); transform-origin:left center; will-change:transform,opacity; }
-#plf-motion .plf-hero-copy h1 { max-width:9ch; margin-bottom:27px; color:var(--cream); font-size:clamp(74px,11.5vw,174px); line-height:.91; }
+#plf-motion .plf-hero-copy { position:absolute; z-index:2; top:27%; left:max(7%,calc((100% - 1440px)/2)); width:min(1080px,88%); transform-origin:left center; will-change:transform,opacity; }
+#plf-motion .plf-hero-copy h1 { max-width:14ch; margin-bottom:27px; color:var(--cream); font-size:clamp(68px,10.5vw,156px); line-height:.93; }
 #plf-motion .plf-hero-copy>p { max-width:610px; color:rgba(238,230,216,.9); font-size:clamp(18px,1.45vw,23px); line-height:1.6; }
 #plf-motion .plf-hero-actions,#plf-motion .plf-reset-actions { display:flex; align-items:center; flex-wrap:wrap; gap:25px; margin-top:31px; }
 #plf-motion .plf-button { display:inline-flex; align-items:center; justify-content:space-between; gap:20px; min-height:54px; padding:0 22px; border:1px solid var(--gold); background:var(--gold); color:var(--ink); font-size:13px; font-weight:700; transition:transform .2s,background .2s,color .2s,border-color .2s; }
@@ -445,6 +445,7 @@
   .reference-brand-type b { font-size:10px; letter-spacing:.11em; }
   .reference-brand-type small { font-size:7px; letter-spacing:.11em; }
   .reference-nav-cta { display:none; }
+  .reference-menu-toggle { display:inline-flex; }
   .reference-menu-backdrop { padding:72px 0 0; }
   .reference-menu { width:100%; padding:23px 22px 35px; border-left:0; }
   .reference-menu nav a { min-height:62px; font-size:31px; }
@@ -460,7 +461,7 @@
   #plf-motion .plf-portrait img { object-position:58% 9%; }
   #plf-motion .plf-shade { background:linear-gradient(0deg,rgba(4,17,25,.96),rgba(4,17,25,.44) 74%,rgba(4,17,25,.2)); }
   #plf-motion .plf-hero-copy { top:auto; right:22px; bottom:14%; left:22px; width:auto; }
-  #plf-motion .plf-hero-copy h1 { max-width:8ch; margin-bottom:18px; font-size:clamp(58px,13vw,84px); }
+  #plf-motion .plf-hero-copy h1 { max-width:12ch; margin-bottom:18px; font-size:clamp(55px,11.5vw,78px); }
   #plf-motion .plf-hero-copy>p { max-width:430px; font-size:17px; }
   #plf-motion .plf-hero-actions { align-items:flex-start; flex-direction:column; gap:16px; margin-top:24px; }
   #plf-motion .plf-hero-end { top:30%; left:22px; font-size:16vw; }
