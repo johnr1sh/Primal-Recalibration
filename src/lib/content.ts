@@ -1,57 +1,34 @@
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type EntryType = 'event' | 'special' | 'article';
-export type ContentEntry = {
-  id: string;
-  entry_type: EntryType;
-  title: string;
-  slug: string;
-  summary: string | null;
-  body: string | null;
-  image_url: string | null;
-  location: string | null;
-  starts_at: string | null;
-  ends_at: string | null;
-  cta_label: string | null;
-  cta_url: string | null;
-  seo_title: string | null;
-  seo_description: string | null;
-  published: boolean;
-  published_at: string | null;
-  created_at: string;
-  updated_at: string;
+export type EntryType="event"|"special"|"article";
+export type ContentEntry={
+  id:string;entry_type:EntryType;title:string;slug:string;summary:string|null;body:string|null;
+  image_url:string|null;pdf_url:string|null;pdf_name:string|null;location:string|null;
+  starts_at:string|null;ends_at:string|null;cta_label:string|null;cta_url:string|null;
+  seo_title:string|null;seo_description:string|null;published:boolean;published_at:string|null;
+  created_at:string;updated_at:string;
 };
-
-export async function getEntries(entryType: EntryType, limit = 12): Promise<ContentEntry[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return [];
-  let query = supabase.from('content_entries').select('*')
-    .eq('entry_type', entryType).eq('published', true);
-  if (entryType === 'event') {
-    // Keep undated announcements visible, but never advertise an event that has already passed.
-    query = query.or(`starts_at.is.null,starts_at.gte.${new Date().toISOString()}`)
-      .order('starts_at', { ascending: true, nullsFirst: false });
-  } else {
-    query = query.order('published_at', { ascending: false });
-  }
-  const { data, error } = await query.limit(limit);
-  if (error) { console.error('Content lookup failed:', error.message); return []; }
-  return (data || []) as ContentEntry[];
+export async function getEntries(entryType:EntryType,limit=12):Promise<ContentEntry[]>{
+  const supabase=await createSupabaseServerClient();if(!supabase)return [];
+  let query=supabase.from("content_entries").select("*").eq("entry_type",entryType).eq("published",true);
+  if(entryType==="event")query=query.or("starts_at.is.null,starts_at.gte."+new Date().toISOString()).order("starts_at",{ascending:true,nullsFirst:false});
+  else query=query.order("published_at",{ascending:false});
+  const {data,error}=await query.limit(limit);if(error){console.error("Content lookup failed:",error.message);return [];}
+  return (data||[]) as ContentEntry[];
 }
-
-export async function getEntry(entryType: EntryType, slug: string): Promise<ContentEntry | null> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
-  const { data, error } = await supabase.from('content_entries').select('*')
-    .eq('entry_type', entryType).eq('slug', slug).eq('published', true).maybeSingle();
-  if (error) { console.error('Content lookup failed:', error.message); return null; }
-  return (data as ContentEntry | null) ?? null;
+export async function getEntry(entryType:EntryType,slug:string):Promise<ContentEntry|null>{
+  const supabase=await createSupabaseServerClient();if(!supabase)return null;
+  const {data,error}=await supabase.from("content_entries").select("*").eq("entry_type",entryType).eq("slug",slug).eq("published",true).maybeSingle();
+  if(error){console.error("Content lookup failed:",error.message);return null;}
+  return (data as ContentEntry|null)??null;
 }
-
-export function formatDate(value: string | null, options?: Intl.DateTimeFormatOptions) {
-  if (!value) return 'Date to be announced';
-  return new Intl.DateTimeFormat('en-AU', {
-    day: 'numeric', month: 'long', year: 'numeric', ...options,
-    timeZone: 'Australia/Brisbane',
-  }).format(new Date(value));
+export async function getSitePageContent<T extends Record<string,unknown>>(pageKey:string):Promise<T|null>{
+  const supabase=await createSupabaseServerClient();if(!supabase)return null;
+  const {data,error}=await supabase.from("site_pages").select("content").eq("page_key",pageKey).eq("published",true).maybeSingle();
+  if(error){console.error("Page content lookup failed:",error.message);return null;}
+  return (data?.content as T|undefined)??null;
+}
+export function formatDate(value:string|null,options?:Intl.DateTimeFormatOptions){
+  if(!value)return "Date to be announced";
+  return new Intl.DateTimeFormat("en-AU",{day:"numeric",month:"long",year:"numeric",...options,timeZone:"Australia/Brisbane"}).format(new Date(value));
 }

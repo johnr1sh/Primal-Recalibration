@@ -1,324 +1,429 @@
 "use client";
-
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, FilePlus2, FileText, Gift, ImagePlus, Inbox, LayoutDashboard, LogOut, Mail, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { ArrowUpRight, CalendarDays, Clock3, Download, FileText, Gift, ImagePlus, Inbox, LogOut, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 
 type Kind = "event" | "special" | "article";
+type View = "overview" | "bookings" | "messages" | "content" | "about";
+type BookingStatus = "pending" | "confirmed" | "declined" | "completed";
+type MessageStatus = "new" | "in_progress" | "closed";
 type Entry = {
-  id: string; entry_type: Kind; title: string; slug: string; summary: string | null;
-  body: string | null; image_url: string | null; location: string | null;
-  starts_at: string | null; ends_at: string | null; published: boolean; created_at: string;
+  id:string; entry_type:Kind; title:string; slug:string; summary:string|null; body:string|null;
+  image_url:string|null; pdf_url:string|null; pdf_name:string|null; location:string|null;
+  starts_at:string|null; ends_at:string|null; cta_label:string|null; cta_url:string|null;
+  seo_title:string|null; seo_description:string|null; published:boolean; published_at:string|null;
+  created_at:string; updated_at:string;
 };
 type Enquiry = {
-  id: string; name: string; email: string; phone: string | null; message: string;
-  status: "new" | "in_progress" | "closed"; created_at: string;
+  id:string; name:string; email:string; phone:string|null; message:string; status:MessageStatus;
+  enquiry_type?:"booking"|"message"; preferred_at?:string|null; booking_status?:BookingStatus|null;
+  timezone?:string|null; admin_note?:string|null; created_at:string;
 };
-const names: Record<Kind, string> = { event: "Events", special: "Specials", article: "Insights" };
-const blank = () => ({ title: "", summary: "", body: "", location: "", starts_at: "", ends_at: "", published: true });
-const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+type AboutContent = {
+  hero_title:string; hero_description:string; hero_image_url:string; founder_heading:string;
+  founder_paragraphs:string[]; portrait_image_url:string; values_heading:string;
+  values:{title:string;body:string}[]; pdf_title:string; pdf_description:string; pdf_url:string; pdf_name:string;
+};
+const DEFAULT_ABOUT:AboutContent = {
+  hero_title:"A little space to\nrethink what matters.",
+  hero_description:"Purpose, presence and responsibility. A chance to look at where you are and decide how you want to move forward.",
+  hero_image_url:"https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg",
+  founder_heading:"Start with the life\nyou have now.",
+  founder_paragraphs:[
+    "Life can set its own pace. Work, family, relationships and responsibilities keep asking for your attention. Over time, it can become difficult to hear what matters to you.",
+    "The Primal Recalibration creates room to look honestly at your direction, understand the patterns shaping your choices and reconnect with the values you want your life to reflect.",
+    "You do not need a perfect plan before starting. A first conversation is simply a chance to talk through where you are and what you would like to change."
+  ],
+  portrait_image_url:"https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg",
+  values_heading:"What matters\nin the work.",
+  values:[
+    {title:"Honesty",body:"A place to look clearly at what is happening, without pretending to have it all sorted."},
+    {title:"Responsibility",body:"Notice the choices you can make and the way they shape your everyday life."},
+    {title:"Direction",body:"Reconnect with what matters and decide on a next step that feels real and workable."}
+  ],
+  pdf_title:"About The Primal Recalibration",pdf_description:"A printable introduction to the work and approach.",pdf_url:"",pdf_name:""
+};
+const KIND_NAMES:Record<Kind,string>={event:"Events",special:"Offers",article:"Insights"};
+const EMPTY_ENTRY=()=>({title:"",summary:"",body:"",location:"",starts_at:"",ends_at:"",image_url:"",pdf_url:"",pdf_name:"",cta_label:"",cta_url:"",seo_title:"",seo_description:"",published:false});
+function normalizeAbout(value:unknown):AboutContent {
+  const source=value&&typeof value==="object"?value as Partial<AboutContent>:{};
+  return {...DEFAULT_ABOUT,...source,
+    founder_paragraphs:Array.isArray(source.founder_paragraphs)?source.founder_paragraphs:DEFAULT_ABOUT.founder_paragraphs,
+    values:Array.isArray(source.values)&&source.values.length?source.values.map(item=>({title:String(item?.title||""),body:String(item?.body||"")})):DEFAULT_ABOUT.values};
+}
+function slugify(value:string){return value.toLowerCase().trim().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120);}
+function brisbaneInput(value:string|null|undefined){
+  if(!value)return ""; const date=new Date(value); if(!Number.isFinite(date.getTime()))return "";
+  const parts=new Intl.DateTimeFormat("en-AU",{timeZone:"Australia/Brisbane",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+  const part=(type:string)=>parts.find(item=>item.type===type)?.value||"";
+  return part("year")+"-"+part("month")+"-"+part("day")+"T"+part("hour")+":"+part("minute");
+}
+function brisbaneIso(value:string){
+  const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if(!m)throw new Error("Choose a valid Queensland date and time.");
+  const [,y,mo,d,h,mi]=m; const date=new Date(Date.UTC(+y,+mo-1,+d,+h-10,+mi));
+  if(!Number.isFinite(date.getTime()))throw new Error("Choose a valid Queensland date and time.");
+  return date.toISOString();
+}
+function formatBrisbane(value:string|null|undefined,withTime=true){
+  if(!value)return "Time not provided"; const date=new Date(value); if(!Number.isFinite(date.getTime()))return "Time not provided";
+  return new Intl.DateTimeFormat("en-AU",{timeZone:"Australia/Brisbane",weekday:"short",day:"numeric",month:"short",year:"numeric",...(withTime?{hour:"numeric",minute:"2-digit"}:{})}).format(date)+(withTime?" AEST":"");
+}
+function isBooking(item:Enquiry){return item.enquiry_type==="booking"||item.message.startsWith("BOOKING REQUEST");}
+function legacyValue(message:string,label:string){return message.split(/\r?\n/).find(line=>line.startsWith(label))?.slice(label.length).trim()||"";}
+function bookingTime(item:Enquiry){
+  if(item.preferred_at)return item.preferred_at;
+  if(!item.message.startsWith("BOOKING REQUEST"))return null;
+  const date=legacyValue(item.message,"Preferred date:");
+  const time=legacyValue(item.message,"Preferred time:").match(/\d{2}:\d{2}/)?.[0];
+  if(!date||!time)return null; try{return brisbaneIso(date+"T"+time);}catch{return null;}
+}
+function bookingMessage(item:Enquiry){
+  if(!item.message.startsWith("BOOKING REQUEST"))return item.message;
+  const marker="What they would like to discuss:";
+  return item.message.includes(marker)?item.message.slice(item.message.indexOf(marker)+marker.length).trim():item.message;
+}
+function statusLabel(value:BookingStatus){return ({pending:"Awaiting review",confirmed:"Confirmed",declined:"Declined",completed:"Completed"})[value];}
+function csvCell(value:unknown){let text=String(value??"");if(/^[=+\-@]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}
+async function uploadMedia(file:File,folder:string){
+  if(!supabaseBrowser)throw new Error("The website connection is unavailable.");
+  const isImage=file.type.startsWith("image/"); const isPdf=file.type==="application/pdf";
+  if(!isImage&&!isPdf)throw new Error("Choose a JPG, PNG, WebP image or PDF file.");
+  if(isImage&&file.size>6*1024*1024)throw new Error("Images must be smaller than 6 MB.");
+  if(isPdf&&file.size>15*1024*1024)throw new Error("PDF files must be smaller than 15 MB.");
+  const ext=isPdf?"pdf":(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const path=folder+"/"+crypto.randomUUID()+"."+ext;
+  const {error}=await supabaseBrowser.storage.from("site-media").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});
+  if(error)throw error;
+  return supabaseBrowser.storage.from("site-media").getPublicUrl(path).data.publicUrl;
+}
 
-function toBrisbaneDateTimeInput(value: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-AU", {
-    timeZone: "Australia/Brisbane",
-    year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(date);
-  const part = (type: string) => parts.find(item => item.type === type)?.value || "";
-  return part("year") + "-" + part("month") + "-" + part("day") + "T" + part("hour") + ":" + part("minute");
-}
-function brisbaneDateTimeToIso(value: string) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
-  if (!match) throw new Error("Please enter a valid Queensland date and time.");
-  const [, year, month, day, hour, minute] = match;
-  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour) - 10, Number(minute))).toISOString();
-}
-function getMessageField(message: string, label: string) {
-  return message.split(/\r?\n/).find(line => line.startsWith(label))?.slice(label.length).trim() || "";
-}
-function getBookingTopic(message: string) {
-  return message.match(/What they would like to discuss:\s*([\s\S]*)$/i)?.[1]?.trim() || "";
-}
-function isBookingRequest(message: string) {
-  return message.startsWith("BOOKING REQUEST");
-}
+export default function AdminPage(){
+  const [session,setSession]=useState(false);
+  const [authorized,setAuthorized]=useState<boolean|null>(null);
+  const [checking,setChecking]=useState(true);
+  const [view,setView]=useState<View>("overview");
+  const [contentKind,setContentKind]=useState<Kind>("event");
+  const [entries,setEntries]=useState<Entry[]>([]);
+  const [enquiries,setEnquiries]=useState<Enquiry[]>([]);
+  const [about,setAbout]=useState<AboutContent>(DEFAULT_ABOUT);
+  const [dataLoading,setDataLoading]=useState(false);
+  const [dataError,setDataError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [search,setSearch]=useState("");
+  const [entryFilter,setEntryFilter]=useState<"all"|"published"|"draft">("all");
+  const [bookingFilter,setBookingFilter]=useState<"all"|BookingStatus>("all");
+  const [messageFilter,setMessageFilter]=useState<"all"|MessageStatus>("all");
+  const [entryFormOpen,setEntryFormOpen]=useState(false);
+  const [editingEntry,setEditingEntry]=useState<string|null>(null);
+  const [entryForm,setEntryForm]=useState(EMPTY_ENTRY());
+  const [imageFile,setImageFile]=useState<File|null>(null);
+  const [pdfFile,setPdfFile]=useState<File|null>(null);
+  const [deleteEntryId,setDeleteEntryId]=useState<string|null>(null);
+  const [aboutForm,setAboutForm]=useState<AboutContent>(DEFAULT_ABOUT);
+  const [aboutHeroFile,setAboutHeroFile]=useState<File|null>(null);
+  const [aboutPortraitFile,setAboutPortraitFile]=useState<File|null>(null);
+  const [aboutPdfFile,setAboutPdfFile]=useState<File|null>(null);
+  const [selectedMessage,setSelectedMessage]=useState<Enquiry|null>(null);
 
-export default function AdminPage() {
-  const [session, setSession] = useState(false);
-  const [authorized, setAuthorized] = useState<boolean | null>(null);
-  const [checking, setChecking] = useState(true);
-  const [kind, setKind] = useState<Kind>("event");
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [showEnquiries, setShowEnquiries] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [form, setForm] = useState(blank());
-  const [image, setImage] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "published" | "draft">("all");
-  const [messageFilter, setMessageFilter] = useState<"all" | Enquiry["status"]>("all");
-  const [selectedEnquiry, setSelectedEnquiry] = useState<Enquiry | null>(null);
-
-  const verify = useCallback(async () => {
-    if (!supabaseBrowser) { setAuthorized(false); setChecking(false); return; }
-    const { data } = await supabaseBrowser.auth.getSession();
-    if (!data.session) { setSession(false); setAuthorized(null); setChecking(false); return; }
+  const verify=useCallback(async()=>{
+    if(!supabaseBrowser){setAuthorized(false);setChecking(false);return;}
+    const {data:userData}=await supabaseBrowser.auth.getUser();
+    if(!userData.user){setSession(false);setAuthorized(null);setChecking(false);return;}
     setSession(true);
-    const { data: allowed, error: accessError } = await supabaseBrowser.rpc("is_site_admin");
-    setAuthorized(!accessError && allowed === true);
-    setChecking(false);
-  }, []);
-
-  const loadEntries = useCallback(async () => {
-    if (!supabaseBrowser || !authorized || showEnquiries) return;
-    const { data, error: loadError } = await supabaseBrowser.from("content_entries")
-      .select("id,entry_type,title,slug,summary,body,image_url,location,starts_at,ends_at,published,created_at")
-      .eq("entry_type", kind).order("created_at", { ascending: false });
-    if (loadError) setError(loadError.message);
-    else setEntries((data || []) as Entry[]);
-  }, [authorized, kind, showEnquiries]);
-
-  const loadEnquiries = useCallback(async () => {
-    if (!supabaseBrowser || !authorized || !showEnquiries) return;
-    const { data, error: loadError } = await supabaseBrowser.from("contact_enquiries")
-      .select("*").order("created_at", { ascending: false });
-    if (loadError) setError(loadError.message);
-    else setEnquiries((data || []) as Enquiry[]);
-  }, [authorized, showEnquiries]);
-
-  useEffect(() => {
-    void verify();
-    if (!supabaseBrowser) return;
-    const { data: { subscription } } = supabaseBrowser.auth.onAuthStateChange(() => { void verify(); });
-    return () => subscription.unsubscribe();
-  }, [verify]);
-  useEffect(() => { void loadEntries(); }, [loadEntries]);
-  useEffect(() => { void loadEnquiries(); }, [loadEnquiries]);
-
-  async function signIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabaseBrowser) return;
-    const values = new FormData(event.currentTarget);
-    setBusy(true); setError("");
-    const { error: signInError } = await supabaseBrowser.auth.signInWithPassword({
-      email: String(values.get("email")), password: String(values.get("password"))
-    });
-    setBusy(false);
-    if (signInError) { setError("That email and password did not match. Please try again."); return; }
-    await verify();
-  }
-
-  function startNew() {
-    setEditing(null); setForm(blank()); setImage(null); setError(""); setNotice(""); setEditorOpen(true);
-  }
-
-  function startEdit(entry: Entry) {
-    setForm({
-      title: entry.title, summary: entry.summary || "", body: entry.body || "",
-      location: entry.location || "", starts_at: toBrisbaneDateTimeInput(entry.starts_at),
-      ends_at: toBrisbaneDateTimeInput(entry.ends_at), published: entry.published
-    });
-    setEditing(entry.id); setImage(null); setError(""); setNotice(""); setEditorOpen(true);
-  }
-
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabaseBrowser) return;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      let imageUrl: string | null = null;
-      if (image) {
-        if (image.size > 5 * 1024 * 1024) throw new Error("Please choose an image smaller than 5 MB.");
-        const ext = image.name.split(".").pop()?.toLowerCase() || "jpg";
-        const path = kind + "/" + crypto.randomUUID() + "." + ext;
-        const { error: uploadError } = await supabaseBrowser.storage.from("site-media").upload(path, image, { upsert: false });
-        if (uploadError) throw uploadError;
-        imageUrl = supabaseBrowser.storage.from("site-media").getPublicUrl(path).data.publicUrl;
-      }
-      const slug = slugify(form.title);
-      const startsAt = kind === "event" && form.starts_at ? brisbaneDateTimeToIso(form.starts_at) : null;
-      const endsAt = kind === "event" && form.ends_at ? brisbaneDateTimeToIso(form.ends_at) : null;
-      if (startsAt && endsAt && Date.parse(endsAt) < Date.parse(startsAt)) {
-        throw new Error("The finish time must be after the start time.");
-      }
-      const payload = {
-        entry_type: kind, title: form.title.trim(), slug,
-        summary: form.summary.trim() || null, body: form.body.trim() || null,
-        ...(imageUrl ? { image_url: imageUrl } : {}),
-        location: kind === "event" ? form.location.trim() || null : null,
-        starts_at: startsAt,
-        ends_at: endsAt,
-        published: form.published,
-        published_at: form.published ? new Date().toISOString() : null
-      };
-      const result = editing
-        ? await supabaseBrowser.from("content_entries").update(payload).eq("id", editing)
-        : await supabaseBrowser.from("content_entries").insert(payload);
-      if (result.error) throw result.error;
-      setNotice(form.published ? "Saved. This is now visible on the website." : "Saved as a draft. It is not visible to visitors yet.");
-      setEditorOpen(false); setEditing(null); setForm(blank()); setImage(null);
-      await loadEntries();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "We could not save this item. Please try again.");
-    } finally { setBusy(false); }
-  }
-
-  async function removeEntry(id: string) {
-    if (!supabaseBrowser || !window.confirm("Delete this item? This cannot be undone.")) return;
-    const { error: deleteError } = await supabaseBrowser.from("content_entries").delete().eq("id", id);
-    if (deleteError) setError(deleteError.message);
-    else { setNotice("Item deleted."); await loadEntries(); }
-  }
-
-  async function updateEnquiry(id: string, status: Enquiry["status"]) {
-    if (!supabaseBrowser) return;
-    setError("");
-    try {
-      const { error: updateError } = await supabaseBrowser.from("contact_enquiries").update({ status }).eq("id", id);
-      if (updateError) throw updateError;
-      setNotice("Message status updated.");
-      await loadEnquiries();
-    } catch {
-      setError("We could not update this message. Please try again.");
+    const {data:allowed,error:accessError}=await supabaseBrowser.rpc("is_site_admin");
+    setAuthorized(!accessError&&allowed===true);setChecking(false);
+  },[]);
+  const loadData=useCallback(async()=>{
+    if(!supabaseBrowser||!authorized)return;
+    setDataLoading(true);setDataError("");
+    const [contentResult,enquiryResult,aboutResult]=await Promise.all([
+      supabaseBrowser.from("content_entries").select("*").order("created_at",{ascending:false}).limit(300),
+      supabaseBrowser.from("contact_enquiries").select("*").order("created_at",{ascending:false}).limit(300),
+      supabaseBrowser.from("site_pages").select("content").eq("page_key","about").maybeSingle()
+    ]);
+    if(contentResult.error)setDataError("We could not load website posts. Refresh and try again.");else setEntries((contentResult.data||[]) as Entry[]);
+    if(enquiryResult.error)setDataError("We could not load bookings and messages. Refresh and try again.");else setEnquiries((enquiryResult.data||[]) as Enquiry[]);
+    if(aboutResult.error)setDataError("We could not load the About page. Other sections are still available.");else{
+      const next=normalizeAbout(aboutResult.data?.content);setAbout(next);setAboutForm(next);
     }
+    setDataLoading(false);
+  },[authorized]);
+  useEffect(()=>{
+    void verify(); if(!supabaseBrowser)return;
+    const {data:{subscription}}=supabaseBrowser.auth.onAuthStateChange(()=>{void Promise.resolve().then(verify);});
+    return()=>subscription.unsubscribe();
+  },[verify]);
+  useEffect(()=>{if(authorized)void loadData();},[authorized,loadData]);
+
+  async function signIn(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabaseBrowser)return;
+    const values=new FormData(event.currentTarget);setBusy(true);setError("");
+    const {error:signInError}=await supabaseBrowser.auth.signInWithPassword({email:String(values.get("email")||"").trim(),password:String(values.get("password")||"")});
+    setBusy(false);if(signInError){setError("That email and password did not match. Please try again.");return;}await verify();
+  }
+  function newEntry(){
+    setEditingEntry(null);setEntryForm(EMPTY_ENTRY());setImageFile(null);setPdfFile(null);setEntryFormOpen(true);setError("");setNotice("");
+  }
+  function editEntry(entry:Entry){
+    setEditingEntry(entry.id);
+    setEntryForm({title:entry.title||"",summary:entry.summary||"",body:entry.body||"",location:entry.location||"",
+      starts_at:brisbaneInput(entry.starts_at),ends_at:brisbaneInput(entry.ends_at),image_url:entry.image_url||"",
+      pdf_url:entry.pdf_url||"",pdf_name:entry.pdf_name||"",cta_label:entry.cta_label||"",cta_url:entry.cta_url||"",
+      seo_title:entry.seo_title||"",seo_description:entry.seo_description||"",published:entry.published});
+    setImageFile(null);setPdfFile(null);setEntryFormOpen(true);setError("");setNotice("");
+  }
+  async function saveEntry(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabaseBrowser)return;
+    if(!entryForm.title.trim()){setError("Add a title before saving.");return;}
+    setBusy(true);setError("");setNotice("");
+    try{
+      let imageUrl=entryForm.image_url||null;let pdfUrl=entryForm.pdf_url||null;let pdfName=entryForm.pdf_name||null;
+      if(imageFile)imageUrl=await uploadMedia(imageFile,"images/"+contentKind);
+      if(pdfFile){pdfUrl=await uploadMedia(pdfFile,"documents/"+contentKind);pdfName=pdfFile.name;}
+      const startsAt=contentKind==="event"&&entryForm.starts_at?brisbaneIso(entryForm.starts_at):null;
+      const endsAt=contentKind==="event"&&entryForm.ends_at?brisbaneIso(entryForm.ends_at):null;
+      if(startsAt&&endsAt&&Date.parse(endsAt)<Date.parse(startsAt))throw new Error("The finish time must be after the start time.");
+      const existing=entries.find(item=>item.id===editingEntry);
+      const payload={
+        entry_type:contentKind,title:entryForm.title.trim(),slug:slugify(entryForm.title),
+        summary:entryForm.summary.trim()||null,body:entryForm.body.trim()||null,image_url:imageUrl,
+        pdf_url:pdfUrl,pdf_name:pdfName,location:contentKind==="event"?entryForm.location.trim()||null:null,
+        starts_at:startsAt,ends_at:endsAt,cta_label:entryForm.cta_label.trim()||null,cta_url:entryForm.cta_url.trim()||null,
+        seo_title:entryForm.seo_title.trim()||null,seo_description:entryForm.seo_description.trim()||null,
+        published:entryForm.published,published_at:entryForm.published?(existing?.published_at||new Date().toISOString()):null
+      };
+      const result=editingEntry?await supabaseBrowser.from("content_entries").update(payload).eq("id",editingEntry):await supabaseBrowser.from("content_entries").insert(payload);
+      if(result.error){if(result.error.code==="23505")throw new Error("A post with this title already exists in this section. Change the title slightly.");throw result.error;}
+      setEntryFormOpen(false);setEditingEntry(null);setImageFile(null);setPdfFile(null);
+      setNotice(entryForm.published?"Saved and published. Visitors can now see it.":"Saved as a draft. Visitors cannot see it yet.");await loadData();
+    }catch(caught){setError(caught instanceof Error?caught.message:"We could not save this post. Please try again.");}
+    finally{setBusy(false);}
+  }
+  async function togglePublished(entry:Entry){
+    if(!supabaseBrowser)return;setBusy(true);setError("");setNotice("");
+    const published=!entry.published;
+    const {error:updateError}=await supabaseBrowser.from("content_entries").update({published,published_at:published?(entry.published_at||new Date().toISOString()):null}).eq("id",entry.id);
+    setBusy(false);if(updateError)setError("We could not change this post's visibility. Please try again.");
+    else{setNotice(published?"Post published.":"Post moved back to drafts.");await loadData();}
+  }
+  async function deleteEntry(id:string){
+    if(!supabaseBrowser)return;setBusy(true);setError("");
+    const {error:deleteError}=await supabaseBrowser.from("content_entries").delete().eq("id",id);
+    setBusy(false);if(deleteError)setError("We could not delete this post. Please try again.");
+    else{setDeleteEntryId(null);setNotice("Post deleted.");await loadData();}
+  }
+  async function updateBooking(item:Enquiry,status:BookingStatus){
+    if(!supabaseBrowser)return;setBusy(true);setError("");setNotice("");
+    const {error:updateError}=await supabaseBrowser.from("contact_enquiries").update({enquiry_type:"booking",booking_status:status}).eq("id",item.id);
+    setBusy(false);
+    if(updateError?.code==="23505")setError("That time has already been confirmed for someone else. Choose another time before confirming.");
+    else if(updateError)setError("We could not update this booking. Please try again.");
+    else{setNotice("Booking marked as "+statusLabel(status).toLowerCase()+".");await loadData();}
+  }
+  async function updateMessage(item:Enquiry,status:MessageStatus){
+    if(!supabaseBrowser)return;setBusy(true);setError("");setNotice("");
+    const {error:updateError}=await supabaseBrowser.from("contact_enquiries").update({status}).eq("id",item.id);
+    setBusy(false);if(updateError)setError("We could not update this message. Please try again.");else{setNotice("Message status updated.");await loadData();}
+  }
+  async function saveAbout(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabaseBrowser)return;setBusy(true);setError("");setNotice("");
+    try{
+      const next={...aboutForm};
+      if(aboutHeroFile)next.hero_image_url=await uploadMedia(aboutHeroFile,"images/about");
+      if(aboutPortraitFile)next.portrait_image_url=await uploadMedia(aboutPortraitFile,"images/about");
+      if(aboutPdfFile){next.pdf_url=await uploadMedia(aboutPdfFile,"documents/about");next.pdf_name=aboutPdfFile.name;}
+      const {error:saveError}=await supabaseBrowser.from("site_pages").upsert({page_key:"about",content:next,published:true},{onConflict:"page_key"});
+      if(saveError)throw saveError;
+      setAbout(next);setAboutForm(next);setAboutHeroFile(null);setAboutPortraitFile(null);setAboutPdfFile(null);
+      setNotice("The About page has been updated.");await loadData();
+    }catch(caught){setError(caught instanceof Error?caught.message:"We could not save the About page. Please try again.");}
+    finally{setBusy(false);}
+  }
+  async function signOut(){
+    if(!supabaseBrowser)return;const {error:signOutError}=await supabaseBrowser.auth.signOut();
+    if(signOutError)setError("You could not be signed out. Please try again.");else{setSession(false);setAuthorized(null);setView("overview");}
   }
 
-  function exportEnquiries() {
-    const columns: (keyof Enquiry)[] = ["name", "email", "phone", "message", "status", "created_at"];
-    const escapeCell = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-    const csv = [columns.join(","), ...filteredEnquiries.map(item => columns.map(column => escapeCell(item[column])).join(","))].join("\r\n");
-    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "primal-recalibration-enquiries-" + new Date().toISOString().slice(0, 10) + ".csv";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    setNotice(`Exported ${filteredEnquiries.length} message(s).`);
+  const bookings=useMemo(()=>enquiries.filter(isBooking),[enquiries]);
+  const messages=useMemo(()=>enquiries.filter(item=>!isBooking(item)),[enquiries]);
+  const pending=bookings.filter(item=>(item.booking_status||"pending")==="pending");
+  const published=entries.filter(item=>item.published).length;
+  const term=search.trim().toLowerCase();
+  const filteredEntries=entries.filter(item=>item.entry_type===contentKind&&(entryFilter==="all"||(entryFilter==="published"?item.published:!item.published))&&(!term||[item.title,item.summary||"",item.body||""].some(value=>value.toLowerCase().includes(term))));
+  const filteredBookings=bookings.filter(item=>(bookingFilter==="all"||(item.booking_status||"pending")===bookingFilter)&&(!term||[item.name,item.email,item.phone||"",bookingMessage(item)].some(value=>value.toLowerCase().includes(term))));
+  const filteredMessages=messages.filter(item=>(messageFilter==="all"||item.status===messageFilter)&&(!term||[item.name,item.email,item.phone||"",item.message].some(value=>value.toLowerCase().includes(term))));
+
+  function exportMessages(){
+    const columns=["name","email","phone","message","status","created_at"] as const;
+    const csv=[columns.join(","),...filteredMessages.map(item=>columns.map(column=>csvCell(item[column])).join(","))].join("\r\n");
+    const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"}));
+    const link=document.createElement("a");link.href=url;link.download="primal-recalibration-messages-"+new Date().toISOString().slice(0,10)+".csv";
+    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);setNotice("Downloaded "+filteredMessages.length+" message(s).");
+  }
+  function changeView(next:View){
+    setView(next);setSearch("");setNotice("");setError("");setEntryFormOpen(false);setDeleteEntryId(null);
+    if(next!=="bookings")setBookingFilter("all");if(next!=="messages")setMessageFilter("all");
   }
 
-  async function signOut() {
-    if (!supabaseBrowser) return;
-    setError("");
-    const { error: signOutError } = await supabaseBrowser.auth.signOut();
-    if (signOutError) setError("You could not be signed out. Please try again.");
-    else { setSession(false); setAuthorized(null); }
-  }
-
-  const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
-  const filteredEntries = entries.filter((entry) => {
-    const matchesSearch = !normalizedSearch || [entry.title, entry.slug, entry.summary || "", entry.body || ""]
-      .some((value) => value.toLocaleLowerCase().includes(normalizedSearch));
-    const matchesVisibility = visibilityFilter === "all" ||
-      (visibilityFilter === "published" ? entry.published : !entry.published);
-    return matchesSearch && matchesVisibility;
-  });
-  const filteredEnquiries = enquiries.filter((item) => {
-    const matchesSearch = !normalizedSearch || [item.name, item.email, item.phone || "", item.message]
-      .some((value) => value.toLocaleLowerCase().includes(normalizedSearch));
-    return matchesSearch && (messageFilter === "all" || item.status === messageFilter);
-  });
-
-  if (checking) return <main className="admin-screen"><div className="admin-loading">Getting things ready…</div></main>;
-  if (!supabaseBrowser) return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured yet. Please contact the person who built the website.</p></div></main>;
-  if (!session) return <main className="admin-screen"><form className="admin-login" onSubmit={signIn}>
-    <h1>Welcome back</h1><p>Sign in to update your website.</p>
+  if(checking)return <main className="admin-screen"><div className="admin-loading">Opening your website workspace…</div></main>;
+  if(!supabaseBrowser)return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured. Please contact your website administrator.</p></div></main>;
+  if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn}><h1>Welcome back</h1><p>Sign in to update your website.</p>
     <label>Email address<input name="email" type="email" autoComplete="username" required /></label>
     <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
-    {error && <p className="admin-error">{error}</p>}
-    <button type="submit" className="button button-dark" disabled={busy}>{busy ? "Signing in…" : "Sign in"} <ArrowUpRight size={15} /></button>
-  </form></main>;
-  if (!authorized) return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website. Please contact your website administrator.</p><button className="button button-outline" onClick={signOut}><LogOut size={15} /> Sign out</button></div></main>;
+    {error&&<p className="admin-error" role="alert">{error}</p>}
+    <button type="submit" className="button button-dark" disabled={busy}>{busy?"Signing in…":"Sign in"} <ArrowUpRight size={15}/></button></form></main>;
+  if(!authorized)return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website.</p><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div></main>;
 
-  return <main className="admin-screen admin-dashboard">
-    <header className="admin-heading"><div><h1>Your website</h1><p>Update your events, offers and articles here. No technical knowledge needed.</p></div><button className="button button-outline" onClick={signOut}><LogOut size={15} /> Sign out</button></header>
-    <section className="admin-help"><b>What would you like to update?</b><span>Choose a section below, then add or edit an item. Your changes appear on the website when published.</span></section>
-    <nav className="admin-toolbar"><div className="admin-tabs">
-      {(["event", "special", "article"] as Kind[]).map(item => <button key={item} className={!showEnquiries && kind === item ? "active" : ""} onClick={() => { setKind(item); setShowEnquiries(false); setEditorOpen(false); setError(""); setNotice(""); setSearchTerm(""); setVisibilityFilter("all"); }}>
-        {item === "event" ? <CalendarDays size={16} /> : item === "special" ? <Gift size={16} /> : <FileText size={16} />} {names[item]}
-      </button>)}
-      <button className={showEnquiries ? "active" : ""} onClick={() => { setShowEnquiries(true); setEditorOpen(false); setError(""); setNotice(""); setSearchTerm(""); setMessageFilter("all"); }}><Inbox size={16} /> Messages</button>
-    </div>
-    {showEnquiries ? <button className="button button-outline" onClick={exportEnquiries} disabled={filteredEnquiries.length === 0}><Download size={16} /> Export CSV</button> : <button className="button button-dark" onClick={startNew}><Plus size={16} /> Add {kind === "event" ? "event" : kind === "special" ? "special" : "article"}</button>}
-    </nav>
-    {notice && <div className="admin-message" role="status">{notice}</div>}
-    {error && <div className="admin-error" role="alert">{error}</div>}
+  const pageTitles:Record<View,string>={overview:"Overview",bookings:"Bookings",messages:"Messages",content:"Website posts",about:"About page & PDF"};
+  const navItems:{id:View;label:string;icon:typeof LayoutDashboard;count?:number}[]=[
+    {id:"overview",label:"Overview",icon:LayoutDashboard},
+    {id:"bookings",label:"Bookings",icon:CalendarDays,count:pending.length},
+    {id:"messages",label:"Messages",icon:Inbox,count:messages.filter(item=>item.status==="new").length},
+    {id:"content",label:"Website posts",icon:BookOpen},
+    {id:"about",label:"About & PDF",icon:FileText}
+  ];
 
-    {editorOpen && !showEnquiries && <form className="admin-editor" onSubmit={save}>
-      <div className="editor-heading"><div><h2>{editing ? "Edit" : "Add"} {kind === "event" ? "event" : kind === "special" ? "special" : "article"}</h2></div><button type="button" className="icon-close" onClick={() => setEditorOpen(false)} aria-label="Close"><X size={20} /></button></div>
-      <div className="admin-form-grid">
-        <label className="span-two">What is the title?<input required maxLength={180} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder={kind === "event" ? "e.g. Men's Leadership Workshop" : kind === "special" ? "e.g. December Coaching Offer" : "e.g. Finding Your Direction"} /></label>
-        <label className="span-two">A short introduction<textarea rows={3} maxLength={350} value={form.summary} onChange={e => setForm({ ...form, summary: e.target.value })} placeholder="A few sentences to introduce this item." /></label>
-        <label className="span-two">More details <span className="optional">(optional)</span><textarea rows={6} value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} placeholder="Add the full details here. You can leave this blank." /></label>
-        <label className="span-two image-upload"><span>Add a photo <span className="optional">(optional, up to 5 MB)</span></span><span className="upload-box"><ImagePlus size={18} />{image ? image.name : "Choose photo from your device"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setImage(e.target.files?.[0] || null)} /></span></label>
-        {kind === "event" && <>
-          <label>Date and time<input type="datetime-local" value={form.starts_at} onChange={e => setForm({ ...form, starts_at: e.target.value })} /><small className="admin-timezone-note">Queensland local time (AEST, UTC+10).</small></label>
-          <label>Location<input value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} placeholder="Where will it happen?" /></label>
-          <label>Finish date and time <span className="optional">(optional)</span><input type="datetime-local" value={form.ends_at} onChange={e => setForm({ ...form, ends_at: e.target.value })} /><small className="admin-timezone-note">Queensland local time (AEST, UTC+10).</small></label>
-        </>}
-      </div>
-      <label className="publish-toggle"><input type="checkbox" checked={form.published} onChange={e => setForm({ ...form, published: e.target.checked })} /> Show this on the website</label>
-      <div className="editor-actions"><button type="submit" className="button button-dark" disabled={busy}><Save size={16} /> {busy ? "Saving…" : "Save changes"}</button><button type="button" className="button button-outline" onClick={() => setEditorOpen(false)}>Cancel</button></div>
-    </form>}
-
-    <section className="admin-entry-list">
-      <div className="admin-list-head"><div><h2>{showEnquiries ? "Messages from visitors" : names[kind]}</h2></div></div>
-      <div className="admin-list-tools">
-        <label className="admin-search">
-          <Search size={16} aria-hidden="true" />
-          <input type="search" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder={showEnquiries ? "Search name, email or message" : "Search title or content"} aria-label={showEnquiries ? "Search messages" : "Search content"} />
-          {searchTerm && <button type="button" onClick={() => setSearchTerm("")} aria-label="Clear search"><X size={15} /></button>}
-        </label>
-        {showEnquiries
-          ? <select value={messageFilter} onChange={e => setMessageFilter(e.target.value as typeof messageFilter)} aria-label="Filter messages by status">
-              <option value="all">All statuses</option><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option>
-            </select>
-          : <select value={visibilityFilter} onChange={e => setVisibilityFilter(e.target.value as typeof visibilityFilter)} aria-label="Filter content by publication status">
-              <option value="all">All content</option><option value="published">Published</option><option value="draft">Drafts</option>
-            </select>}
-        <span className="admin-result-count">{showEnquiries ? filteredEnquiries.length : filteredEntries.length} shown</span>
-      </div>
-      {showEnquiries
-        ? (filteredEnquiries.length ? filteredEnquiries.map(item => {
-          const booking = isBookingRequest(item.message);
-          const preferredDate = getMessageField(item.message, "Preferred date:");
-          const preferredTime = getMessageField(item.message, "Preferred time:").replace(/\s*\(Queensland, Australia time\)\s*$/i, "");
-          const preview = booking ? getBookingTopic(item.message) : item.message;
-          return <article className={"admin-entry enquiry-row" + (booking ? " enquiry-booking-row" : "")} key={item.id}>
-            <div className="admin-entry-info">
-              <b>{item.name}</b>
-              <small>{item.email}{item.phone ? " · " + item.phone : ""} · {new Date(item.created_at).toLocaleString("en-AU", { timeZone: "Australia/Brisbane" })}</small>
-              <span className={"enquiry-type " + (booking ? "booking" : "general")}>{booking ? <CalendarDays size={13} /> : <Inbox size={13} />}{booking ? "Booking request" : "General enquiry"}</span>
-              {booking && <div className="enquiry-booking-meta">
-                {preferredDate && <span><CalendarDays size={13} />{preferredDate}</span>}
-                {preferredTime && <span><Clock3 size={13} />{preferredTime} AEST</span>}
-              </div>}
-              <p className="enquiry-preview">{preview || "No additional details provided."}</p>
-              <button type="button" className="enquiry-view-button" onClick={() => setSelectedEnquiry(item)}>Read full message <ArrowUpRight size={13} /></button>
+  return <main className="admin-screen admin-workspace">
+    <div className="admin-app-shell">
+      <aside className="admin-sidebar">
+        <div className="admin-brand"><span className="admin-brand-mark">PR</span><div><b>The Primal Recalibration</b><small>Website workspace</small></div></div>
+        <nav className="admin-navigation" aria-label="Website management">
+          {navItems.map(item=>{const Icon=item.icon;return <button key={item.id} type="button" className={view===item.id?"active":""} onClick={()=>changeView(item.id)} aria-current={view===item.id?"page":undefined}><Icon size={18}/><span>{item.label}</span>{item.count!==undefined&&item.count>0&&<i>{item.count}</i>}</button>;})}
+        </nav>
+        <div className="admin-sidebar-bottom"><a href="/" target="_blank" rel="noreferrer">View website <ArrowUpRight size={14}/></a><button type="button" onClick={signOut}><LogOut size={16}/> Sign out</button></div>
+      </aside>
+      <section className="admin-main-panel">
+        <header className="admin-topbar"><div><h1>{pageTitles[view]}</h1><p>Manage the website, conversations and content in one place.</p></div><div className="admin-topbar-actions"><a href="/" target="_blank" rel="noreferrer" className="admin-view-site">View website <ArrowUpRight size={15}/></a><button type="button" className="admin-signout" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div></header>
+        {(notice||error||dataError)&&<div className="admin-alert-stack">
+          {notice&&<div className="admin-alert success" role="status"><CheckCircle2 size={17}/>{notice}<button type="button" onClick={()=>setNotice("")} aria-label="Dismiss message"><X size={15}/></button></div>}
+          {(error||dataError)&&<div className="admin-alert error" role="alert">{error||dataError}<button type="button" onClick={()=>{setError("");setDataError("");}} aria-label="Dismiss error"><X size={15}/></button></div>}
+        </div>}
+        <div className="admin-workspace-body">
+          {view==="overview"&&<>
+            <div className="admin-welcome"><div><h2>Welcome to your website.</h2><p>Everything you need to keep things up to date is here.</p></div><button type="button" className="admin-primary" onClick={()=>{setView("content");newEntry();}}><Plus size={17}/> Add a post</button></div>
+            <div className="admin-stat-grid">
+              <button type="button" className="admin-stat-card" onClick={()=>changeView("bookings")}><span>Bookings to review</span><b>{pending.length}</b><small>Requests waiting for a response <ArrowUpRight size={13}/></small></button>
+              <button type="button" className="admin-stat-card" onClick={()=>changeView("messages")}><span>New messages</span><b>{messages.filter(item=>item.status==="new").length}</b><small>Visitor enquiries to read <ArrowUpRight size={13}/></small></button>
+              <button type="button" className="admin-stat-card" onClick={()=>changeView("content")}><span>Published posts</span><b>{published}</b><small>Visible on the website <ArrowUpRight size={13}/></small></button>
+              <button type="button" className="admin-stat-card" onClick={()=>changeView("content")}><span>Drafts</span><b>{entries.length-published}</b><small>Saved but not published <ArrowUpRight size={13}/></small></button>
             </div>
-            <select aria-label={"Message status for " + item.name} value={item.status} onChange={e => updateEnquiry(item.id, e.target.value as Enquiry["status"])}>
-              <option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option>
-            </select>
-          </article>;
-        }) : <div className="admin-empty">{enquiries.length ? "No messages match your search or filter." : "No messages yet."}</div>)
-        : (filteredEntries.length ? filteredEntries.map(entry => <article className="admin-entry" key={entry.id}><div className="admin-entry-thumb">{entry.image_url ? <img src={entry.image_url} alt="" /> : <span>{kind === "event" ? <CalendarDays size={18} /> : kind === "special" ? <Gift size={18} /> : <FileText size={18} />}</span>}</div><div className="admin-entry-info"><b>{entry.title}</b><small>{entry.published ? "Visible on website" : "Saved as draft"}</small><span className={entry.published ? "status-published" : "status-draft"}>{entry.published ? "Published" : "Draft"}</span></div><div className="admin-entry-actions"><button onClick={() => startEdit(entry)} aria-label={"Edit " + entry.title}><Pencil size={16} /></button><button onClick={() => removeEntry(entry.id)} aria-label={"Delete " + entry.title}><Trash2 size={16} /></button></div></article>) : <div className="admin-empty">{entries.length ? "No content matches your search or filter." : `There are no ${names[kind].toLowerCase()} yet. Select “Add ${kind === "event" ? "event" : kind === "special" ? "special" : "article"}” to create the first one.`}</div>)}
-    </section>
-    {selectedEnquiry && <div className="enquiry-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedEnquiry(null); }}>
-      <section className="enquiry-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-modal-title">
-        <header><div><h2 id="enquiry-modal-title">{selectedEnquiry.name}</h2></div><button type="button" className="icon-close" onClick={() => setSelectedEnquiry(null)} aria-label="Close message"><X size={20} /></button></header>
-        <div className="enquiry-modal-meta"><a href={"mailto:" + selectedEnquiry.email}>{selectedEnquiry.email}</a>{selectedEnquiry.phone && <a href={"tel:" + selectedEnquiry.phone}>{selectedEnquiry.phone}</a>}<span>{new Date(selectedEnquiry.created_at).toLocaleString("en-AU", { timeZone: "Australia/Brisbane" })}</span></div>
-        <p className="enquiry-full-message">{selectedEnquiry.message}</p>
-        <footer><a className="button button-dark" href={"mailto:" + selectedEnquiry.email}>Reply by email <ArrowUpRight size={15} /></a><button type="button" className="button button-outline" onClick={() => setSelectedEnquiry(null)}>Close</button></footer>
+            <div className="admin-overview-grid">
+              <section className="admin-panel-card"><div className="admin-panel-heading"><div><h3>Booking requests</h3><p>Review the next steps for people who want to talk.</p></div><button type="button" className="admin-text-link" onClick={()=>changeView("bookings")}>View bookings <ArrowUpRight size={14}/></button></div>
+                {pending.length?pending.slice(0,4).map(item=><div className="admin-mini-row" key={item.id}><div><b>{item.name}</b><small>{formatBrisbane(bookingTime(item))}</small></div><span className="admin-pill pending">Awaiting review</span></div>):<div className="admin-blank"><CalendarDays size={20}/><p>No booking requests need attention.</p></div>}
+              </section>
+              <section className="admin-panel-card"><div className="admin-panel-heading"><div><h3>Quick actions</h3><p>Common updates, without extra steps.</p></div></div>
+                <button type="button" className="admin-quick-action" onClick={()=>{changeView("content");setContentKind("event");newEntry();}}><CalendarDays size={18}/><span><b>Add an event</b><small>Share a date or experience.</small></span><ArrowUpRight size={15}/></button>
+                <button type="button" className="admin-quick-action" onClick={()=>{changeView("content");setContentKind("special");newEntry();}}><Gift size={18}/><span><b>Add an offer</b><small>Publish a current way to begin.</small></span><ArrowUpRight size={15}/></button>
+                <button type="button" className="admin-quick-action" onClick={()=>changeView("about")}><FileText size={18}/><span><b>Update About & PDF</b><small>Keep the introduction current.</small></span><ArrowUpRight size={15}/></button>
+              </section>
+            </div>
+          </>}
+          {view==="bookings"&&<>
+            <div className="admin-section-intro"><div><h2>Booking requests</h2><p>Review a preferred time, then confirm or decline it. A request is not confirmed until you confirm it here and contact the person.</p></div></div>
+            <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search a name, email or message"/></label><select value={bookingFilter} onChange={event=>setBookingFilter(event.target.value as typeof bookingFilter)} aria-label="Filter bookings"><option value="all">All bookings</option><option value="pending">Awaiting review</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="completed">Completed</option></select></div>
+            <div className="admin-record-list">{filteredBookings.length?filteredBookings.map(item=>{
+              const status=item.booking_status||"pending";const preferred=bookingTime(item);
+              return <article className="admin-booking-card" key={item.id}><div className="admin-record-main">
+                <div className="admin-record-topline"><b>{item.name}</b><span className={"admin-pill "+status}>{statusLabel(status)}</span></div>
+                <div className="admin-record-contact"><a href={"mailto:"+item.email}><Mail size={14}/>{item.email}</a>{item.phone&&<a href={"tel:"+item.phone}>{item.phone}</a>}</div>
+                <div className="admin-booking-time"><CalendarDays size={16}/><b>{formatBrisbane(preferred)}</b></div>
+                <p>{bookingMessage(item)||"No additional note was provided."}</p><small>Received {formatBrisbane(item.created_at)}</small></div>
+                <div className="admin-record-actions">
+                  {status!=="confirmed"&&status!=="completed"&&<button type="button" className="admin-primary" disabled={busy} onClick={()=>updateBooking(item,"confirmed")}><Check size={15}/> Confirm</button>}
+                  {status==="pending"&&<button type="button" className="admin-secondary-action" disabled={busy} onClick={()=>updateBooking(item,"declined")}>Decline</button>}
+                  {status==="confirmed"&&<button type="button" className="admin-secondary-action" disabled={busy} onClick={()=>updateBooking(item,"completed")}>Mark completed</button>}
+                  {status!=="pending"&&status!=="completed"&&<button type="button" className="admin-secondary-action" disabled={busy} onClick={()=>updateBooking(item,"pending")}>Reopen</button>}
+                  <a className="admin-secondary-action" href={"mailto:"+item.email+"?subject="+encodeURIComponent("Your conversation with John England")+"&body="+encodeURIComponent("Hi "+item.name+",\n\nThank you for getting in touch. ")}><Mail size={14}/> Email</a>
+                </div>
+              </article>;
+            }):<div className="admin-blank large"><CalendarDays size={25}/><h3>{bookings.length?"No bookings match this search.":"No booking requests yet."}</h3><p>New requests from the website will appear here.</p></div>}</div>
+          </>}
+          {view==="messages"&&<>
+            <div className="admin-section-intro"><div><h2>Messages from visitors</h2><p>Read an enquiry, reply directly and keep its status up to date.</p></div><button type="button" className="admin-outline-action" onClick={exportMessages} disabled={!filteredMessages.length}><ArrowDownToLine size={16}/> Export list</button></div>
+            <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search name, email or message"/></label><select value={messageFilter} onChange={event=>setMessageFilter(event.target.value as typeof messageFilter)} aria-label="Filter messages"><option value="all">All messages</option><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></div>
+            <div className="admin-record-list">{filteredMessages.length?filteredMessages.map(item=><article className="admin-message-card" key={item.id}><div className="admin-record-main">
+              <div className="admin-record-topline"><b>{item.name}</b><span className={"admin-pill "+item.status}>{item.status==="new"?"New":item.status==="in_progress"?"In progress":"Closed"}</span></div>
+              <div className="admin-record-contact"><a href={"mailto:"+item.email}><Mail size={14}/>{item.email}</a>{item.phone&&<a href={"tel:"+item.phone}>{item.phone}</a>}</div>
+              <p>{item.message}</p><small>Received {formatBrisbane(item.created_at)}</small></div>
+              <div className="admin-record-actions"><button type="button" className="admin-outline-action" onClick={()=>setSelectedMessage(item)}>Read message</button><select value={item.status} onChange={event=>updateMessage(item,event.target.value as MessageStatus)} aria-label={"Status for "+item.name} disabled={busy}><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></div>
+            </article>):<div className="admin-blank large"><MessageCircle size={25}/><h3>{messages.length?"No messages match this search.":"No messages yet."}</h3><p>Website enquiries will appear here.</p></div>}</div>
+          </>}
+          {view==="content"&&<>
+            <div className="admin-section-intro"><div><h2>Website posts</h2><p>Add an event, offer or article. Save a draft and publish when you are ready.</p></div><button type="button" className="admin-primary" onClick={newEntry}><Plus size={17}/> Add {contentKind==="event"?"event":contentKind==="special"?"offer":"article"}</button></div>
+            <div className="admin-kind-tabs">{(["event","special","article"] as Kind[]).map(item=><button type="button" key={item} className={contentKind===item?"active":""} onClick={()=>{setContentKind(item);setEntryFormOpen(false);setEntryFilter("all");setSearch("");}}>{KIND_NAMES[item]}</button>)}</div>
+            {entryFormOpen&&<form className="admin-edit-form" onSubmit={saveEntry}>
+              <div className="admin-form-heading"><div><h3>{editingEntry?"Edit post":"Create a post"}</h3><p>Fill in the details below. You can save without publishing.</p></div><button type="button" className="admin-icon-button" onClick={()=>setEntryFormOpen(false)} aria-label="Close editor"><X size={18}/></button></div>
+              <div className="admin-form-grid">
+                <label className="wide">Title<input required maxLength={180} value={entryForm.title} onChange={event=>setEntryForm({...entryForm,title:event.target.value})} placeholder="Give this post a clear title"/></label>
+                <label className="wide">Short introduction<textarea rows={3} maxLength={350} value={entryForm.summary} onChange={event=>setEntryForm({...entryForm,summary:event.target.value})} placeholder="A short introduction visitors will see."/></label>
+                <label className="wide">Full details<textarea rows={7} value={entryForm.body} onChange={event=>setEntryForm({...entryForm,body:event.target.value})} placeholder="Write the full information here."/></label>
+                {contentKind==="event"&&<>
+                  <label>Start date and time<input type="datetime-local" value={entryForm.starts_at} onChange={event=>setEntryForm({...entryForm,starts_at:event.target.value})}/><small>Queensland time (AEST).</small></label>
+                  <label>Finish date and time<input type="datetime-local" value={entryForm.ends_at} onChange={event=>setEntryForm({...entryForm,ends_at:event.target.value})}/><small>Optional. Queensland time (AEST).</small></label>
+                  <label className="wide">Location<input value={entryForm.location} onChange={event=>setEntryForm({...entryForm,location:event.target.value})} placeholder="Where will it take place?"/></label>
+                </>}
+                <label className="wide">Cover photo <span className="admin-muted">(Optional · JPG, PNG or WebP · up to 6 MB)</span><span className="admin-file-control"><ImagePlus size={17}/>{imageFile?imageFile.name:entryForm.image_url?"Current photo saved":"Choose a photo"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>setImageFile(event.target.files?.[0]||null)}/></span>
+                  {entryForm.image_url&&<small><a href={entryForm.image_url} target="_blank" rel="noreferrer">View current photo</a> · <button type="button" className="admin-inline-link" onClick={()=>setEntryForm({...entryForm,image_url:""})}>Remove photo</button></small>}</label>
+                <label className="wide">Attach a PDF <span className="admin-muted">(Optional · up to 15 MB)</span><span className="admin-file-control"><FilePlus2 size={17}/>{pdfFile?pdfFile.name:entryForm.pdf_name||"Choose a PDF document"}<input type="file" accept="application/pdf,.pdf" onChange={event=>setPdfFile(event.target.files?.[0]||null)}/></span>
+                  {entryForm.pdf_url&&<small><a href={entryForm.pdf_url} target="_blank" rel="noreferrer">View current PDF</a> · <button type="button" className="admin-inline-link" onClick={()=>setEntryForm({...entryForm,pdf_url:"",pdf_name:""})}>Remove PDF</button></small>}</label>
+                <details className="admin-advanced wide"><summary>Links and search details <span>Optional</span></summary><div className="admin-form-grid">
+                  <label>Button text<input value={entryForm.cta_label} onChange={event=>setEntryForm({...entryForm,cta_label:event.target.value})} placeholder="Find out more"/></label>
+                  <label>Button link<input type="url" value={entryForm.cta_url} onChange={event=>setEntryForm({...entryForm,cta_url:event.target.value})} placeholder="https://…"/></label>
+                  <label>Search title<input maxLength={70} value={entryForm.seo_title} onChange={event=>setEntryForm({...entryForm,seo_title:event.target.value})}/></label>
+                  <label>Search description<textarea rows={2} maxLength={160} value={entryForm.seo_description} onChange={event=>setEntryForm({...entryForm,seo_description:event.target.value})}/></label>
+                </div></details>
+              </div>
+              <label className="admin-publish-check"><input type="checkbox" checked={entryForm.published} onChange={event=>setEntryForm({...entryForm,published:event.target.checked})}/><span><b>Publish this post</b><small>When turned on, visitors can see it on the website.</small></span></label>
+              <div className="admin-form-actions"><button type="submit" className="admin-primary" disabled={busy}>{busy?"Saving…":editingEntry?"Save changes":"Save post"} <ArrowUpRight size={15}/></button><button type="button" className="admin-outline-action" onClick={()=>setEntryFormOpen(false)}>Cancel</button></div>
+            </form>}
+            <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search posts"/></label><select value={entryFilter} onChange={event=>setEntryFilter(event.target.value as typeof entryFilter)} aria-label="Filter posts"><option value="all">All posts</option><option value="published">Published</option><option value="draft">Drafts</option></select></div>
+            <div className="admin-post-list">{filteredEntries.length?filteredEntries.map(entry=><article className="admin-post-row" key={entry.id}>
+              <div className="admin-post-image">{entry.image_url?<img src={entry.image_url} alt="" loading="lazy"/>:<FileText size={21}/>}</div>
+              <div className="admin-post-info"><b>{entry.title}</b><span>{entry.published?"Published on the website":"Saved as a draft"}{entry.pdf_url?" · PDF attached":""}</span><small>{entry.published_at?"Published "+formatBrisbane(entry.published_at,false):"Created "+formatBrisbane(entry.created_at,false)}</small></div>
+              <div className="admin-post-actions"><button type="button" className="admin-post-visibility" disabled={busy} onClick={()=>togglePublished(entry)}>{entry.published?"Unpublish":"Publish"}</button><button type="button" className="admin-icon-button" onClick={()=>editEntry(entry)} aria-label={"Edit "+entry.title}><Pencil size={16}/></button><button type="button" className="admin-icon-button danger" onClick={()=>setDeleteEntryId(entry.id)} aria-label={"Delete "+entry.title}><Trash2 size={16}/></button></div>
+              {deleteEntryId===entry.id&&<div className="admin-delete-confirm"><span>Delete “{entry.title}” permanently?</span><button type="button" className="admin-danger-action" disabled={busy} onClick={()=>deleteEntry(entry.id)}>Delete</button><button type="button" onClick={()=>setDeleteEntryId(null)}>Keep post</button></div>}
+            </article>):<div className="admin-blank large"><BookOpen size={25}/><h3>{entries.some(item=>item.entry_type===contentKind)?"No posts match this search.":"Nothing here yet."}</h3><p>Add your first {contentKind==="special"?"offer":contentKind==="article"?"article":"event"} when you are ready.</p></div>}</div>
+          </>}
+          {view==="about"&&<>
+            <div className="admin-section-intro"><div><h2>About page and PDF</h2><p>Keep the introduction, founder details and downloadable profile current. Changes go live when saved.</p></div><a href="/about" target="_blank" rel="noreferrer" className="admin-outline-action">Preview page <ArrowUpRight size={15}/></a></div>
+            <form className="admin-edit-form" onSubmit={saveAbout}>
+              <div className="admin-form-heading"><div><h3>Page introduction</h3><p>Use a new line in a heading to control where it breaks.</p></div></div>
+              <div className="admin-form-grid">
+                <label className="wide">Main heading<textarea rows={2} value={aboutForm.hero_title} onChange={event=>setAboutForm({...aboutForm,hero_title:event.target.value})}/></label>
+                <label className="wide">Introduction<textarea rows={3} value={aboutForm.hero_description} onChange={event=>setAboutForm({...aboutForm,hero_description:event.target.value})}/></label>
+                <label className="wide">Main page photo <span className="admin-muted">(JPG, PNG or WebP · up to 6 MB)</span><span className="admin-file-control"><ImagePlus size={17}/>{aboutHeroFile?aboutHeroFile.name:"Replace main photo"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>setAboutHeroFile(event.target.files?.[0]||null)}/></span>{aboutForm.hero_image_url&&<small><a href={aboutForm.hero_image_url} target="_blank" rel="noreferrer">View current photo</a></small>}</label>
+              </div>
+              <div className="admin-form-heading separated"><div><h3>Founder story</h3><p>Write one paragraph per blank line. Keep it natural and factual.</p></div></div>
+              <div className="admin-form-grid">
+                <label className="wide">Heading<textarea rows={2} value={aboutForm.founder_heading} onChange={event=>setAboutForm({...aboutForm,founder_heading:event.target.value})}/></label>
+                <label className="wide">Story<textarea rows={9} value={aboutForm.founder_paragraphs.join("\n\n")} onChange={event=>setAboutForm({...aboutForm,founder_paragraphs:event.target.value.split(/\n\s*\n/).map(line=>line.trim()).filter(Boolean)})}/></label>
+                <label className="wide">Founder photo <span className="admin-muted">(JPG, PNG or WebP · up to 6 MB)</span><span className="admin-file-control"><ImagePlus size={17}/>{aboutPortraitFile?aboutPortraitFile.name:"Replace founder photo"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>setAboutPortraitFile(event.target.files?.[0]||null)}/></span>{aboutForm.portrait_image_url&&<small><a href={aboutForm.portrait_image_url} target="_blank" rel="noreferrer">View current photo</a></small>}</label>
+              </div>
+              <div className="admin-form-heading separated"><div><h3>What matters in the work</h3><p>These three points appear below the founder section.</p></div></div>
+              <div className="admin-form-grid">
+                <label className="wide">Section heading<textarea rows={2} value={aboutForm.values_heading} onChange={event=>setAboutForm({...aboutForm,values_heading:event.target.value})}/></label>
+                {aboutForm.values.slice(0,3).map((item,index)=><div className="admin-value-editor wide" key={index}><b>Point {index+1}</b><label>Title<input value={item.title} onChange={event=>setAboutForm({...aboutForm,values:aboutForm.values.map((value,position)=>position===index?{...value,title:event.target.value}:value)})}/></label><label>Description<textarea rows={2} value={item.body} onChange={event=>setAboutForm({...aboutForm,values:aboutForm.values.map((value,position)=>position===index?{...value,body:event.target.value}:value)})}/></label></div>)}
+              </div>
+              <div className="admin-form-heading separated"><div><h3>Downloadable About PDF</h3><p>Upload a PDF for visitors to open or save from the About page.</p></div></div>
+              <div className="admin-pdf-panel">
+                <label>Link title<input value={aboutForm.pdf_title} onChange={event=>setAboutForm({...aboutForm,pdf_title:event.target.value})} placeholder="About The Primal Recalibration"/></label>
+                <label>Short description<input value={aboutForm.pdf_description} onChange={event=>setAboutForm({...aboutForm,pdf_description:event.target.value})} placeholder="A printable introduction."/></label>
+                <label className="wide">PDF file <span className="admin-muted">(PDF only · up to 15 MB)</span><span className="admin-file-control"><Upload size={17}/>{aboutPdfFile?aboutPdfFile.name:aboutForm.pdf_name||"Choose a PDF document"}<input type="file" accept="application/pdf,.pdf" onChange={event=>setAboutPdfFile(event.target.files?.[0]||null)}/></span></label>
+                {aboutForm.pdf_url&&<div className="admin-pdf-current"><FileText size={20}/><span><b>{aboutForm.pdf_name||"About PDF"}</b><small>Currently available on the public About page.</small></span><a href={aboutForm.pdf_url} target="_blank" rel="noreferrer">Open <ArrowUpRight size={13}/></a><button type="button" onClick={()=>{setAboutForm({...aboutForm,pdf_url:"",pdf_name:""});setAboutPdfFile(null);}}>Remove</button></div>}
+              </div>
+              <div className="admin-form-actions"><button type="submit" className="admin-primary" disabled={busy}>{busy?"Saving page…":"Save About page"} <Check size={16}/></button><span>Changes become visible after saving.</span></div>
+            </form>
+          </>}
+          {dataLoading&&<div className="admin-loading-inline">Updating your website information…</div>}
+        </div>
       </section>
+    </div>
+    {selectedMessage&&<div className="admin-dialog-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSelectedMessage(null);}}>
+      <section className="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-message-title"><header><div><h2 id="admin-message-title">{selectedMessage.name}</h2><p>{selectedMessage.email}</p></div><button type="button" className="admin-icon-button" onClick={()=>setSelectedMessage(null)} aria-label="Close message"><X size={18}/></button></header>
+        <p className="admin-dialog-message">{selectedMessage.message}</p><footer><a className="admin-primary" href={"mailto:"+selectedMessage.email}>Reply by email <ArrowUpRight size={15}/></a><button type="button" className="admin-outline-action" onClick={()=>setSelectedMessage(null)}>Close</button></footer></section>
     </div>}
   </main>;
 }
