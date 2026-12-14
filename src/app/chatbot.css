@@ -403,3 +403,6 @@
 @media (prefers-reduced-motion:reduce) {
   .pc-mark-orbit,.pc-mark-core,.pc-mark-core-line,.pc-mark-spark { animation:none !important; }
 }
+
+/* Keep the gold-accented user bubbles comfortably readable. */
+.pc-user .pc-bubble { color:#102536; }

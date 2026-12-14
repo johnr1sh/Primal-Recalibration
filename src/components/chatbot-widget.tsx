@@ -61,6 +61,7 @@ export function ChatbotWidget() {
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   useEffect(() => {
@@ -90,12 +91,16 @@ export function ChatbotWidget() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false);
-        launcherRef.current?.focus();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     window.requestAnimationFrame(() => inputRef.current?.focus());
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open && wasOpenRef.current) launcherRef.current?.focus();
+    wasOpenRef.current = open;
   }, [open]);
 
   useEffect(() => {
@@ -250,7 +255,7 @@ export function ChatbotWidget() {
               </small>
             </div>
             <Link className="pc-book" href="/contact#booking" onClick={() => setOpen(false)}>Book</Link>
-            <button className="pc-close" id="pc-close" type="button" aria-label="Close chat" onClick={() => { setOpen(false); launcherRef.current?.focus(); }}>
+            <button className="pc-close" id="pc-close" type="button" aria-label="Close chat" onClick={() => setOpen(false)}>
               <X size={20} strokeWidth={1.8} />
             </button>
           </header>
