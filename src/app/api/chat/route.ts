@@ -115,8 +115,24 @@ export async function POST(request: Request) {
   }));
 
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const ai = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: {
+        retryOptions: {
+          attempts: 2,
+          initialDelay: 0.5,
+          maxDelay: 1.5,
+          expBase: 2,
+          jitter: 0.35,
+          httpStatusCodes: [408, 429, 500, 502, 503, 504, 529],
+        },
+      },
+    });
     const configuredModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+    const fallbackModel = configuredModel === 'gemini-3.5-flash-lite'
+      ? 'gemini-3.8-flash'
+      : 'gemini-3.5-flash-lite';
+    const modelSequence = [...new Set([configuredModel, fallbackModel])];
     const generate = (model: string) => ai.models.generateContent({
       model,
       contents,
@@ -128,15 +144,38 @@ export async function POST(request: Request) {
       },
     });
 
-    let response;
-    try {
-      response = await generate(configuredModel);
-    } catch (modelError) {
-      const modelDetail = modelError instanceof Error ? modelError.message : String(modelError);
-      const modelUnavailable = /404|NOT_FOUND|not found|unsupported model/i.test(modelDetail);
-      if (configuredModel === 'gemini-3.8-flash' || !modelUnavailable) throw modelError;
-      console.warn('[primal-chat] Configured model unavailable; falling back to gemini-3.8-flash.');
-      response = await generate('gemini-3.8-flash');
+    let response: Awaited<ReturnType<typeof generate>> | null = null;
+    let lastModelError: unknown = null;
+
+    for (const model of modelSequence) {
+      try {
+        response = await generate(model);
+        if (model !== configuredModel) {
+          console.warn('[primal-chat] Primary Gemini model unavailable; fallback model replied:', model);
+        }
+        break;
+      } catch (modelError) {
+        lastModelError = modelError;
+        const modelDetail = modelError instanceof Error ? modelError.message : String(modelError);
+        const retryableOrUnavailable = /404|NOT_FOUND|not found|unsupported model|429|RESOURCE_EXHAUSTED|408|500|502|503|504|529|UNAVAILABLE/i.test(modelDetail);
+        if (!retryableOrUnavailable) throw modelError;
+        console.warn('[primal-chat] Gemini model attempt failed; checking fallback:', model);
+      }
+    }
+
+    if (!response) {
+      const failureDetail = lastModelError instanceof Error ? lastModelError.message : String(lastModelError);
+      console.error('[primal-chat] All configured Gemini models failed:', failureDetail);
+      if (/429|RESOURCE_EXHAUSTED/i.test(failureDetail)) {
+        return json({ error: 'RATE_LIMITED' }, 429);
+      }
+      if (/503|UNAVAILABLE|high demand|overloaded/i.test(failureDetail)) {
+        return json({ error: 'SERVICE_BUSY' }, 503);
+      }
+      if (/404|NOT_FOUND|not found|unsupported model/i.test(failureDetail)) {
+        return json({ error: 'MODEL_UNAVAILABLE' }, 503);
+      }
+      return json({ error: 'UPSTREAM_ERROR' }, 502);
     }
 
     const reply = response.text?.trim();
@@ -147,6 +186,9 @@ export async function POST(request: Request) {
     console.error('[primal-chat] Gemini request failed:', detail);
     if (/429|RESOURCE_EXHAUSTED/i.test(detail)) {
       return json({ error: 'RATE_LIMITED' }, 429);
+    }
+    if (/503|UNAVAILABLE|high demand|overloaded/i.test(detail)) {
+      return json({ error: 'SERVICE_BUSY' }, 503);
     }
     return json({ error: 'UPSTREAM_ERROR' }, 502);
   }

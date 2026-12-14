@@ -150,9 +150,13 @@ export function ChatbotWidget() {
       if (!response.ok || !payload.reply) {
         const explanation = payload.error === 'RATE_LIMITED'
           ? 'There have been several requests in a short time. Please wait a moment and try again.'
-          : payload.error === 'NOT_CONFIGURED'
-            ? 'The AI receptionist is being connected. Please use Book to send John a conversation request for now.'
-            : 'I could not get a response just now. Please try again, or use Book to contact John directly.';
+          : payload.error === 'SERVICE_BUSY'
+            ? 'The assistant is receiving a lot of requests right now. Please try again in a moment, or use Book to send John a conversation request.'
+            : payload.error === 'MODEL_UNAVAILABLE'
+              ? 'The assistant is updating its connection. Please try again shortly, or use Book to contact John.'
+              : payload.error === 'NOT_CONFIGURED'
+                ? 'The AI receptionist is being connected. Please use Book to send John a conversation request for now.'
+                : 'I could not get a response just now. Please try again, or use Book to contact John directly.';
         setMessages([...nextMessages, {
           id: ++messageCounter.current,
           role: 'model',
@@ -242,7 +246,7 @@ export function ChatbotWidget() {
               <b>Primal · The Primal Recalibration</b>
               <small>
                 <span className={ready ? 'pc-dot' : 'pc-dot pc-dot-off'} />
-                {statusChecked ? (ready ? 'Online · replies instantly' : 'Assistant temporarily offline') : 'Connecting…'}
+                {statusChecked ? (ready ? 'AI assistant available' : 'Assistant temporarily offline') : 'Connecting…'}
               </small>
             </div>
             <Link className="pc-book" href="/contact#booking" onClick={() => setOpen(false)}>Book</Link>
