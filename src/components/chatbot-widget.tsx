@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { LoaderCircle, Mic, Send, X } from 'lucide-react';
-import { BotIcon } from '@animateicons/react/lucide';
 
 type ChatRole = 'user' | 'model';
 type ChatMessage = { id: number; role: ChatRole; text: string };
