@@ -10,8 +10,8 @@ export type ContentEntry={
   created_at:string;updated_at:string;
 };
 export type ContentListEntry=Pick<ContentEntry,
-  "id"|"entry_type"|"title"|"slug"|"summary"|"body"|"image_url"|"location"|"starts_at"|"published_at"|"created_at"|"updated_at"
->;
+  "id"|"entry_type"|"title"|"slug"|"summary"|"image_url"|"location"|"starts_at"|"published_at"|"created_at"|"updated_at"
+>&{body?:string|null};
 
 function createPublicSupabaseClient(){
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -25,9 +25,12 @@ function createPublicSupabaseClient(){
 // Public content is deliberately cached separately from authenticated admin data.
 // Supabase RLS continues to restrict these anonymous queries to published records.
 const getCachedEntries=unstable_cache(
-  async(entryType:EntryType,limit:number):Promise<ContentListEntry[]>=>{
+  async(entryType:EntryType,limit:number,includeBody:boolean):Promise<ContentListEntry[]>=>{
     const supabase=createPublicSupabaseClient();if(!supabase)return [];
-    let query=supabase.from("content_entries").select("id,entry_type,title,slug,summary,body,image_url,location,starts_at,published_at,created_at,updated_at").eq("entry_type",entryType).eq("published",true);
+    const columns=includeBody
+      ?"id,entry_type,title,slug,summary,body,image_url,location,starts_at,published_at,created_at,updated_at"
+      :"id,entry_type,title,slug,summary,image_url,location,starts_at,published_at,created_at,updated_at";
+    let query=supabase.from("content_entries").select(columns).eq("entry_type",entryType).eq("published",true);
     if(entryType==="event")query=query.or("starts_at.is.null,starts_at.gte."+new Date().toISOString()).order("starts_at",{ascending:true,nullsFirst:false});
     else query=query.order("published_at",{ascending:false});
     const {data,error}=await query.limit(limit);
@@ -60,8 +63,8 @@ const getCachedSitePageContent=unstable_cache(
   {revalidate:60,tags:["public-site-pages"]}
 );
 
-export async function getEntries(entryType:EntryType,limit=12):Promise<ContentListEntry[]>{
-  return getCachedEntries(entryType,limit);
+export async function getEntries(entryType:EntryType,limit=12,includeBody=false):Promise<ContentListEntry[]>{
+  return getCachedEntries(entryType,limit,includeBody);
 }
 export async function getEntry(entryType:EntryType,slug:string):Promise<ContentEntry|null>{
   return getCachedEntry(entryType,slug);
