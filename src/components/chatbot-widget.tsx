@@ -34,6 +34,18 @@ type SpeechWindow = Window & {
 };
 
 const assistantOrbit = '/assistant-orbit.gif';
+const CHAT_MEMORY_KEY = 'primal-recalibration-chat-v1';
+const MAX_SAVED_MESSAGES = 30;
+
+function renderMessageText(value: string) {
+  const pathPattern = /(\/contact#booking|\/coaching|\/about)/g;
+  return value.split(pathPattern).map((part, index) => {
+    if (part === '/coaching') return <Link key={index} href="/coaching">coaching page</Link>;
+    if (part === '/about') return <Link key={index} href="/about">about page</Link>;
+    if (part === '/contact#booking') return <Link key={index} href="/contact#booking">booking form</Link>;
+    return part;
+  });
+}
 
 const starters = [
   'What is The Primal Recalibration?',
@@ -53,6 +65,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
   const [ready, setReady] = useState(false);
   const [statusChecked, setStatusChecked] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([welcomeMessage]);
+  const [memoryReady, setMemoryReady] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
@@ -64,6 +77,39 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
   const launcherRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(CHAT_MEMORY_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as unknown;
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter((item): item is ChatMessage =>
+            item && typeof item.id === 'number' &&
+            (item.role === 'user' || item.role === 'model') &&
+            typeof item.text === 'string' && item.text.length > 0 && item.text.length <= 6000
+          ).slice(-MAX_SAVED_MESSAGES);
+          if (valid.length) {
+            setMessages(valid);
+            messageCounter.current = Math.max(0, ...valid.map((item) => item.id));
+          }
+        }
+      }
+    } catch {
+      try { window.localStorage.removeItem(CHAT_MEMORY_KEY); } catch { /* Storage may be disabled. */ }
+    } finally {
+      setMemoryReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!memoryReady) return;
+    try {
+      window.localStorage.setItem(CHAT_MEMORY_KEY, JSON.stringify(messages.slice(-MAX_SAVED_MESSAGES)));
+    } catch {
+      setInputNotice('This browser could not save chat history. You can still continue the conversation while this page is open.');
+    }
+  }, [messages, memoryReady]);
 
   useEffect(() => {
     let active = true;
@@ -121,6 +167,16 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
   }, []);
 
   if (pathname.startsWith('/admin')) return null;
+
+  function startNewChat() {
+    const confirmed = window.confirm('Start a new conversation and clear the chat history saved in this browser?');
+    if (!confirmed) return;
+    try { window.localStorage.removeItem(CHAT_MEMORY_KEY); } catch { /* Storage may be disabled. */ }
+    messageCounter.current = 0;
+    setMessages([welcomeMessage]);
+    setInput('');
+    setInputNotice('');
+  }
 
   async function sendMessage(value: string) {
     const text = value.trim();
@@ -275,7 +331,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
                 {message.role === 'model' && (
                   <img className={`pc-mini-avatar${message.id === 0 ? ' pc-brand-avatar' : ''}`} src={assistantOrbit} alt="" aria-hidden="true" />
                 )}
-                <div className="pc-bubble">{message.text}</div>
+                <div className="pc-bubble">{renderMessageText(message.text)}</div>
               </div>
             ))}
             {busy && (
@@ -329,7 +385,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
               {busy ? <LoaderCircle size={19} className="pc-spinner" /> : <Send size={19} strokeWidth={2.2} />}
             </button>
           </form>
-          <footer className="pc-foot">AI receptionist · Please don&apos;t share card or ID details.</footer>
+          <footer className="pc-foot">Chat history is saved only in this browser. <button className="pc-clear-memory" type="button" onClick={startNewChat}>Clear chat</button><span className="pc-foot-safety">AI receptionist · Please don&apos;t share card or ID details.</span></footer>
         </section>
       )}
 

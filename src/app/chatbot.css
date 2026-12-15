@@ -636,3 +636,25 @@
     animation: none !important;
   }
 }
+
+.pc-foot-safety { display: block; margin-top: 3px; }
+.pc-clear-memory {
+  display: inline;
+  margin: 0 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pc-accent-bright);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.pc-clear-memory:hover { color: #fff; }
+.pc-bubble a {
+  color: var(--pc-accent-bright);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.pc-bubble a:hover { color: #fff; }
