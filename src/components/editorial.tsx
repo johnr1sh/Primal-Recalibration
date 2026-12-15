@@ -32,7 +32,7 @@ export function PageHero({
           canOptimise = false;
         }
         return canOptimise
-          ? <Image className="editorial-hero-image" src={image} alt={imageAlt} fill sizes="100vw" priority />
+          ? <Image className="editorial-hero-image" src={image} alt={imageAlt} fill sizes="100vw" priority fetchPriority="high" />
           : <img className="editorial-hero-image" src={image} alt={imageAlt} fetchPriority="high" decoding="async" />;
       })()}
       <div className="editorial-hero-shade" aria-hidden="true" />
