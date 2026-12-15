@@ -40,9 +40,9 @@ const MAX_SAVED_MESSAGES = 30;
 function renderMessageText(value: string) {
   const pathPattern = /(\/contact#booking|\/coaching|\/about)/g;
   return value.split(pathPattern).map((part, index) => {
-    if (part === '/coaching') return <Link key={index} href="/coaching">coaching page</Link>;
-    if (part === '/about') return <Link key={index} href="/about">about page</Link>;
-    if (part === '/contact#booking') return <Link key={index} href="/contact#booking">booking form</Link>;
+    if (part === '/coaching') return <Link key={index} href="/coaching" onClick={() => setOpen(false)}>coaching page</Link>;
+    if (part === '/about') return <Link key={index} href="/about" onClick={() => setOpen(false)}>about page</Link>;
+    if (part === '/contact#booking') return <Link key={index} href="/contact#booking" onClick={() => setOpen(false)}>booking form</Link>;
     return part;
   });
 }
