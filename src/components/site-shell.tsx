@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, LockKeyhole, Menu, X } from 'lucide-react';
@@ -16,10 +17,10 @@ const navigation = [
 
 const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
 
-function Brand() {
+function Brand({ priority = false }: { priority?: boolean }) {
   return (
     <span className="reference-brand">
-      <span className="reference-brand-mark"><img src={crest} alt="" /></span>
+      <span className="reference-brand-mark"><Image src={crest} alt="" width={64} height={64} sizes="64px" quality={70} priority={priority} fetchPriority={priority ? 'high' : 'auto'} /></span>
       <span className="reference-brand-type">
         <b>The Primal Recalibration</b>
         <small>Born of Fire. Forged in Purpose.</small>
@@ -105,7 +106,7 @@ export function SiteHeader() {
   return (
     <header className={'reference-nav' + (scrolled ? ' reference-nav-scrolled' : '')}>
       <Link className="reference-brand-link" href="/" aria-label="The Primal Recalibration home">
-        <Brand />
+        <Brand priority />
       </Link>
 
       <nav className="reference-desktop-nav" aria-label="Main navigation">
