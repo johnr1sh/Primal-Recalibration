@@ -28,10 +28,10 @@ type AboutContent = {
   values:{title:string;body:string}[]; pdf_title:string; pdf_description:string; pdf_url:string; pdf_name:string;
 };
 const DEFAULT_ABOUT:AboutContent = {
-  hero_title:"A little space to\nrethink what matters.",
-  hero_description:"Purpose, presence and responsibility. A chance to look at where you are and decide how you want to move forward.",
+  hero_title:"For the Dad, the Man,\nand the Leader You’re Becoming.",
+  hero_description:"The story behind The Primal Recalibration, the experiences that shaped it and the rebuilding that gave the work its purpose.",
   hero_image_url:siteMedia.mountain,
-  founder_heading:"Start with the life\nyou have now.",
+  founder_heading:"My story, in brief.",
   founder_paragraphs:[
     "I grew up in country Queensland with all the right values—hard work, loyalty, grit—and built a life most men would be proud of.",
     "Behind the strong exterior was a silent war: the pressure, buried emotions, childhood patterns, the collapse of my marriage and a family law battle that broke me open.",
