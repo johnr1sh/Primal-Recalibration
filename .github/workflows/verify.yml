@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install dependencies
@@ -26,11 +26,11 @@ jobs:
       - name: Build
         run: npm run build
       - name: Run mobile Lighthouse audits
-        run: npx --yes @lhci/cli@0.16.0 autorun --config=.lighthouserc.json
+        run: npx --yes @lhci/cli@0.16.1 autorun --config=.lighthouserc.json
         continue-on-error: true
       - name: Upload Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lighthouse-reports
           path: .lighthouseci/
