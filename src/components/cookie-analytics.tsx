@@ -88,6 +88,18 @@ export function CookieAnalytics() {
 
   useEffect(() => {
     if (!ready || consent !== 'accepted' || !supabaseBrowser) return;
+    const onCustomEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ eventName?: string }>).detail;
+      if (detail?.eventName !== 'booking_request_submitted') return;
+      const visitorId = readCookie(VISITOR_KEY);
+      let sessionId = '';
+      try { sessionId = getIdentity(SESSION_KEY, sessionStorage); } catch { return; }
+      void supabaseBrowser.from('website_analytics_events').insert({
+        visitor_id: visitorId, session_id: sessionId, event_name: detail.eventName,
+        page_path: pathname.slice(0, 300) || '/contact', device_type: deviceType(),
+      });
+    };
+    window.addEventListener('primal-analytics-event', onCustomEvent);
     const onClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -109,7 +121,7 @@ export function CookieAnalytics() {
       });
     };
     document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
+    return () => { document.removeEventListener('click', onClick, true); window.removeEventListener('primal-analytics-event', onCustomEvent); };
   }, [pathname, consent, ready]);
 
   function choose(next: Exclude<Consent, null>) {

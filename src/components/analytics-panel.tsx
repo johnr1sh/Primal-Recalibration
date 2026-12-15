@@ -46,7 +46,8 @@ export function AnalyticsPanel() {
     const pageViews = rows.filter((row) => row.event_name === 'page_view');
     const visitors = new Set(pageViews.map((row) => row.visitor_id)).size;
     const sessions = new Set(pageViews.map((row) => row.session_id)).size;
-    const conversions = rows.filter((row) => row.event_name === 'booking_cta_click').length;
+    const conversions = rows.filter((row) => row.event_name === 'booking_request_submitted').length;
+    const bookingClicks = rows.filter((row) => row.event_name === 'booking_cta_click').length;
     const group = (values: string[]) => {
       const counts = new Map<string, number>();
       values.forEach((value) => counts.set(value, (counts.get(value) || 0) + 1));
@@ -57,14 +58,14 @@ export function AnalyticsPanel() {
     const devices = group(pageViews.map((row) => row.device_type || 'unknown'));
     const days = new Map<string, number>();
     pageViews.forEach((row) => { const day = row.created_at.slice(0, 10); days.set(day, (days.get(day) || 0) + 1); });
-    return { pageViews: pageViews.length, visitors, sessions, conversions, pages, sources, devices, days: [...days.entries()].sort((a,b)=>a[0].localeCompare(b[0])) };
+    return { pageViews: pageViews.length, visitors, sessions, conversions, bookingClicks, pages, sources, devices, days: [...days.entries()].sort((a,b)=>a[0].localeCompare(b[0])) };
   }, [rows]);
 
   function exportReport() {
     const lines = [
       ['Metric', 'Value'], ['Date range (days)', range], ['Page views', stats.pageViews],
       ['Unique pseudonymous visitors', stats.visitors], ['Sessions', stats.sessions],
-      ['Booking CTA clicks', stats.conversions], [],
+      ['Booking requests submitted', stats.conversions], ['Booking CTA clicks', stats.bookingClicks], [],
       ['Top pages', 'Views'], ...stats.pages,
       [], ['Traffic sources', 'Page views'], ...stats.sources,
       [], ['Device categories', 'Page views'], ...stats.devices,
@@ -96,7 +97,7 @@ export function AnalyticsPanel() {
         <article className="admin-stat-card"><span>Page views</span><b>{loading?'—':number(stats.pageViews)}</b><small><Eye size={13}/> Total page visits</small></article>
         <article className="admin-stat-card"><span>Unique visitors</span><b>{loading?'—':number(stats.visitors)}</b><small><Users size={13}/> Pseudonymous IDs</small></article>
         <article className="admin-stat-card"><span>Sessions</span><b>{loading?'—':number(stats.sessions)}</b><small><BarChart3 size={13}/> Browser sessions</small></article>
-        <article className="admin-stat-card"><span>Booking interest</span><b>{loading?'—':number(stats.conversions)}</b><small><MousePointerClick size={13}/> Booking link clicks</small></article>
+        <article className="admin-stat-card"><span>Booking requests sent</span><b>{loading?'—':number(stats.conversions)}</b><small><MousePointerClick size={13}/> Completed form submissions</small></article>
       </div>
       <div className="admin-analytics-grid">
         <section className="admin-panel-card"><div className="admin-panel-heading"><div><h3>Most visited pages</h3><p>Page views in the selected period.</p></div></div>

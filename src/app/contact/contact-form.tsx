@@ -85,6 +85,7 @@ export function ContactForm(){
       if(error)throw error;
       form.reset();
       setSent(true);
+      if(mode==="booking")window.dispatchEvent(new CustomEvent("primal-analytics-event",{detail:{eventName:"booking_request_submitted"}}));
       setNotice(mode==="booking"
         ?"Your request has been sent. John will review your preferred time and contact you to confirm the conversation."
         :"Your message has been sent. John will get back to you as soon as he can.");

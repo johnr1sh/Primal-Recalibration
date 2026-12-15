@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X, ChartNoAxesCombined } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X, BarChart3 } from "lucide-react";
 import { AnalyticsPanel } from '@/components/analytics-panel';
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { assertMaxLength, cleanMultilineText, cleanText, cleanUrl } from "@/lib/input";
@@ -505,7 +505,7 @@ export default function AdminPage(){
   const pageTitles:Record<View,string>={overview:"Overview",analytics:"Analytics",bookings:"Bookings",messages:"Messages",content:"Posts",about:"About",developer:"Developer"};
   const navItems:{id:View;label:string;icon:typeof LayoutDashboard;count?:number}[]=[
     {id:"overview",label:"Overview",icon:LayoutDashboard},
-    {id:"analytics",label:"Analytics",icon:ChartNoAxesCombined},
+    {id:"analytics",label:"Analytics",icon:BarChart3},
     {id:"bookings",label:"Bookings",icon:CalendarDays,count:pending.length},
     {id:"messages",label:"Messages",icon:Inbox,count:messages.filter(item=>item.status==="new").length},
     {id:"content",label:"Posts",icon:BookOpen},

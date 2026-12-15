@@ -11,7 +11,7 @@ create table if not exists public.website_analytics_events (
   utm_campaign text,
   device_type text not null default 'unknown',
   created_at timestamptz not null default now(),
-  constraint website_analytics_event_name_check check (event_name in ('page_view', 'booking_cta_click')),
+  constraint website_analytics_event_name_check check (event_name in ('page_view', 'booking_cta_click', 'booking_request_submitted')),
   constraint website_analytics_page_path_check check (char_length(page_path) between 1 and 300 and left(page_path, 1) = '/'),
   constraint website_analytics_referrer_check check (referrer_domain is null or char_length(referrer_domain) <= 160),
   constraint website_analytics_utm_lengths_check check (
@@ -36,7 +36,7 @@ create policy "Visitors can submit limited analytics events"
 on public.website_analytics_events for insert
 to anon, authenticated
 with check (
-  event_name in ('page_view', 'booking_cta_click')
+  event_name in ('page_view', 'booking_cta_click', 'booking_request_submitted')
   and char_length(page_path) between 1 and 300
   and left(page_path, 1) = '/'
 );
