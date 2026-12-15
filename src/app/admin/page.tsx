@@ -349,9 +349,24 @@ export default function AdminPage(){
     document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);setNotice("Downloaded "+filteredMessages.length+" message(s).");
   }
   function changeView(next:View){
+    const url=new URL(window.location.href);
+    if(next==="overview")url.searchParams.delete("view");
+    else url.searchParams.set("view",next);
+    window.history.pushState({adminView:next},"",url);
     setView(next);setMobileNavOpen(false);setSearch("");setNotice("");setError("");setEntryFormOpen(false);setDeleteEntryId(null);
     if(next!=="bookings")setBookingFilter("all");if(next!=="messages")setMessageFilter("all");
   }
+
+  useEffect(()=>{
+    const validViews:View[]=["overview","bookings","messages","content","about","developer"];
+    const syncViewFromUrl=()=>{
+      const requested=new URLSearchParams(window.location.search).get("view") as View|null;
+      setView(requested&&validViews.includes(requested) ? requested : "overview");
+    };
+    syncViewFromUrl();
+    window.addEventListener("popstate",syncViewFromUrl);
+    return()=>window.removeEventListener("popstate",syncViewFromUrl);
+  },[]);
 
   useEffect(()=>{
     if(!mobileNavOpen)return;
