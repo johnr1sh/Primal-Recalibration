@@ -542,7 +542,7 @@ export default function AdminPage(){
     return()=>window.removeEventListener("keydown",closeOnEscape);
   },[mobileNavOpen]);
 
-  if(checking)return <main className="admin-screen"><div className="admin-loading" role="status" aria-label="Loading"><img src="/loading.svg" alt=""/></div></main>;
+  if(checking)return <main className="admin-screen"><div className="admin-loading" role="status" aria-label="Loading"><img src="/loading.svg" alt="" className="admin-loading-gif"/></div></main>;
   if(!supabaseBrowser)return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured. Please contact your website administrator.</p></div></main>;
   if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn} noValidate><h1>Welcome back</h1><p>Sign in to update your website.</p>
     {authCheckError&&<p className="admin-error" role="alert">{authCheckError}</p>}
