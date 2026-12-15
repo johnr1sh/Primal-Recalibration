@@ -1116,3 +1116,36 @@
 .admin-developer-description{margin:16px 0 4px;color:rgba(16,37,54,.68);font-size:12px;line-height:1.7}
 .admin-developer-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 @media(max-width:760px){.admin-developer-links{grid-template-columns:1fr}}
+
+
+/* Compact pagination and low-cost loading placeholders for admin lists. */
+.admin-pagination{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:14px 2px;color:rgba(16,37,54,.62);font-size:11px;
+}
+.admin-pagination>div{display:flex;align-items:center;gap:9px}
+.admin-pagination-count{min-width:70px;text-align:center;color:#102536;font-weight:700}
+.admin-pagination .admin-secondary-action{min-height:36px;padding:0 12px}
+.admin-skeleton-list{display:grid;gap:10px}
+.admin-skeleton-card{
+  display:grid;grid-template-columns:42px minmax(0,1fr) 82px;align-items:center;gap:14px;
+  min-height:92px;padding:18px 20px;border:1px solid rgba(16,37,54,.1);background:#f5efe4;
+}
+.admin-skeleton-avatar,.admin-skeleton-card i,.admin-skeleton-card>b{
+  display:block;background:linear-gradient(90deg,rgba(16,37,54,.055),rgba(16,37,54,.11),rgba(16,37,54,.055));
+  background-size:200% 100%;animation:admin-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.admin-skeleton-avatar{width:38px;height:38px;border-radius:50%}
+.admin-skeleton-card>div{display:grid;gap:9px}
+.admin-skeleton-card i{width:min(100%,260px);height:10px;border-radius:5px}
+.admin-skeleton-card i+ i{width:min(68%,180px);height:8px}
+.admin-skeleton-card>b{width:70px;height:22px;border-radius:6px}
+@keyframes admin-skeleton-shimmer{to{background-position:-200% 0}}
+@media(max-width:600px){
+  .admin-pagination{align-items:flex-start;flex-direction:column}
+  .admin-pagination>div{width:100%;justify-content:space-between}
+  .admin-skeleton-card{grid-template-columns:34px minmax(0,1fr) 50px;gap:10px;padding:14px}
+  .admin-skeleton-avatar{width:32px;height:32px}
+  .admin-skeleton-card>b{width:48px}
+}
+@media(prefers-reduced-motion:reduce){.admin-skeleton-card i,.admin-skeleton-avatar,.admin-skeleton-card>b{animation:none}}
