@@ -393,6 +393,9 @@ export default function AdminPage(){
   const visibleEntries=useMemo(()=>filteredEntries.slice((entryPage-1)*ADMIN_PAGE_SIZE,entryPage*ADMIN_PAGE_SIZE),[filteredEntries,entryPage]);
   const visibleBookings=useMemo(()=>filteredBookings.slice((bookingPage-1)*ADMIN_PAGE_SIZE,bookingPage*ADMIN_PAGE_SIZE),[filteredBookings,bookingPage]);
   const visibleMessages=useMemo(()=>filteredMessages.slice((messagePage-1)*ADMIN_PAGE_SIZE,messagePage*ADMIN_PAGE_SIZE),[filteredMessages,messagePage]);
+  useEffect(()=>{if(entryPage>entryPageCount)setEntryPage(entryPageCount);},[entryPage,entryPageCount]);
+  useEffect(()=>{if(bookingPage>bookingPageCount)setBookingPage(bookingPageCount);},[bookingPage,bookingPageCount]);
+  useEffect(()=>{if(messagePage>messagePageCount)setMessagePage(messagePageCount);},[messagePage,messagePageCount]);
   const aboutHasChanges=useMemo(()=>aboutLoaded&&(JSON.stringify(aboutForm)!==JSON.stringify(about)||!!aboutHeroFile||!!aboutPortraitFile||!!aboutPdfFile),[aboutLoaded,aboutForm,about,aboutHeroFile,aboutPortraitFile,aboutPdfFile]);
 
   function exportMessages(){
