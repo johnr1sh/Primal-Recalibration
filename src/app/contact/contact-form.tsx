@@ -104,7 +104,7 @@ export function ContactForm(){
     }
   }
 
-  return <form className="contact-form" onFocusCapture={trackStart} onSubmit={submit} aria-label="Contact John">
+  return <form className="contact-form" onFocusCapture={(event)=>{if(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement)trackStart();}} onSubmit={submit} aria-label="Contact John">
     {sent&&<div className="form-success" role="status" aria-live="polite"><CheckCircle2 size={22}/><p>{notice}</p></div>}
 
     <div className="contact-form-switch" role="group" aria-label="Choose how to contact John">
