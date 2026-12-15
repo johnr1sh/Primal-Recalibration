@@ -25,3 +25,14 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Run mobile Lighthouse audits
+        run: npx --yes @lhci/cli@0.16.0 autorun --config=.lighthouserc.json
+        continue-on-error: true
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          if-no-files-found: ignore
+          retention-days: 14
