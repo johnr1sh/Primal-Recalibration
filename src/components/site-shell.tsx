@@ -15,7 +15,7 @@ const navigation = [
   { href: '/insights', label: 'Insights' },
 ];
 
-const crest = '/logo.png';
+const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
 
 function Brand({ priority = false }: { priority?: boolean }) {
   return (

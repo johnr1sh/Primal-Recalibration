@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { isOptimizableSiteImage, localizeSiteImage } from '@/lib/image-urls';
+import { isOptimizableSiteImage } from '@/lib/image-urls';
 import { ArrowUpRight, CalendarDays, MapPin } from 'lucide-react';
 import type { ContentListEntry, EntryType } from '@/lib/content';
 
@@ -15,16 +15,15 @@ const paths: Record<EntryType, string> = { event: '/events', special: '/specials
 
 export function EntryCard({ entry }: { entry: ContentListEntry }) {
   const href = paths[entry.entry_type] + '/' + entry.slug;
-  const imageUrl=localizeSiteImage(entry.image_url,"/7abb7f7039c399a096d02814d36706be.jpg");
   const publishedDate = entry.published_at ? formatDate(entry.published_at) : null;
 
   return (
     <article className="entry-card">
       <Link href={href} className="entry-image-link" aria-label={'Read ' + entry.title}>
-        {imageUrl
-          ? isOptimizableSiteImage(imageUrl)
-            ? <Image className="entry-image" src={imageUrl} alt="" fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" loading="lazy" />
-            : <img className="entry-image" src={imageUrl} alt="" loading="lazy" decoding="async" />
+        {entry.image_url
+          ? isOptimizableSiteImage(entry.image_url)
+            ? <Image className="entry-image" src={entry.image_url} alt="" fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" loading="lazy" />
+            : <img className="entry-image" src={entry.image_url} alt="" loading="lazy" decoding="async" />
           : <div className="entry-image entry-image-empty" aria-hidden="true"><span>PR</span></div>}
         <span className="entry-image-arrow" aria-hidden="true"><ArrowUpRight size={19} /></span>
       </Link>

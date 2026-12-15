@@ -9,17 +9,17 @@ const config: Record<string, { title: ReactNode; plainTitle: string; description
   events: {
     title: <>Events &<br /><em>experiences.</em></>, plainTitle: 'Events & experiences',
     description: 'Make time to step away from the everyday, connect with others and see things from a new perspective.',
-    type: 'event', image: '/4b2e1c6123a61d78b825f00784085dec.jpg', sectionTitle: 'Upcoming dates',
+    type: 'event', image: 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg', sectionTitle: 'Upcoming dates',
   },
   specials: {
     title: <>Ways to<br /><em>begin.</em></>, plainTitle: 'Ways to begin',
     description: 'See the current ways to work with The Primal Recalibration.',
-    type: 'special', image: '/7abb7f7039c399a096d02814d36706be.jpg', sectionTitle: 'Available offers',
+    type: 'special', image: 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg', sectionTitle: 'Available offers',
   },
   insights: {
     title: <>Pause. Reflect.<br /><em>Move forward.</em></>, plainTitle: 'Pause. Reflect. Move forward.',
     description: 'Ideas and reflections to help bring more intention to the way you live and lead.',
-    type: 'article', image: '/c34648cd9d4470b1b05eab46a5856c72.jpg', sectionTitle: 'Recent writing',
+    type: 'article', image: 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg', sectionTitle: 'Recent writing',
   },
 };
 

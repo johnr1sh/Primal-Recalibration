@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { isOptimizableSiteImage, localizeSiteImage } from "@/lib/image-urls";
+import { isOptimizableSiteImage } from "@/lib/image-urls";
 import { ArrowDownToLine, ArrowLeft, ArrowUpRight, CalendarDays, Clock3, MapPin } from "lucide-react";
 import { getEntry, formatDate, EntryType } from "@/lib/content";
 import { ArticleActions } from "@/components/article-actions";
@@ -24,14 +24,13 @@ export default async function EntryDetail({params}:Props){
   const paragraphs=(entry.body||"").split("\n").filter(Boolean);
   const wordCount=(entry.body||"").trim().split(/\s+/).filter(Boolean).length;
   const readingMinutes=Math.max(1,Math.ceil(wordCount/220));
-  const detailImage=localizeSiteImage(entry.image_url,"/7abb7f7039c399a096d02814d36706be.jpg");
   const sectionName=section==="specials"?"Offers":section.charAt(0).toUpperCase()+section.slice(1);
   return <main className="detail-page">
     <nav className="detail-top" aria-label="Breadcrumb"><Link href={"/"+section} className="back-link"><ArrowLeft size={15}/> Back to {sectionName}</Link></nav>
     <article className="detail-article">
       <h1>{entry.title}</h1>{entry.summary&&<p className="detail-summary">{entry.summary}</p>}
       {type==="article"&&<><div className="article-meta"><span><CalendarDays size={14}/>{entry.published_at?formatDate(entry.published_at):"Insight"}</span><span><Clock3 size={14}/>{readingMinutes} min read</span></div><ArticleActions title={entry.title}/></>}
-      {entry.image_url&&(isOptimizableSiteImage(detailImage)?<Image className="detail-cover" src={detailImage} alt={entry.title} width={1600} height={1000} sizes="(max-width: 768px) 100vw, 1000px" loading="lazy"/>:<img className="detail-cover" src={detailImage} alt={entry.title} loading="lazy" decoding="async"/>)}
+      {entry.image_url&&(isOptimizableSiteImage(entry.image_url)?<Image className="detail-cover" src={entry.image_url} alt={entry.title} width={1600} height={1000} sizes="(max-width: 768px) 100vw, 1000px" loading="lazy"/>:<img className="detail-cover" src={entry.image_url} alt={entry.title} loading="lazy" decoding="async"/>)}
       {type==="event"&&<div className="detail-facts"><span><CalendarDays size={15}/>{formatDate(entry.starts_at,{weekday:"long",hour:"numeric",minute:"2-digit"})}</span>{entry.location&&<span><MapPin size={15}/>{entry.location}</span>}</div>}
       <div className="detail-prose">{paragraphs.map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div>
       {entry.pdf_url&&<a className="reference-button reference-button-dark detail-pdf-link" href={entry.pdf_url} target="_blank" rel="noreferrer"><ArrowDownToLine size={16}/>{entry.pdf_name?"Open "+entry.pdf_name:"Download PDF"}</a>}

@@ -3,7 +3,7 @@ import { ContactForm } from './contact-form';
 import { ChevronDown } from 'lucide-react';
 import { PageHero } from '@/components/editorial';
 
-export const metadata: Metadata = { title: 'Book a Conversation', description: 'Book a free 20-minute clarity call or enquire about 1-on-1 and group coaching with John England.' };
+export const metadata: Metadata = { title: 'Book a Conversation', description: 'Request an introductory coaching conversation with John England.' };
 
 const bookingFaqs = [
   { question: 'Is my selected time automatically confirmed?', answer: 'No. This form sends a booking request. John will review your preferred date and time and contact you directly to confirm the conversation.' },
@@ -19,7 +19,7 @@ export default function ContactPage() {
       <PageHero
         title={<>Make the first<br /><em>move.</em></>}
         description="Request a conversation with John. Choose a time that suits you and he will get back to you to confirm the details."
-        image="/c34648cd9d4470b1b05eab46a5856c72.jpg"
+        image="https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg"
       />
       <section className="booking-section" id="booking">
         <div className="booking-section-inner">
