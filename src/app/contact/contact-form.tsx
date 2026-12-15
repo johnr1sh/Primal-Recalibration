@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { ArrowUpRight, CheckCircle2, MessageCircle, CalendarDays } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { cleanMultilineText, cleanText } from "@/lib/input";
@@ -29,7 +29,15 @@ export function ContactForm(){
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const [sent,setSent]=useState(false);
+  const formStarted=useRef(false);
   const minimumDate=getBrisbaneDate();
+
+  function trackStart(){
+    if(formStarted.current)return;
+    formStarted.current=true;
+    window.dispatchEvent(new CustomEvent("primal-analytics-event",{detail:{eventName:"contact_form_started"}}));
+    if(mode==="booking")window.dispatchEvent(new CustomEvent("primal-analytics-event",{detail:{eventName:"booking_request_started"}}));
+  }
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -85,7 +93,7 @@ export function ContactForm(){
       if(error)throw error;
       form.reset();
       setSent(true);
-      if(mode==="booking")window.dispatchEvent(new CustomEvent("primal-analytics-event",{detail:{eventName:"booking_request_submitted"}}));
+      window.dispatchEvent(new CustomEvent("primal-analytics-event",{detail:{eventName:mode==="booking"?"booking_request_submitted":"contact_message_submitted"}}));
       setNotice(mode==="booking"
         ?"Your request has been sent. John will review your preferred time and contact you to confirm the conversation."
         :"Your message has been sent. John will get back to you as soon as he can.");
@@ -96,7 +104,7 @@ export function ContactForm(){
     }
   }
 
-  return <form className="contact-form" onSubmit={submit} aria-label="Contact John">
+  return <form className="contact-form" onFocusCapture={trackStart} onSubmit={submit} aria-label="Contact John">
     {sent&&<div className="form-success" role="status" aria-live="polite"><CheckCircle2 size={22}/><p>{notice}</p></div>}
 
     <div className="contact-form-switch" role="group" aria-label="Choose how to contact John">
