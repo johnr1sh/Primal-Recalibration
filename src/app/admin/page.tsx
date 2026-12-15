@@ -443,8 +443,7 @@ export default function AdminPage(){
             }):<div className="admin-blank large"><CalendarDays size={25}/><h3>{bookings.length?"No bookings match this search.":"No booking requests yet."}</h3><p>New requests from the website will appear here.</p></div>}</div>
           </>}
           {view==="messages"&&<>
-            <div className="admin-section-intro"><div><h2>Messages from visitors</h2><p>Read an enquiry, reply directly and keep its status up to date.</p></div><button type="button" className="admin-outline-action" onClick={exportMessages} disabled={!filteredMessages.length}><ArrowDownToLine size={16}/> Export list</button></div>
-            <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search name, email or message"/></label><select value={messageFilter} onChange={event=>setMessageFilter(event.target.value as typeof messageFilter)} aria-label="Filter messages"><option value="all">All messages</option><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></div>
+            <div className="admin-list-controls admin-message-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search name, email or message"/></label><select value={messageFilter} onChange={event=>setMessageFilter(event.target.value as typeof messageFilter)} aria-label="Filter messages"><option value="all">All messages</option><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select><button type="button" className="admin-outline-action" onClick={exportMessages} disabled={!filteredMessages.length}><ArrowDownToLine size={16}/> Export list</button></div>
             <div className="admin-record-list">{filteredMessages.length?filteredMessages.map(item=><article className="admin-message-card" key={item.id}><div className="admin-record-main">
               <div className="admin-record-topline"><b>{item.name}</b><span className={"admin-pill "+item.status}>{item.status==="new"?"New":item.status==="in_progress"?"In progress":"Closed"}</span></div>
               <div className="admin-record-contact"><a href={"mailto:"+item.email}><Mail size={14}/>{item.email}</a>{item.phone&&<a href={"tel:"+item.phone}>{item.phone}</a>}</div>
@@ -490,10 +489,6 @@ export default function AdminPage(){
           </>}
           {view==="about"&&<>
             <div className="admin-about-page-head">
-              <div>
-                <h2>About page & PDF</h2>
-                <p>Edit the introduction, founder story, values and downloadable profile shown on your public About page.</p>
-              </div>
               <div className="admin-about-head-actions">
                 <span className={"admin-about-save-state"+(aboutHasChanges?" is-dirty":"")}>
                   <i aria-hidden="true"/>{aboutHasChanges?"Unsaved changes":"All changes saved"}
