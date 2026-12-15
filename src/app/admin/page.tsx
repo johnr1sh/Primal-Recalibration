@@ -697,7 +697,6 @@ export default function AdminPage(){
               <form className="admin-edit-form admin-about-editor" onSubmit={saveAbout}>
                 <div className="admin-about-wizard-progress">
                   <div className="admin-about-wizard-progress-heading">
-                    <span>STEP {String(aboutStep+1).padStart(2,"0")} / 04</span>
                     <b>{["Page introduction","Founder story","Values","About PDF"][aboutStep]}</b>
                   </div>
                   <div className="admin-about-wizard-progress-track" role="progressbar" aria-label="About page editor progress" aria-valuemin={1} aria-valuemax={4} aria-valuenow={aboutStep+1}>
@@ -707,7 +706,6 @@ export default function AdminPage(){
                 </div>
                 {aboutStep===0&&<section className="admin-about-section">
                   <div className="admin-about-section-heading">
-                    <span>01 / INTRODUCTION</span>
                     <div><h3>Page introduction</h3><p>The first message and image visitors see on the About page.</p></div>
                   </div>
                   <div className="admin-about-fields">
@@ -739,7 +737,6 @@ export default function AdminPage(){
 
                 {aboutStep===1&&<section className="admin-about-section">
                   <div className="admin-about-section-heading">
-                    <span>02 / FOUNDER</span>
                     <div><h3>Founder story</h3><p>Introduce John and explain the thinking behind the work.</p></div>
                   </div>
                   <div className="admin-about-fields">
@@ -771,7 +768,6 @@ export default function AdminPage(){
 
                 {aboutStep===2&&<section className="admin-about-section">
                   <div className="admin-about-section-heading">
-                    <span>03 / VALUES</span>
                     <div><h3>What matters in the work</h3><p>These three points are displayed below the founder story.</p></div>
                   </div>
                   <div className="admin-about-fields">
@@ -781,7 +777,6 @@ export default function AdminPage(){
                     </label>
                     <div className="admin-about-values-grid">
                       {aboutForm.values.slice(0,3).map((item,index)=><div className="admin-about-value-card" key={index}>
-                        <span>POINT 0{index+1}</span>
                         <label>Title<input value={item.title} onChange={event=>setAboutForm({...aboutForm,values:aboutForm.values.map((value,position)=>position===index?{...value,title:event.target.value}:value)})}/></label>
                         <label>Description<textarea rows={3} value={item.body} onChange={event=>setAboutForm({...aboutForm,values:aboutForm.values.map((value,position)=>position===index?{...value,body:event.target.value}:value)})}/></label>
                       </div>)}
@@ -791,7 +786,6 @@ export default function AdminPage(){
 
                 {aboutStep===3&&<section className="admin-about-section admin-about-pdf-section">
                   <div className="admin-about-section-heading">
-                    <span>04 / DOWNLOAD</span>
                     <div><h3>About PDF</h3><p>Manage the optional document visitors can open or download from the founder section.</p></div>
                   </div>
                   <div className="admin-about-fields">
@@ -818,7 +812,7 @@ export default function AdminPage(){
                 </section>}
 
                 <div className="admin-about-savebar">
-                  <div><span className={"admin-about-save-state"+(aboutHasChanges?" is-dirty":"")}><i aria-hidden="true"/>{aboutHasChanges?"Unsaved changes":"Your page is up to date"}</span><small>Step {aboutStep+1} of 4 · {["Page introduction","Founder story","Values","About PDF"][aboutStep]}</small></div>
+                  <div><span className={"admin-about-save-state"+(aboutHasChanges?" is-dirty":"")}><i aria-hidden="true"/>{aboutHasChanges?"Unsaved changes":"Your page is up to date"}</span></div>
                   <div className={"admin-about-save-actions"+(aboutStep===0?" is-first-step":"")}>
                     <button type="button" className="admin-outline-action" onClick={discardAboutChanges} disabled={busy||!aboutHasChanges}>Discard</button>
                     {aboutStep>0&&<button type="button" className="admin-outline-action" onClick={()=>{setAboutStep(step=>Math.max(0,step-1));setError("");setNotice("");}} disabled={busy}>Back</button>}
