@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       bookingFormStarts: unique(events.filter((event) => event.event_name === 'booking_request_started').map((event) => event.session_id)),
     };
     // Discover models using the exact production key; do not guess model IDs.
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY!;
     const apiBase = 'https://generativelanguage.googleapis.com/v1beta';
     const requestHeaders = { 'Content-Type': 'application/json' };
     const modelListResponse = await fetch(apiBase + '/models?key=' + encodeURIComponent(apiKey), {
@@ -129,7 +129,6 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const status = typeof error === 'object' && error !== null && 'status' in error ? String((error as { status?: unknown }).status ?? '') : '';
-    console.error('[business-assistant] Review failed:', { status, message });
     const lower = `${status} ${message}`.toLowerCase();
     const safeMessage = message.replace(/key=[^&\s]+/gi, 'key=[redacted]');
     console.error('[business-assistant] Review failed:', { status, message: safeMessage });
