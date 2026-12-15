@@ -48,7 +48,7 @@
 .reference-menu nav a:hover,.reference-menu nav a[aria-current=page] { padding-left:8px; color:var(--gold-light); }
 .reference-menu nav small { color:var(--gold); font:11px var(--sans); }
 .reference-menu-cta { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:25px; padding:17px 0; border-bottom:1px solid var(--gold); color:var(--gold-light); font-size:13px; }
-.reference-menu-owner { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:22px; padding-top:16px; border-top:1px solid rgba(238,230,216,.13); }
+.reference-menu-owner { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:17px 0 16px; padding:0 0 15px; border-bottom:1px solid rgba(238,230,216,.13); }
 .reference-menu-owner>span { color:rgba(238,230,216,.48); font:700 9px/1.4 var(--sans); letter-spacing:.15em; text-transform:uppercase; }
 .reference-menu-owner a { display:inline-flex; align-items:center; gap:8px; color:var(--gold-light); font-size:12px; font-weight:700; transition:color .18s ease; }
 .reference-menu-owner a:hover { color:#fff2d2; }
