@@ -817,3 +817,55 @@
   .admin-screen.admin-workspace .admin-analytics-stat-grid .admin-stat-card{padding:12px 10px}
   .admin-screen.admin-workspace .admin-analytics-stat-grid .admin-stat-card>b{font-size:27px}
 }
+
+
+/* Built-in admin calendar */
+.admin-calendar{display:grid;gap:18px;min-width:0}
+.admin-calendar-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
+.admin-calendar-heading h2{margin:0;color:#102536;font:400 clamp(27px,3vw,36px)/1.1 Georgia,serif}
+.admin-calendar-heading p{margin:7px 0 0;color:rgba(16,37,54,.62);font-size:12px;line-height:1.6}
+.admin-calendar-tools{display:flex;align-items:center;gap:7px}
+.admin-calendar-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,.75fr);gap:14px;align-items:start}
+.admin-calendar-board,.admin-calendar-agenda{min-width:0;border:1px solid rgba(16,37,54,.12);background:#f5efe4}
+.admin-calendar-weekdays,.admin-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.admin-calendar-weekdays{padding:12px 10px 8px;border-bottom:1px solid rgba(16,37,54,.1)}
+.admin-calendar-weekdays span{text-align:center;color:rgba(16,37,54,.56);font-size:10px;font-weight:700}
+.admin-calendar-day{position:relative;display:flex;min-width:0;min-height:84px;align-items:flex-start;flex-direction:column;gap:8px;padding:10px;border:0;border-right:1px solid rgba(16,37,54,.08);border-bottom:1px solid rgba(16,37,54,.08);background:transparent;color:#102536;text-align:left}
+.admin-calendar-day:nth-child(7n){border-right:0}
+.admin-calendar-day>span{display:grid;width:25px;height:25px;place-items:center;border-radius:50%;font-size:11px}
+.admin-calendar-day.outside{color:rgba(16,37,54,.3);background:rgba(16,37,54,.018)}
+.admin-calendar-day.today>span{outline:1px solid #9a7b47;color:#8b6a35}
+.admin-calendar-day.selected{background:rgba(100,119,95,.12)}
+.admin-calendar-day.selected>span{background:#102536;color:#f5efe4}
+.admin-calendar-dots{display:flex;gap:4px}
+.admin-calendar-dots b,.admin-calendar-legend i{display:block;width:6px;height:6px;border-radius:50%;background:#9a7b47}
+.admin-calendar-dots b.booking,.admin-calendar-legend i.booking{background:#64775f}
+.admin-calendar-dots b.event,.admin-calendar-legend i.event{background:#b18b50}
+.admin-calendar-day>small{color:rgba(16,37,54,.56);font-size:9px}
+.admin-calendar-agenda{padding:18px}
+.admin-calendar-agenda-head{display:grid;gap:7px;padding-bottom:14px;border-bottom:1px solid rgba(16,37,54,.12)}
+.admin-calendar-agenda-head span{color:#9a7b47;font-size:9px;font-weight:800;letter-spacing:.13em}
+.admin-calendar-agenda-head b{color:#102536;font:400 18px/1.25 Georgia,serif}
+.admin-calendar-item{display:grid;gap:8px;padding:15px 0;border-bottom:1px solid rgba(16,37,54,.1)}
+.admin-calendar-item>b{font:400 17px/1.25 Georgia,serif;overflow-wrap:anywhere}
+.admin-calendar-item>small{display:flex;align-items:center;gap:6px;color:rgba(16,37,54,.62);font-size:10px}
+.admin-calendar-item>em{color:#526b52;font-size:10px;font-style:normal;font-weight:700}
+.admin-calendar-item-type{width:fit-content;padding:4px 7px;background:rgba(100,119,95,.12);color:#526b52;font-size:9px;font-weight:700}
+.admin-calendar-item-type.event{background:rgba(177,139,80,.13);color:#8b6a35}
+.admin-calendar-empty{display:grid;justify-items:center;gap:8px;padding:28px 8px;color:rgba(16,37,54,.5);text-align:center}
+.admin-calendar-empty p{margin:0;font-size:11px}
+.admin-calendar-legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:rgba(16,37,54,.62);font-size:10px}
+.admin-calendar-legend span{display:flex;align-items:center;gap:7px}
+.admin-calendar-legend small{margin-left:auto}
+@media(max-width:900px){.admin-calendar-layout{grid-template-columns:1fr}.admin-calendar-agenda{padding:16px}}
+@media(max-width:600px){
+ .admin-calendar-heading{align-items:flex-start;flex-direction:column}
+ .admin-calendar-tools{width:100%;justify-content:flex-end}
+ .admin-calendar-day{min-height:57px;padding:6px;gap:5px}
+ .admin-calendar-day>span{width:22px;height:22px;font-size:10px}
+ .admin-calendar-weekdays{padding:10px 4px 7px}
+ .admin-calendar-weekdays span{font-size:9px}
+ .admin-calendar-legend{gap:11px}
+ .admin-calendar-legend small{width:100%;margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){.admin-calendar-day{transition:none}}
