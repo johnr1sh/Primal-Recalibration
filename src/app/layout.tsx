@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { SiteHeader, SiteFooter } from '@/components/site-shell';
+import { SiteChrome } from '@/components/site-chrome';
 import { DeferredEnhancements } from '@/components/deferred-enhancements';
 import { CookieAnalytics } from '@/components/cookie-analytics';
 import './globals.css';
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     description: brandDescription,
     images: [{ url: crest, width: 800, height: 800, alt: 'The Primal Recalibration lion crest' }],
   },
-  twitter: { card: 'summary_large_image', title: 'The Primal Recalibration', description: 'Born of Fire. Forged in Purpose.', images: [crest] },
+  twitter: { card: 'summary_large_image', title: brandTitle, description: 'Born of Fire. Forged in Purpose.', images: [crest] },
   icons: { icon: [{ url: crest }], apple: [{ url: crest }] },
   robots: { index: true, follow: true },
 };
@@ -50,9 +50,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body id="top">
         <a className="skip-link" href="#main-content">Skip to content</a>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-        <SiteHeader />
+        <SiteChrome />
         <div id="main-content" tabIndex={-1}>{children}</div>
-        <SiteFooter />
         <DeferredEnhancements />
         <CookieAnalytics />
       </body>
