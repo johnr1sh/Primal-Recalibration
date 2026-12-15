@@ -899,7 +899,7 @@
 .admin-business-report-top>small{color:rgba(16,37,54,.55);font-size:10px}
 .admin-business-report-copy{display:grid;gap:9px;color:rgba(16,37,54,.82);font-size:12px;line-height:1.75;white-space:pre-wrap}
 .admin-business-report-copy p{margin:0}
-.admin-business-report-copy p:first-child,.admin-business-report-copy p:nth-child(3),.admin-business-report-copy p:nth-child(5),.admin-business-report-copy p:nth-child(7),.admin-business-report-copy p:nth-child(9){color:#102536;font-weight:700}
+.admin-business-report-copy p.is-heading{padding-top:4px;color:#102536;font-weight:700}
 .admin-business-developer-link{display:flex;align-items:center;gap:12px;padding:13px 0 0;border-top:1px solid rgba(16,37,54,.12);color:#48614a;text-decoration:none}
 .admin-business-developer-link>span{display:grid;flex:1;gap:4px;color:#102536}
 .admin-business-developer-link b{font:400 15px Georgia,serif}
@@ -910,5 +910,5 @@
 .admin-business-error{margin:0;padding:11px 13px;background:rgba(155,78,59,.09);color:#904a3a;font-size:11px}
 .admin-business-spin{animation:admin-business-rotate 1s linear infinite}
 @keyframes admin-business-rotate{to{transform:rotate(360deg)}}
-@media(max-width:760px){.admin-business-action-row{align-items:stretch;flex-direction:column}.admin-business-action-row .admin-primary{width:100%}.admin-business-report{padding:14px}.admin-welcome-mark{align-self:flex-end;margin-top:-48px}}
+@media(max-width:760px){.admin-business-action-row{align-items:stretch;flex-direction:column}.admin-business-action-row .admin-primary{width:100%}.admin-business-report{padding:14px}.admin-welcome-mark{align-self:flex-end}}
 @media(prefers-reduced-motion:reduce){.admin-business-spin{animation:none}}
