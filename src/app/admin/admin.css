@@ -1149,3 +1149,12 @@
   .admin-skeleton-card>b{width:48px}
 }
 @media(prefers-reduced-motion:reduce){.admin-skeleton-card i,.admin-skeleton-avatar,.admin-skeleton-card>b{animation:none}}
+
+
+/* Secure owner sign-in refinements */
+.admin-login{width:min(100%,460px);margin:clamp(42px,10vh,110px) auto;border-radius:2px}
+.admin-login-eyebrow{color:#64775f;font-size:10px;font-weight:800;letter-spacing:.16em}
+.admin-login input{box-sizing:border-box;width:100%;min-height:48px;padding:12px 13px;border:1px solid rgba(16,37,54,.2);border-radius:0;background:#fffdf8;color:#102536;font:inherit}
+.admin-login input:focus-visible{outline:2px solid #64775f;outline-offset:2px;border-color:#64775f}
+.admin-login button:focus-visible{outline:2px solid #64775f;outline-offset:3px}
+@media(max-width:600px){.admin-login{margin:30px auto;padding:26px 21px}.admin-login h1{font-size:36px}}

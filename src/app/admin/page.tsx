@@ -2,6 +2,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { assertMaxLength, cleanMultilineText, cleanText, cleanUrl } from "@/lib/input";
 
 type Kind = "event" | "special" | "article";
 type View = "overview" | "bookings" | "messages" | "content" | "about" | "developer";
@@ -166,6 +167,7 @@ export default function AdminPage(){
   const [session,setSession]=useState(false);
   const [authorized,setAuthorized]=useState<boolean|null>(null);
   const [checking,setChecking]=useState(true);
+  const [authCheckError,setAuthCheckError]=useState("");
   const [view,setView]=useState<View>("overview");
   const [mobileNavOpen,setMobileNavOpen]=useState(false);
   const [contentKind,setContentKind]=useState<Kind>("event");
@@ -207,12 +209,24 @@ export default function AdminPage(){
   },[search]);
 
   const verify=useCallback(async()=>{
-    if(!supabaseBrowser){setAuthorized(false);setChecking(false);return;}
-    const {data:userData}=await supabaseBrowser.auth.getUser();
-    if(!userData.user){setSession(false);setAuthorized(null);setChecking(false);return;}
-    setSession(true);
-    const {data:allowed,error:accessError}=await supabaseBrowser.rpc("is_site_admin");
-    setAuthorized(!accessError&&allowed===true);setChecking(false);
+    setChecking(true);
+    setAuthCheckError("");
+    if(!supabaseBrowser){setSession(false);setAuthorized(false);setChecking(false);return;}
+    try{
+      const {data:userData,error:userError}=await supabaseBrowser.auth.getUser();
+      if(userError)throw userError;
+      if(!userData.user){setSession(false);setAuthorized(null);return;}
+      setSession(true);
+      const {data:allowed,error:accessError}=await supabaseBrowser.rpc("is_site_admin");
+      if(accessError)throw accessError;
+      setAuthorized(allowed===true);
+    }catch{
+      setSession(false);
+      setAuthorized(null);
+      setAuthCheckError("We couldn't verify your sign-in or admin permissions. Check your connection and try again.");
+    }finally{
+      setChecking(false);
+    }
   },[]);
   const loadData=useCallback(async()=>{
     if(!supabaseBrowser||!authorized)return;
@@ -240,10 +254,32 @@ export default function AdminPage(){
   useEffect(()=>{if(authorized)void loadData();},[authorized,loadData]);
 
   async function signIn(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!supabaseBrowser)return;
-    const values=new FormData(event.currentTarget);setBusy(true);setError("");
-    const {error:signInError}=await supabaseBrowser.auth.signInWithPassword({email:String(values.get("email")||"").trim(),password:String(values.get("password")||"")});
-    setBusy(false);if(signInError){setError("That email and password did not match. Please try again.");return;}await verify();
+    event.preventDefault();
+    if(!supabaseBrowser||busy)return;
+    const values=new FormData(event.currentTarget);
+    const email=cleanText(String(values.get("email")||"")).toLowerCase();
+    const password=String(values.get("password")||"");
+    if(email.length<3||email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+      setError("Enter a valid email address.");
+      return;
+    }
+    if(!password||password.length>1024){
+      setError("Enter your password to continue.");
+      return;
+    }
+    setBusy(true);setError("");setAuthCheckError("");
+    try{
+      const {error:signInError}=await supabaseBrowser.auth.signInWithPassword({email,password});
+      if(signInError){
+        setError("That email and password did not match. Please try again.");
+        return;
+      }
+      await verify();
+    }catch{
+      setError("Sign-in is temporarily unavailable. Please try again.");
+    }finally{
+      setBusy(false);
+    }
   }
   function newEntry(){
     setEditingEntry(null);setEntryForm(EMPTY_ENTRY());setImageFile(null);setPdfFile(null);setEntryFormOpen(true);setError("");setNotice("");
@@ -268,12 +304,24 @@ export default function AdminPage(){
       const endsAt=contentKind==="event"&&entryForm.ends_at?brisbaneIso(entryForm.ends_at):null;
       if(startsAt&&endsAt&&Date.parse(endsAt)<Date.parse(startsAt))throw new Error("The finish time must be after the start time.");
       const existing=entries.find(item=>item.id===editingEntry);
+      const title=assertMaxLength(cleanText(entryForm.title),"Title",160);
+      if(!title)throw new Error("Add a title before saving.");
+      const summary=assertMaxLength(cleanText(entryForm.summary),"Summary",500);
+      const body=assertMaxLength(cleanMultilineText(entryForm.body),"Post body",12000);
+      const location=assertMaxLength(cleanText(entryForm.location),"Location",160);
+      const ctaLabel=assertMaxLength(cleanText(entryForm.cta_label),"Button text",60);
+      const seoTitle=assertMaxLength(cleanText(entryForm.seo_title),"Search title",70);
+      const seoDescription=assertMaxLength(cleanText(entryForm.seo_description),"Search description",160);
+      imageUrl=imageUrl?cleanUrl(imageUrl,{httpsOnly:true}):null;
+      pdfUrl=pdfUrl?cleanUrl(pdfUrl,{httpsOnly:true}):null;
+      const safeCtaUrl=cleanUrl(entryForm.cta_url,{allowRelative:true});
+      const safePdfName=pdfName?assertMaxLength(cleanText(pdfName),"PDF filename",255):null;
       const payload={
-        entry_type:contentKind,title:entryForm.title.trim(),slug:slugify(entryForm.title),
-        summary:entryForm.summary.trim()||null,body:entryForm.body.trim()||null,image_url:imageUrl,
-        pdf_url:pdfUrl,pdf_name:pdfName,location:contentKind==="event"?entryForm.location.trim()||null:null,
-        starts_at:startsAt,ends_at:endsAt,cta_label:entryForm.cta_label.trim()||null,cta_url:entryForm.cta_url.trim()||null,
-        seo_title:entryForm.seo_title.trim()||null,seo_description:entryForm.seo_description.trim()||null,
+        entry_type:contentKind,title,slug:slugify(title),
+        summary:summary||null,body:body||null,image_url:imageUrl,
+        pdf_url:pdfUrl,pdf_name:safePdfName,location:contentKind==="event"?(location||null):null,
+        starts_at:startsAt,ends_at:endsAt,cta_label:ctaLabel||null,cta_url:safeCtaUrl||null,
+        seo_title:seoTitle||null,seo_description:seoDescription||null,
         published:entryForm.published,published_at:entryForm.published?(existing?.published_at||new Date().toISOString()):null
       };
       const result=editingEntry?await supabaseBrowser.from("content_entries").update(payload).eq("id",editingEntry):await supabaseBrowser.from("content_entries").insert(payload);
@@ -321,21 +369,31 @@ export default function AdminPage(){
     event.preventDefault();
     if(!supabaseBrowser)return;
     if(!aboutLoaded){setError("The saved About page has not loaded yet. Reload it before making changes.");return;}
-    const next:AboutContent={
-      ...aboutForm,
-      hero_title:aboutForm.hero_title.trim(),
-      hero_description:aboutForm.hero_description.trim(),
-      hero_image_url:aboutForm.hero_image_url.trim()||DEFAULT_ABOUT.hero_image_url,
-      founder_heading:aboutForm.founder_heading.trim(),
-      founder_paragraphs:aboutForm.founder_paragraphs.map(value=>value.trim()).filter(Boolean),
-      portrait_image_url:aboutForm.portrait_image_url.trim()||DEFAULT_ABOUT.portrait_image_url,
-      values_heading:aboutForm.values_heading.trim(),
-      values:aboutForm.values.slice(0,3).map(value=>({title:value.title.trim(),body:value.body.trim()})),
-      pdf_title:aboutForm.pdf_title.trim(),
-      pdf_description:aboutForm.pdf_description.trim(),
-      pdf_url:aboutForm.pdf_url.trim(),
-      pdf_name:aboutForm.pdf_name.trim()
-    };
+    let next:AboutContent;
+    try{
+      next={
+        ...aboutForm,
+        hero_title:assertMaxLength(cleanMultilineText(aboutForm.hero_title),"Main heading",160),
+        hero_description:assertMaxLength(cleanMultilineText(aboutForm.hero_description),"Introduction",500),
+        hero_image_url:cleanUrl(aboutForm.hero_image_url||DEFAULT_ABOUT.hero_image_url,{httpsOnly:true}),
+        founder_heading:assertMaxLength(cleanMultilineText(aboutForm.founder_heading),"Founder heading",160),
+        founder_paragraphs:aboutForm.founder_paragraphs.map(value=>assertMaxLength(cleanMultilineText(value),"Founder paragraph",3000)).filter(Boolean),
+        portrait_image_url:cleanUrl(aboutForm.portrait_image_url||DEFAULT_ABOUT.portrait_image_url,{httpsOnly:true}),
+        values_heading:assertMaxLength(cleanMultilineText(aboutForm.values_heading),"Values heading",160),
+        values:aboutForm.values.slice(0,3).map(value=>({
+          title:assertMaxLength(cleanText(value.title),"Value title",60),
+          body:assertMaxLength(cleanMultilineText(value.body),"Value description",500)
+        })),
+        pdf_title:assertMaxLength(cleanText(aboutForm.pdf_title),"PDF title",100),
+        pdf_description:assertMaxLength(cleanText(aboutForm.pdf_description),"PDF description",300),
+        pdf_url:aboutForm.pdf_url?cleanUrl(aboutForm.pdf_url,{httpsOnly:true}):"",
+        pdf_name:assertMaxLength(cleanText(aboutForm.pdf_name),"PDF filename",255)
+      };
+      if(next.founder_paragraphs.length>8)throw new Error("Use no more than 8 founder paragraphs.");
+    }catch(caught){
+      setError(caught instanceof Error?caught.message:"Please review the About page fields.");
+      return;
+    }
     if(!next.hero_title||!next.hero_description||!next.founder_heading){
       setError("Complete the main heading, introduction and founder heading before saving.");
       return;
@@ -435,9 +493,10 @@ export default function AdminPage(){
 
   if(checking)return <main className="admin-screen"><div className="admin-loading">Opening your website workspace…</div></main>;
   if(!supabaseBrowser)return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured. Please contact your website administrator.</p></div></main>;
-  if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn}><h1>Welcome back</h1><p>Sign in to update your website.</p>
-    <label>Email address<input name="email" type="email" autoComplete="username" required /></label>
-    <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+  if(authCheckError)return <main className="admin-screen"><div className="admin-login"><h1>Security check unavailable</h1><p>{authCheckError}</p><button type="button" className="button button-dark" onClick={()=>void verify()}>Try again <ArrowUpRight size={15}/></button></div></main>;
+  if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn} noValidate><span className="admin-login-eyebrow">OWNER WORKSPACE</span><h1>Welcome back</h1><p>Sign in to update your website.</p>
+    <label>Email address<input name="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" maxLength={254} required /></label>
+    <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={1024} required /></label>
     {error&&<p className="admin-error" role="alert">{error}</p>}
     <button type="submit" className="button button-dark" disabled={busy}>{busy?"Signing in…":"Sign in"} <ArrowUpRight size={15}/></button></form></main>;
   if(!authorized)return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website.</p><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div></main>;

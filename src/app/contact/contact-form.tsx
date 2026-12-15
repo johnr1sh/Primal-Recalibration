@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { ArrowUpRight, CheckCircle2, MessageCircle, CalendarDays } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { cleanMultilineText, cleanText } from "@/lib/input";
 
 type FormMode = "booking" | "message";
 
@@ -42,12 +43,12 @@ export function ContactForm(){
       return;
     }
 
-    const name=String(data.get("name")||"").trim();
-    const email=String(data.get("email")||"").trim().toLowerCase();
-    const phone=String(data.get("phone")||"").trim();
-    const topic=String(data.get("topic")||"").trim();
+    const name=cleanText(String(data.get("name")||""));
+    const email=cleanText(String(data.get("email")||"")).toLowerCase();
+    const phone=cleanText(String(data.get("phone")||""));
+    const topic=cleanMultilineText(String(data.get("topic")||""));
 
-    if(name.length<2||name.length>120||email.length<3||email.length>254||topic.length<10||topic.length>3000){
+    if(name.length<2||name.length>120||email.length<3||email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||phone.length>50||!/^([+0-9().\\- ]*)$/.test(phone)||topic.length<10||topic.length>3000){
       setSent(false);
       setNotice("Please check your name, email and message, then try again.");
       return;
