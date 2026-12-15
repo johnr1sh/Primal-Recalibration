@@ -1,4 +1,5 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { unstable_cache } from "next/cache";
+import { createClient } from "@supabase/supabase-js";
 
 export type EntryType="event"|"special"|"article";
 export type ContentEntry={
@@ -8,25 +9,62 @@ export type ContentEntry={
   seo_title:string|null;seo_description:string|null;published:boolean;published_at:string|null;
   created_at:string;updated_at:string;
 };
+
+function createPublicSupabaseClient(){
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if(!url||!key)return null;
+  return createClient(url,key,{
+    auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
+  });
+}
+
+// Public content is deliberately cached separately from authenticated admin data.
+// Supabase RLS continues to restrict these anonymous queries to published records.
+const getCachedEntries=unstable_cache(
+  async(entryType:EntryType,limit:number):Promise<ContentEntry[]>=>{
+    const supabase=createPublicSupabaseClient();if(!supabase)return [];
+    let query=supabase.from("content_entries").select("*").eq("entry_type",entryType).eq("published",true);
+    if(entryType==="event")query=query.or("starts_at.is.null,starts_at.gte."+new Date().toISOString()).order("starts_at",{ascending:true,nullsFirst:false});
+    else query=query.order("published_at",{ascending:false});
+    const {data,error}=await query.limit(limit);
+    if(error){console.error("Content lookup failed:",error.message);return [];}
+    return (data||[]) as ContentEntry[];
+  },
+  ["public-content-entries-v1"],
+  {revalidate:60,tags:["public-content"]}
+);
+
+const getCachedEntry=unstable_cache(
+  async(entryType:EntryType,slug:string):Promise<ContentEntry|null>=>{
+    const supabase=createPublicSupabaseClient();if(!supabase)return null;
+    const {data,error}=await supabase.from("content_entries").select("*").eq("entry_type",entryType).eq("slug",slug).eq("published",true).maybeSingle();
+    if(error){console.error("Content lookup failed:",error.message);return null;}
+    return (data as ContentEntry|null)??null;
+  },
+  ["public-content-entry-v1"],
+  {revalidate:60,tags:["public-content"]}
+);
+
+const getCachedSitePageContent=unstable_cache(
+  async(pageKey:string):Promise<Record<string,unknown>|null>=>{
+    const supabase=createPublicSupabaseClient();if(!supabase)return null;
+    const {data,error}=await supabase.from("site_pages").select("content").eq("page_key",pageKey).eq("published",true).maybeSingle();
+    if(error){console.error("Page content lookup failed:",error.message);return null;}
+    return (data?.content as Record<string,unknown>|undefined)??null;
+  },
+  ["public-site-page-content-v1"],
+  {revalidate:60,tags:["public-site-pages"]}
+);
+
 export async function getEntries(entryType:EntryType,limit=12):Promise<ContentEntry[]>{
-  const supabase=await createSupabaseServerClient();if(!supabase)return [];
-  let query=supabase.from("content_entries").select("*").eq("entry_type",entryType).eq("published",true);
-  if(entryType==="event")query=query.or("starts_at.is.null,starts_at.gte."+new Date().toISOString()).order("starts_at",{ascending:true,nullsFirst:false});
-  else query=query.order("published_at",{ascending:false});
-  const {data,error}=await query.limit(limit);if(error){console.error("Content lookup failed:",error.message);return [];}
-  return (data||[]) as ContentEntry[];
+  return getCachedEntries(entryType,limit);
 }
 export async function getEntry(entryType:EntryType,slug:string):Promise<ContentEntry|null>{
-  const supabase=await createSupabaseServerClient();if(!supabase)return null;
-  const {data,error}=await supabase.from("content_entries").select("*").eq("entry_type",entryType).eq("slug",slug).eq("published",true).maybeSingle();
-  if(error){console.error("Content lookup failed:",error.message);return null;}
-  return (data as ContentEntry|null)??null;
+  return getCachedEntry(entryType,slug);
 }
 export async function getSitePageContent<T extends Record<string,unknown>>(pageKey:string):Promise<T|null>{
-  const supabase=await createSupabaseServerClient();if(!supabase)return null;
-  const {data,error}=await supabase.from("site_pages").select("content").eq("page_key",pageKey).eq("published",true).maybeSingle();
-  if(error){console.error("Page content lookup failed:",error.message);return null;}
-  return (data?.content as T|undefined)??null;
+  return (await getCachedSitePageContent(pageKey)) as T|null;
 }
 export function formatDate(value:string|null,options?:Intl.DateTimeFormatOptions){
   if(!value)return "Date to be announced";
