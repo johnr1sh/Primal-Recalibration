@@ -10,7 +10,7 @@
   --pc-bot: rgba(255,255,255,.07);
   --pc-input: rgba(255,255,255,.06);
   position: fixed;
-  z-index: 1200;
+  z-index: 110;
   right: 24px;
   bottom: max(24px, env(safe-area-inset-bottom));
   display: flex;
@@ -28,9 +28,9 @@
 .primal-assistant-panel {
   display: flex;
   flex-direction: column;
-  width: min(410px, calc(100vw - 32px));
-  height: min(680px, calc(100dvh - 112px));
-  min-height: 440px;
+  width: min(430px, calc(100vw - 32px));
+  height: min(720px, calc(100dvh - 112px));
+  min-height: 460px;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.12);
   border-radius: 19px;
@@ -206,8 +206,8 @@
   border: 1px solid transparent;
   border-radius: 18px;
   color: var(--pc-ink);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
@@ -341,8 +341,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
+  width: 76px;
+  height: 76px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -356,8 +356,8 @@
 .primal-assistant-launcher:active { transform: scale(.97); }
 .pc-launcher-art {
   display: block;
-  width: 54px;
-  height: 54px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
   filter: drop-shadow(0 5px 12px rgba(0,0,0,.36));
   transition: filter .25s ease;
@@ -384,7 +384,8 @@
   .pc-orb-row { padding-top: 5px; }
   .pc-log { padding-inline: 14px; }
   .pc-bubble { max-width: 86%; }
-  .primal-assistant-launcher { width: 58px; height: 58px; }
+  .primal-assistant-launcher { width: 76px; height: 76px; }
+  .pc-head { padding-top: max(14px,env(safe-area-inset-top)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .primal-assistant *, .primal-assistant *:before, .primal-assistant *:after {
