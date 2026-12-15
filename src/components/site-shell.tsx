@@ -143,6 +143,14 @@ export function SiteHeader() {
                 <X size={21} />
               </button>
             </div>
+            <div className="reference-menu-owner" aria-label="Owner access">
+              <span>For the owner</span>
+              <Link href="/admin" onClick={() => setOpen(false)}>
+                <LockKeyhole size={15} />
+                <span>Admin sign in</span>
+                <ArrowUpRight size={14} />
+              </Link>
+            </div>
             <nav aria-label="Main navigation">
               <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setOpen(false)}>
                 <span>Home</span><small>01</small>
@@ -156,14 +164,6 @@ export function SiteHeader() {
                 <span>Contact</span><small>07</small>
               </Link>
             </nav>
-            <div className="reference-menu-owner" aria-label="Owner access">
-              <span>For the owner</span>
-              <Link href="/admin" onClick={() => setOpen(false)}>
-                <LockKeyhole size={15} />
-                <span>Admin sign in</span>
-                <ArrowUpRight size={14} />
-              </Link>
-            </div>
             <Link className="reference-menu-cta" href="/contact#booking" onClick={() => setOpen(false)}>
               Request a conversation <ArrowUpRight size={17} />
             </Link>
