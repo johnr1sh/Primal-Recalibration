@@ -84,7 +84,7 @@ export function CookieAnalytics() {
       utm_campaign: safeParam('utm_campaign'),
       device_type: deviceType(),
     };
-    void client.from('website_analytics_events').insert(payload).then(({ error }) => {
+    void Promise.resolve(client.from('website_analytics_events').insert(payload)).then(({ error }) => {
       if (error) console.error('[Primal analytics] Page-view event was not saved:', error);
     }).catch((caught: unknown) => console.error('[Primal analytics] Page-view request failed:', caught));
   }, [pathname, consent, ready]);
@@ -98,10 +98,10 @@ export function CookieAnalytics() {
       const visitorId = readCookie(VISITOR_KEY);
       let sessionId = '';
       try { sessionId = getIdentity(SESSION_KEY, sessionStorage); } catch { return; }
-      void client.from('website_analytics_events').insert({
+      void Promise.resolve(client.from('website_analytics_events').insert({
         visitor_id: visitorId, session_id: sessionId, event_name: detail.eventName,
         page_path: pathname.slice(0, 300) || '/contact', device_type: deviceType(),
-      }).then(({ error }) => {
+      })).then(({ error }) => {
         if (error) console.error('[Primal analytics] Booking conversion was not saved:', error);
       }).catch((caught: unknown) => console.error('[Primal analytics] Booking conversion request failed:', caught));
     };
@@ -118,13 +118,13 @@ export function CookieAnalytics() {
       const visitorId = readCookie(VISITOR_KEY);
       let sessionId = '';
       try { sessionId = getIdentity(SESSION_KEY, sessionStorage); } catch { return; }
-      void client.from('website_analytics_events').insert({
+      void Promise.resolve(client.from('website_analytics_events').insert({
         visitor_id: visitorId,
         session_id: sessionId,
         event_name: 'booking_cta_click',
         page_path: pathname.slice(0, 300) || '/',
         device_type: deviceType(),
-      }).then(({ error }) => {
+      })).then(({ error }) => {
         if (error) console.error('[Primal analytics] Booking CTA event was not saved:', error);
       }).catch((caught: unknown) => console.error('[Primal analytics] Booking CTA request failed:', caught));
     };
