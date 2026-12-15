@@ -693,3 +693,110 @@
 @media(prefers-reduced-motion:reduce){
   .admin-sidebar{transition:none}
 }
+
+
+/* Clear, accessible active states for website post categories and publication status. */
+.admin-kind-tabs{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  width:fit-content;
+  max-width:100%;
+  padding:4px;
+  border:1px solid rgba(16,37,54,.13);
+  border-radius:9px;
+  background:rgba(16,37,54,.045);
+}
+.admin-kind-tabs button{
+  position:relative;
+  min-height:39px;
+  padding:0 16px;
+  border:1px solid transparent;
+  border-radius:6px;
+  background:transparent;
+  color:rgba(16,37,54,.65);
+  font-size:11px;
+  font-weight:600;
+  transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.admin-kind-tabs button:hover:not(.active){
+  background:rgba(255,255,255,.58);
+  color:#102536;
+}
+.admin-kind-tabs button.active{
+  border-color:rgba(16,37,54,.12);
+  background:#102536;
+  color:#f5efe4;
+  box-shadow:0 2px 5px rgba(16,37,54,.14);
+  font-weight:700;
+}
+.admin-kind-tabs button:focus-visible,
+.admin-post-visibility:focus-visible,
+.admin-icon-button:focus-visible,
+.admin-list-controls select:focus-visible{
+  outline:3px solid rgba(190,157,93,.58);
+  outline-offset:2px;
+}
+.admin-post-status{
+  display:inline-flex;
+  width:fit-content;
+  align-items:center;
+  gap:6px;
+  color:rgba(16,37,54,.68);
+  font-size:10px;
+  font-weight:700;
+}
+.admin-post-status i{
+  display:block;
+  width:7px;
+  height:7px;
+  flex:0 0 7px;
+  border-radius:50%;
+  background:#a47a37;
+}
+.admin-post-status.published{color:#47654a}
+.admin-post-status.published i{background:#648365}
+.admin-post-status.draft{color:#956b2f}
+.admin-post-status.draft i{background:#c0934d}
+.admin-post-visibility{
+  min-height:35px;
+  padding:0 12px;
+  border:1px solid rgba(16,37,54,.18);
+  border-radius:6px;
+  background:rgba(16,37,54,.045);
+  color:#102536;
+  font-size:10px;
+  font-weight:700;
+  transition:background .16s ease,color .16s ease,border-color .16s ease;
+}
+.admin-post-visibility:hover:not(:disabled){
+  border-color:#102536;
+  background:#102536;
+  color:#f5efe4;
+}
+.admin-post-visibility:disabled{opacity:.5;cursor:wait}
+.admin-list-controls>select{
+  border-radius:7px;
+  font-weight:600;
+}
+@media(max-width:760px){
+  .admin-kind-tabs{
+    display:grid;
+    width:100%;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:4px;
+    padding:4px;
+  }
+  .admin-kind-tabs button{
+    min-width:0;
+    min-height:42px;
+    padding:0 5px;
+    font-size:11px;
+  }
+}
+@media(max-width:340px){
+  .admin-kind-tabs button{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .admin-kind-tabs button,.admin-post-visibility{transition:none}
+}
