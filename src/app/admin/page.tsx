@@ -62,7 +62,10 @@ function AdminListSkeleton({rows=3}:{rows?:number}){
 }
 function normalizeAbout(value:unknown):AboutContent {
   const source=value&&typeof value==="object"?value as Partial<AboutContent>:{};
-  return {...DEFAULT_ABOUT,...source,
+  const merged={...DEFAULT_ABOUT,...source,
+    hero_image_url:localizeSiteImage(source.hero_image_url,DEFAULT_ABOUT.hero_image_url),
+    portrait_image_url:localizeSiteImage(source.portrait_image_url,DEFAULT_ABOUT.portrait_image_url)};
+  return {...merged,
     founder_paragraphs:Array.isArray(source.founder_paragraphs)?source.founder_paragraphs:DEFAULT_ABOUT.founder_paragraphs,
     values:Array.isArray(source.values)&&source.values.length?source.values.map(item=>({title:String(item?.title||""),body:String(item?.body||"")})):DEFAULT_ABOUT.values};
 }
