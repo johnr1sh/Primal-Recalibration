@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search, X, BookOpen } from 'lucide-react';
 import { EntryGrid } from '@/components/entry-list';
-import type { ContentEntry } from '@/lib/content';
+import type { ContentListEntry } from '@/lib/content';
 
-export function InsightsExplorer({ entries }: { entries: ContentEntry[] }) {
+export function InsightsExplorer({ entries }: { entries: ContentListEntry[] }) {
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [sort, setSort] = useState<'newest' | 'oldest' | 'title'>('newest');
