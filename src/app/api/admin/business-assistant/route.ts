@@ -59,7 +59,13 @@ export async function POST(request: Request) {
       engagementMilestones: events.filter((event) => event.event_name === 'engagement_milestone').length,
       bookingFormStarts: unique(events.filter((event) => event.event_name === 'booking_request_started').map((event) => event.session_id)),
     };
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const ai = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      // Do not let Vercel's GOOGLE_GENAI_USE_ENTERPRISE / GOOGLE_GENAI_API_VERSION
+      // settings silently route this AI Studio key to Vertex AI or a beta endpoint.
+      vertexai: false,
+      apiVersion: 'v1',
+    });
     // Pin the current stable model so an old GEMINI_MODEL deployment setting cannot select a retired model.
     const model = 'gemini-3.8-flash';
     const response = await ai.models.generateContent({
@@ -85,8 +91,9 @@ export async function POST(request: Request) {
     return json({ report, generatedAt: now.toISOString() });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error('[business-assistant] Review failed:', message);
-    const lower = message.toLowerCase();
+    const status = typeof error === 'object' && error !== null && 'status' in error ? String((error as { status?: unknown }).status ?? '') : '';
+    console.error('[business-assistant] Review failed:', { status, message });
+    const lower = `${status} ${message}`.toLowerCase();
     const userMessage = /api key|unauthenticated|permission denied|403|401/.test(lower)
       ? 'The AI connection needs attention. Ask the developer to check the Gemini API key and access.'
       : /quota|resource_exhausted|rate.?limit|429/.test(lower)
