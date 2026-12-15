@@ -259,7 +259,7 @@ export default function AdminPage(){
     const values=new FormData(event.currentTarget);
     const email=cleanText(String(values.get("email")||"")).toLowerCase();
     const password=String(values.get("password")||"");
-    if(email.length<3||email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+    if(email.length<3||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
       setError("Enter a valid email address.");
       return;
     }

@@ -48,7 +48,7 @@ export function ContactForm(){
     const phone=cleanText(String(data.get("phone")||""));
     const topic=cleanMultilineText(String(data.get("topic")||""));
 
-    if(name.length<2||name.length>120||email.length<3||email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||phone.length>50||!/^([+0-9().\\- ]*)$/.test(phone)||topic.length<10||topic.length>3000){
+    if(name.length<2||name.length>120||email.length<3||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||phone.length>50||!/^([+0-9().\- ]*)$/.test(phone)||topic.length<10||topic.length>3000){
       setSent(false);
       setNotice("Please check your name, email and message, then try again.");
       return;
