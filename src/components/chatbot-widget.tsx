@@ -247,7 +247,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
     }
   }
 
-  const hasConversation = messages.some((message) => message.role === 'user') || Boolean(input.trim()) || busy;
+  const hasConversation = messages.some((message) => message.role === 'user') || busy;
 
   return (
     <div className={`primal-assistant${open ? ' is-open' : ''}`}>
