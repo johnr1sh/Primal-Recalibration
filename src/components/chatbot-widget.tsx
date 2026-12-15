@@ -254,9 +254,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
       {open && (
         <section className="primal-assistant-panel" role="dialog" aria-modal="true" aria-label="Primal AI receptionist">
           <header className="pc-head">
-            <div className="pc-avatar" aria-hidden="true">
-              <img src={assistantOrbit} alt="" />
-            </div>
+            <img className="pc-avatar-art" src={assistantOrbit} alt="" aria-hidden="true" />
             <div className="pc-title">
               <b>Primal · The Primal Recalibration</b>
               <small>
@@ -275,14 +273,14 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
             {messages.map((message) => (
               <div className={'pc-row ' + (message.role === 'user' ? 'pc-user' : 'pc-bot') + (message.id === 0 && message.role === 'model' ? ' pc-first-assistant-row' : '')} key={message.id}>
                 {message.role === 'model' && (
-                  <span className={`pc-mini-avatar${message.id === 0 ? ' pc-brand-avatar' : ''}`} aria-hidden="true"><img src={assistantOrbit} alt="" /></span>
+                  <img className={`pc-mini-avatar${message.id === 0 ? ' pc-brand-avatar' : ''}`} src={assistantOrbit} alt="" aria-hidden="true" />
                 )}
                 <div className="pc-bubble">{message.text}</div>
               </div>
             ))}
             {busy && (
               <div className="pc-row pc-bot" role="status" aria-label="Primal is typing">
-                <span className="pc-mini-avatar" aria-hidden="true"><img src={assistantOrbit} alt="" /></span>
+                <img className="pc-mini-avatar" src={assistantOrbit} alt="" aria-hidden="true" />
                 <div className="pc-typing"><i /><i /><i /></div>
               </div>
             )}

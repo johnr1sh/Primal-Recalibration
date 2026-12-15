@@ -44,6 +44,18 @@
   from { opacity: 0; transform: translateY(14px) scale(.985); }
   to { opacity: 1; transform: none; }
 }
+.pc-avatar-art {
+  display: block;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
 .pc-head {
   position: relative;
   display: flex;
@@ -54,19 +66,6 @@
   color: #fff;
   background: none;
 }
-.pc-avatar {
-  position: relative;
-  display: grid;
-  flex: 0 0 46px;
-  width: 46px;
-  height: 46px;
-  place-items: center;
-  overflow: hidden;
-  border: 2px solid rgba(255,255,255,.9);
-  border-radius: 50%;
-  background: #fff;
-}
-.pc-avatar img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pc-title { flex: 1 1 0; min-width: 0; }
 .pc-title b {
   display: block;
@@ -143,16 +142,17 @@
   to { opacity: 1; transform: none; }
 }
 .pc-mini-avatar {
-  display: grid;
+  display: block;
   flex: 0 0 26px;
   width: 26px;
   height: 26px;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 50%;
-  background: #fff;
+  object-fit: contain;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
-.pc-mini-avatar img { width: 100%; height: 100%; object-fit: contain; }
 .pc-bubble {
   max-width: 80%;
   padding: 10px 13px;
@@ -312,11 +312,7 @@
   width: 72px;
   height: 72px;
   object-fit: contain;
-  filter: drop-shadow(0 5px 12px rgba(0,0,0,.36));
-  transition: filter .25s ease;
-}
-.primal-assistant-launcher:hover .pc-launcher-art {
-  filter: drop-shadow(0 7px 15px rgba(0,0,0,.42));
+  overflow: visible;
 }
 .pc-send { color:#102536; }
 .pc-send:hover:not(:disabled) { background:var(--pc-accent-bright); color:#102536; }
@@ -388,7 +384,6 @@
     padding: 10px 14px 9px;
     gap: 9px;
   }
-  .pc-avatar { flex-basis: 40px; width: 40px; height: 40px; }
   .pc-title b { font-size: 14px; }
   .pc-title small { font-size: 11px; }
   .pc-book { padding: 6px 10px; font-size: 12px; }
@@ -526,59 +521,26 @@
     margin .68s cubic-bezier(.2,.8,.2,1);
 }
 .pc-conversation .pc-brand-avatar {
-  position: relative;
-  display: grid;
+  display: block;
   grid-column: 1;
   grid-row: 1;
   flex: 0 0 88px;
   width: 88px;
   height: 88px;
-  place-items: center;
   justify-self: center;
   align-self: center;
+  object-fit: contain;
   overflow: visible;
-  border: 1px solid rgba(255,255,255,.28);
-  border-radius: 50%;
-  background: rgba(255,255,255,.035);
-  isolation: isolate;
-  box-shadow: 0 9px 28px rgba(0,0,0,.2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   transition:
     width .68s cubic-bezier(.2,.8,.2,1),
     height .68s cubic-bezier(.2,.8,.2,1),
     flex-basis .68s cubic-bezier(.2,.8,.2,1),
-    border-width .5s ease,
-    box-shadow .5s ease,
     transform .68s cubic-bezier(.2,.8,.2,1);
 }
-.pc-conversation .pc-brand-avatar::before,
-.pc-conversation .pc-brand-avatar::after {
-  position: absolute;
-  z-index: -1;
-  border-radius: 50%;
-  content: "";
-  pointer-events: none;
-  transition:
-    inset .68s cubic-bezier(.2,.8,.2,1),
-    opacity .45s ease,
-    transform .68s cubic-bezier(.2,.8,.2,1);
-}
-.pc-conversation .pc-brand-avatar::before {
-  inset: -8px;
-  border: 1px dashed rgba(255,255,255,.32);
-  animation: pc-brand-orbit 18s linear infinite;
-}
-.pc-conversation .pc-brand-avatar::after {
-  inset: -15px;
-  border: 1px solid rgba(255,255,255,.14);
-}
-.pc-conversation .pc-brand-avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: contain;
-}
-@keyframes pc-brand-orbit { to { transform: rotate(360deg); } }
 
 .pc-conversation .pc-first-assistant-row .pc-bubble {
   grid-column: 1;
@@ -603,19 +565,7 @@
   width: 32px;
   height: 32px;
   align-self: end;
-  border-width: 1px;
-  background: #fff;
-  box-shadow: 0 4px 14px rgba(0,0,0,.2);
   transform: translateY(-1px) scale(.98);
-}
-.pc-conversation-active .pc-brand-avatar::before {
-  inset: -4px;
-  opacity: .45;
-}
-.pc-conversation-active .pc-brand-avatar::after {
-  inset: -7px;
-  opacity: .2;
-  transform: scale(.92);
 }
 .pc-conversation-active .pc-first-assistant-row .pc-bubble {
   grid-column: 2;
@@ -636,10 +586,7 @@
   width: 24px;
   height: 24px;
 }
-.pc-conversation .pc-mini-avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
+.pc-conversation .pc-mini-avatar {
   object-fit: contain;
 }
 
@@ -684,8 +631,6 @@
   }
   .pc-conversation .pc-first-assistant-row,
   .pc-conversation .pc-brand-avatar,
-  .pc-conversation .pc-brand-avatar::before,
-  .pc-conversation .pc-brand-avatar::after,
   .pc-conversation .pc-first-assistant-row .pc-bubble {
     transition: none !important;
     animation: none !important;
