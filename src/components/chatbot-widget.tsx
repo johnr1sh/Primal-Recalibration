@@ -37,10 +37,10 @@ const assistantOrbit = '/assistant-orbit.gif';
 const CHAT_MEMORY_KEY = 'primal-recalibration-chat-v1';
 const MAX_SAVED_MESSAGES = 30;
 
-function renderMessageText(value: string) {
+function renderMessageText(value: string, onNavigate: () => void) {
   const pathPattern = /(\/contact#booking|\/coaching|\/about)/g;
   return value.split(pathPattern).map((part, index) => {
-    if (part === '/coaching') return <Link key={index} href="/coaching" onClick={() => setOpen(false)}>coaching page</Link>;
+    if (part === '/coaching') return <Link key={index} href="/coaching" onClick={onNavigate}>coaching page</Link>;
     if (part === '/about') return <Link key={index} href="/about" onClick={() => setOpen(false)}>about page</Link>;
     if (part === '/contact#booking') return <Link key={index} href="/contact#booking" onClick={() => setOpen(false)}>booking form</Link>;
     return part;
@@ -331,7 +331,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
                 {message.role === 'model' && (
                   <img className={`pc-mini-avatar${message.id === 0 ? ' pc-brand-avatar' : ''}`} src={assistantOrbit} alt="" aria-hidden="true" />
                 )}
-                <div className="pc-bubble">{renderMessageText(message.text)}</div>
+                <div className="pc-bubble">{renderMessageText(message.text, () => setOpen(false))}</div>
               </div>
             ))}
             {busy && (
