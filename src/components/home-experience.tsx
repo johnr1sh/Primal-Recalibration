@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useEffect, useRef } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
@@ -253,7 +254,7 @@ export function HomeExperience() {
       <section className="plf-opening" id="plf-top" ref={openingRef} aria-labelledby="plf-home-title">
         <div className="plf-opening-stage" ref={heroRef}>
           <div className="plf-portrait" ref={portraitRef}>
-            <img src={media.hero} alt="John England outdoors in Queensland" fetchPriority="high" decoding="async" />
+            <Image src={media.hero} alt="John England outdoors in Queensland" fill sizes="100vw" priority style={{ objectFit: "cover" }} />
           </div>
           <div className="plf-shade" aria-hidden="true" />
           <div className="plf-hero-copy" ref={heroCopyRef}>
@@ -295,13 +296,13 @@ export function HomeExperience() {
       <section className="plf-journey" id="plf-journey" ref={journeyRef} aria-label="Awareness, understanding and deliberate action">
         <div className="plf-stage">
           <div className="plf-landscape plf-cliff" data-scene="0">
-            <img src={media.landscape} alt="" loading="lazy" decoding="async" />
+            <Image src={media.landscape} alt="" fill sizes="100vw" loading="lazy" style={{ objectFit: "cover" }} />
           </div>
           <div className="plf-landscape plf-beach" data-scene="1">
-            <img src={media.dusk} alt="" loading="lazy" decoding="async" />
+            <Image src={media.dusk} alt="" fill sizes="100vw" loading="lazy" style={{ objectFit: "cover" }} />
           </div>
           <div className="plf-landscape plf-horizon" data-scene="2">
-            <img src={media.portrait} alt="" loading="lazy" decoding="async" />
+            <Image src={media.portrait} alt="" fill sizes="100vw" loading="lazy" style={{ objectFit: "cover" }} />
           </div>
           <div className="plf-shade" aria-hidden="true" />
           <div className="plf-orbits" aria-hidden="true"><i /><i /><i /></div>
@@ -330,7 +331,7 @@ export function HomeExperience() {
         </div>
         <div className="plf-cards">
           <Link className="plf-card" href="/coaching">
-            <img src={media.landscape} alt="" loading="lazy" decoding="async" />
+            <Image src={media.landscape} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" style={{ objectFit: "cover" }} />
             <div>
               <h3>Explore coaching.</h3>
               <p>Understand the approach, the conversations and the areas you may want to explore with John.</p>
@@ -338,7 +339,7 @@ export function HomeExperience() {
             </div>
           </Link>
           <Link className="plf-card" href="/contact#booking">
-            <img src={media.dusk} alt="" loading="lazy" decoding="async" />
+            <Image src={media.dusk} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" style={{ objectFit: "cover" }} />
             <div>
               <h3>Talk with John.</h3>
               <p>Start with what is happening now. You do not need to arrive with a polished plan.</p>
