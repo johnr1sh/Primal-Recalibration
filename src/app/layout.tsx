@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { SiteHeader, SiteFooter } from '@/components/site-shell';
-import { ExperienceLayer } from '@/components/experience-layer';
-import { ChatbotWidget } from '@/components/chatbot-widget';
+import { DeferredEnhancements } from '@/components/deferred-enhancements';
 import './globals.css';
 import './reference-ui.css';
 import './chatbot.css';
@@ -50,11 +49,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body id="top">
         <a className="skip-link" href="#main-content">Skip to content</a>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-        <ExperienceLayer />
         <SiteHeader />
         <div id="main-content" tabIndex={-1}>{children}</div>
         <SiteFooter />
-        <ChatbotWidget />
+        <DeferredEnhancements />
       </body>
     </html>
   );
