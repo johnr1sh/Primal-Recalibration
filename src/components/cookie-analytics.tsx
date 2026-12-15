@@ -66,6 +66,7 @@ export function CookieAnalytics() {
 
   useEffect(() => {
     if (!ready || consent !== 'accepted' || !supabaseBrowser) return;
+    const client = supabaseBrowser;
     let visitorId = readCookie(VISITOR_KEY);
     if (!visitorId) { visitorId = uuid(); writeCookie(VISITOR_KEY, visitorId, CONSENT_DAYS * 86400); }
     let sessionId = '';
@@ -83,18 +84,19 @@ export function CookieAnalytics() {
       utm_campaign: safeParam('utm_campaign'),
       device_type: deviceType(),
     };
-    void supabaseBrowser.from('website_analytics_events').insert(payload);
+    void client.from('website_analytics_events').insert(payload);
   }, [pathname, consent, ready]);
 
   useEffect(() => {
     if (!ready || consent !== 'accepted' || !supabaseBrowser) return;
+    const client = supabaseBrowser;
     const onCustomEvent = (event: Event) => {
       const detail = (event as CustomEvent<{ eventName?: string }>).detail;
       if (detail?.eventName !== 'booking_request_submitted') return;
       const visitorId = readCookie(VISITOR_KEY);
       let sessionId = '';
       try { sessionId = getIdentity(SESSION_KEY, sessionStorage); } catch { return; }
-      void supabaseBrowser.from('website_analytics_events').insert({
+      void client.from('website_analytics_events').insert({
         visitor_id: visitorId, session_id: sessionId, event_name: detail.eventName,
         page_path: pathname.slice(0, 300) || '/contact', device_type: deviceType(),
       });
