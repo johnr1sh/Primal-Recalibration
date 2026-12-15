@@ -45,6 +45,19 @@ const DEFAULT_ABOUT:AboutContent = {
 };
 const KIND_NAMES:Record<Kind,string>={event:"Events",special:"Offers",article:"Insights"};
 const EMPTY_ENTRY=()=>({title:"",summary:"",body:"",location:"",starts_at:"",ends_at:"",image_url:"",pdf_url:"",pdf_name:"",cta_label:"",cta_url:"",seo_title:"",seo_description:"",published:true});
+const ADMIN_PAGE_SIZE=20;
+function AdminPagination({page,pageCount,totalItems,onChange,label}:{page:number;pageCount:number;totalItems:number;onChange:(next:number)=>void;label:string}){
+  if(pageCount<=1)return null;
+  const first=(page-1)*ADMIN_PAGE_SIZE+1;
+  const last=Math.min(page*ADMIN_PAGE_SIZE,totalItems);
+  return <nav className="admin-pagination" aria-label={label}>
+    <span>Showing {first}–{last} of {totalItems}</span>
+    <div><button type="button" className="admin-secondary-action" onClick={()=>onChange(Math.max(1,page-1))} disabled={page<=1}>Previous</button><span className="admin-pagination-count">Page {page} of {pageCount}</span><button type="button" className="admin-secondary-action" onClick={()=>onChange(Math.min(pageCount,page+1))} disabled={page>=pageCount}>Next</button></div>
+  </nav>;
+}
+function AdminListSkeleton({rows=3}:{rows?:number}){
+  return <div className="admin-skeleton-list" aria-hidden="true">{Array.from({length:rows},(_,index)=><div className="admin-skeleton-card" key={index}><span className="admin-skeleton-avatar"/><div><i/><i/></div><b/></div>)}</div>;
+}
 function normalizeAbout(value:unknown):AboutContent {
   const source=value&&typeof value==="object"?value as Partial<AboutContent>:{};
   return {...DEFAULT_ABOUT,...source,
@@ -141,6 +154,10 @@ export default function AdminPage(){
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const [search,setSearch]=useState("");
+  const [debouncedSearch,setDebouncedSearch]=useState("");
+  const [entryPage,setEntryPage]=useState(1);
+  const [bookingPage,setBookingPage]=useState(1);
+  const [messagePage,setMessagePage]=useState(1);
   const [entryFilter,setEntryFilter]=useState<"all"|"published"|"draft">("all");
   const [bookingFilter,setBookingFilter]=useState<"all"|BookingStatus>("all");
   const [messageFilter,setMessageFilter]=useState<"all"|MessageStatus>("all");
@@ -157,6 +174,11 @@ export default function AdminPage(){
   const [selectedMessage,setSelectedMessage]=useState<Enquiry|null>(null);
   const aboutHeroPreview=useFilePreview(aboutHeroFile);
   const aboutPortraitPreview=useFilePreview(aboutPortraitFile);
+
+  useEffect(()=>{
+    const timeout=window.setTimeout(()=>setDebouncedSearch(search),250);
+    return()=>window.clearTimeout(timeout);
+  },[search]);
 
   const verify=useCallback(async()=>{
     if(!supabaseBrowser){setAuthorized(false);setChecking(false);return;}
@@ -333,13 +355,19 @@ export default function AdminPage(){
 
   const bookings=useMemo(()=>enquiries.filter(isBooking),[enquiries]);
   const messages=useMemo(()=>enquiries.filter(item=>!isBooking(item)),[enquiries]);
-  const pending=bookings.filter(item=>(item.booking_status||"pending")==="pending");
-  const published=entries.filter(item=>item.published).length;
-  const term=search.trim().toLowerCase();
-  const filteredEntries=entries.filter(item=>item.entry_type===contentKind&&(entryFilter==="all"||(entryFilter==="published"?item.published:!item.published))&&(!term||[item.title,item.summary||"",item.body||""].some(value=>value.toLowerCase().includes(term))));
-  const filteredBookings=bookings.filter(item=>(bookingFilter==="all"||(item.booking_status||"pending")===bookingFilter)&&(!term||[item.name,item.email,item.phone||"",bookingMessage(item)].some(value=>value.toLowerCase().includes(term))));
-  const filteredMessages=messages.filter(item=>(messageFilter==="all"||item.status===messageFilter)&&(!term||[item.name,item.email,item.phone||"",item.message].some(value=>value.toLowerCase().includes(term))));
-  const aboutHasChanges=aboutLoaded&&(JSON.stringify(aboutForm)!==JSON.stringify(about)||!!aboutHeroFile||!!aboutPortraitFile||!!aboutPdfFile);
+  const pending=useMemo(()=>bookings.filter(item=>(item.booking_status||"pending")==="pending"),[bookings]);
+  const published=useMemo(()=>entries.filter(item=>item.published).length,[entries]);
+  const term=debouncedSearch.trim().toLowerCase();
+  const filteredEntries=useMemo(()=>entries.filter(item=>item.entry_type===contentKind&&(entryFilter==="all"||(entryFilter==="published"?item.published:!item.published))&&(!term||[item.title,item.summary||"",item.body||""].some(value=>value.toLowerCase().includes(term)))),[entries,contentKind,entryFilter,term]);
+  const filteredBookings=useMemo(()=>bookings.filter(item=>(bookingFilter==="all"||(item.booking_status||"pending")===bookingFilter)&&(!term||[item.name,item.email,item.phone||"",bookingMessage(item)].some(value=>value.toLowerCase().includes(term)))),[bookings,bookingFilter,term]);
+  const filteredMessages=useMemo(()=>messages.filter(item=>(messageFilter==="all"||item.status===messageFilter)&&(!term||[item.name,item.email,item.phone||"",item.message].some(value=>value.toLowerCase().includes(term)))),[messages,messageFilter,term]);
+  const entryPageCount=Math.max(1,Math.ceil(filteredEntries.length/ADMIN_PAGE_SIZE));
+  const bookingPageCount=Math.max(1,Math.ceil(filteredBookings.length/ADMIN_PAGE_SIZE));
+  const messagePageCount=Math.max(1,Math.ceil(filteredMessages.length/ADMIN_PAGE_SIZE));
+  const visibleEntries=useMemo(()=>filteredEntries.slice((entryPage-1)*ADMIN_PAGE_SIZE,entryPage*ADMIN_PAGE_SIZE),[filteredEntries,entryPage]);
+  const visibleBookings=useMemo(()=>filteredBookings.slice((bookingPage-1)*ADMIN_PAGE_SIZE,bookingPage*ADMIN_PAGE_SIZE),[filteredBookings,bookingPage]);
+  const visibleMessages=useMemo(()=>filteredMessages.slice((messagePage-1)*ADMIN_PAGE_SIZE,messagePage*ADMIN_PAGE_SIZE),[filteredMessages,messagePage]);
+  const aboutHasChanges=useMemo(()=>aboutLoaded&&(JSON.stringify(aboutForm)!==JSON.stringify(about)||!!aboutHeroFile||!!aboutPortraitFile||!!aboutPdfFile),[aboutLoaded,aboutForm,about,aboutHeroFile,aboutPortraitFile,aboutPdfFile]);
 
   function exportMessages(){
     const columns=["name","email","phone","message","status","created_at"] as const;
@@ -349,6 +377,7 @@ export default function AdminPage(){
     document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);setNotice("Downloaded "+filteredMessages.length+" message(s).");
   }
   function changeView(next:View){
+    setEntryPage(1);setBookingPage(1);setMessagePage(1);
     const url=new URL(window.location.href);
     if(next==="overview")url.searchParams.delete("view");
     else url.searchParams.set("view",next);
@@ -439,8 +468,8 @@ export default function AdminPage(){
             </div>
           </>}
           {view==="bookings"&&<>
-            <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search a name, email or message"/></label><select value={bookingFilter} onChange={event=>setBookingFilter(event.target.value as typeof bookingFilter)} aria-label="Filter bookings"><option value="all">All bookings</option><option value="pending">Awaiting review</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="completed">Completed</option></select></div>
-            <div className="admin-record-list">{filteredBookings.length?filteredBookings.map(item=>{
+            <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>{setSearch(event.target.value);setEntryPage(1);setBookingPage(1);setMessagePage(1);}} placeholder="Search a name, email or message"/></label><select value={bookingFilter} onChange={event=>{setBookingFilter(event.target.value as typeof bookingFilter);setBookingPage(1);}} aria-label="Filter bookings"><option value="all">All bookings</option><option value="pending">Awaiting review</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="completed">Completed</option></select></div>
+            <div className="admin-record-list">{dataLoading&&!bookings.length?<AdminListSkeleton/>:filteredBookings.length?visibleBookings.map(item=>{
               const status=item.booking_status||"pending";const preferred=bookingTime(item);
               return <article className="admin-booking-card" key={item.id}><div className="admin-record-main">
                 <div className="admin-record-topline"><b>{item.name}</b><span className={"admin-pill "+status}>{statusLabel(status)}</span></div>
@@ -456,19 +485,21 @@ export default function AdminPage(){
                 </div>
               </article>;
             }):<div className="admin-blank large"><CalendarDays size={25}/><h3>{bookings.length?"No bookings match this search.":"No booking requests yet."}</h3><p>New requests from the website will appear here.</p></div>}</div>
+            <AdminPagination page={bookingPage} pageCount={bookingPageCount} totalItems={filteredBookings.length} onChange={setBookingPage} label="Booking pages"/>
           </>}
           {view==="messages"&&<>
-            <div className="admin-list-controls admin-message-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search name, email or message"/></label><select value={messageFilter} onChange={event=>setMessageFilter(event.target.value as typeof messageFilter)} aria-label="Filter messages"><option value="all">All messages</option><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select><button type="button" className="admin-outline-action" onClick={exportMessages} disabled={!filteredMessages.length}><ArrowDownToLine size={16}/> Export list</button></div>
-            <div className="admin-record-list">{filteredMessages.length?filteredMessages.map(item=><article className="admin-message-card" key={item.id}><div className="admin-record-main">
+            <div className="admin-list-controls admin-message-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>{setSearch(event.target.value);setEntryPage(1);setBookingPage(1);setMessagePage(1);}} placeholder="Search name, email or message"/></label><select value={messageFilter} onChange={event=>{setMessageFilter(event.target.value as typeof messageFilter);setMessagePage(1);}} aria-label="Filter messages"><option value="all">All messages</option><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select><button type="button" className="admin-outline-action" onClick={exportMessages} disabled={!filteredMessages.length}><ArrowDownToLine size={16}/> Export list</button></div>
+            <div className="admin-record-list">{dataLoading&&!messages.length?<AdminListSkeleton/>:filteredMessages.length?visibleMessages.map(item=><article className="admin-message-card" key={item.id}><div className="admin-record-main">
               <div className="admin-record-topline"><b>{item.name}</b><span className={"admin-pill "+item.status}>{item.status==="new"?"New":item.status==="in_progress"?"In progress":"Closed"}</span></div>
               <div className="admin-record-contact"><a href={"mailto:"+item.email}><Mail size={14}/>{item.email}</a>{item.phone&&<a href={"tel:"+item.phone}>{item.phone}</a>}</div>
               <p>{item.message}</p><small>Received {formatBrisbane(item.created_at)}</small></div>
               <div className="admin-record-actions"><button type="button" className="admin-outline-action" onClick={()=>setSelectedMessage(item)}>Read message</button><select value={item.status} onChange={event=>updateMessage(item,event.target.value as MessageStatus)} aria-label={"Status for "+item.name} disabled={busy}><option value="new">New</option><option value="in_progress">In progress</option><option value="closed">Closed</option></select></div>
             </article>):<div className="admin-blank large"><MessageCircle size={25}/><h3>{messages.length?"No messages match this search.":"No messages yet."}</h3><p>Website enquiries will appear here.</p></div>}</div>
+            <AdminPagination page={messagePage} pageCount={messagePageCount} totalItems={filteredMessages.length} onChange={setMessagePage} label="Message pages"/>
           </>}
           {view==="content"&&<>
             <div className="admin-section-intro admin-posts-heading"><div><h2>{contentKind==="event"?"Events":contentKind==="special"?"Offers":"Insights"}</h2></div><button type="button" className="admin-primary" onClick={newEntry}><Plus size={17}/> Add {contentKind==="event"?"event":contentKind==="special"?"offer":"article"}</button></div>
-            <div className="admin-kind-tabs">{(["event","special","article"] as Kind[]).map(item=><button type="button" key={item} className={contentKind===item?"active":""} aria-pressed={contentKind===item} onClick={()=>{setContentKind(item);setEntryFormOpen(false);setEntryFilter("all");setSearch("");}}>{KIND_NAMES[item]}</button>)}</div>
+            <div className="admin-kind-tabs">{(["event","special","article"] as Kind[]).map(item=><button type="button" key={item} className={contentKind===item?"active":""} aria-pressed={contentKind===item} onClick={()=>{setContentKind(item);setEntryFormOpen(false);setEntryFilter("all");setEntryPage(1);setSearch("");}}>{KIND_NAMES[item]}</button>)}</div>
             {entryFormOpen&&<form className="admin-edit-form" onSubmit={saveEntry}>
               <div className="admin-form-heading"><div><h3>{editingEntry?"Edit post":"Create a post"}</h3></div><button type="button" className="admin-icon-button" onClick={()=>setEntryFormOpen(false)} aria-label="Close editor"><X size={18}/></button></div>
               <div className="admin-form-grid">
@@ -494,13 +525,14 @@ export default function AdminPage(){
               <label className="admin-publish-check"><input type="checkbox" checked={!entryForm.published} onChange={event=>setEntryForm({...entryForm,published:!event.target.checked})}/><span><b>Save as draft</b><small>New posts publish automatically. Turn this on to keep the post private.</small></span></label>
               <div className="admin-form-actions"><button type="submit" className="admin-primary" disabled={busy}>{busy?"Saving…":editingEntry?"Save changes":"Save post"} <ArrowUpRight size={15}/></button><button type="button" className="admin-outline-action" onClick={()=>setEntryFormOpen(false)}>Cancel</button></div>
             </form>}
-            <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search posts"/></label><select value={entryFilter} onChange={event=>setEntryFilter(event.target.value as typeof entryFilter)} aria-label="Filter posts"><option value="all">All posts</option><option value="published">Published</option><option value="draft">Drafts</option></select></div>
-            <div className="admin-post-list">{filteredEntries.length?filteredEntries.map(entry=><article className="admin-post-row" key={entry.id}>
+            <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>{setSearch(event.target.value);setEntryPage(1);setBookingPage(1);setMessagePage(1);}} placeholder="Search posts"/></label><select value={entryFilter} onChange={event=>{setEntryFilter(event.target.value as typeof entryFilter);setEntryPage(1);}} aria-label="Filter posts"><option value="all">All posts</option><option value="published">Published</option><option value="draft">Drafts</option></select></div>
+            <div className="admin-post-list">{dataLoading&&!entries.length?<AdminListSkeleton/>:filteredEntries.length?visibleEntries.map(entry=><article className="admin-post-row" key={entry.id}>
               <div className="admin-post-image">{entry.image_url?<img src={entry.image_url} alt="" loading="lazy"/>:<FileText size={21}/>}</div>
               <div className="admin-post-info"><b>{entry.title}</b><span className={"admin-post-status "+(entry.published?"published":"draft")}><i aria-hidden="true"/>{entry.published?"Published":"Draft"}{entry.pdf_url?" · PDF attached":""}</span><small>{entry.published_at?"Published "+formatBrisbane(entry.published_at,false):"Created "+formatBrisbane(entry.created_at,false)}</small></div>
               <div className="admin-post-actions"><button type="button" className="admin-post-visibility" disabled={busy} onClick={()=>togglePublished(entry)}>{entry.published?"Unpublish":"Publish"}</button><button type="button" className="admin-icon-button" onClick={()=>editEntry(entry)} aria-label={"Edit "+entry.title}><Pencil size={16}/></button><button type="button" className="admin-icon-button danger" onClick={()=>setDeleteEntryId(entry.id)} aria-label={"Delete "+entry.title}><Trash2 size={16}/></button></div>
               {deleteEntryId===entry.id&&<div className="admin-delete-confirm"><span>Delete “{entry.title}” permanently?</span><button type="button" className="admin-danger-action" disabled={busy} onClick={()=>deleteEntry(entry.id)}>Delete</button><button type="button" onClick={()=>setDeleteEntryId(null)}>Keep post</button></div>}
             </article>):<div className="admin-blank large"><BookOpen size={25}/><h3>{entries.some(item=>item.entry_type===contentKind)?"No posts match this search.":"Nothing here yet."}</h3><p>Add your first {contentKind==="special"?"offer":contentKind==="article"?"article":"event"} when you are ready.</p></div>}</div>
+            <AdminPagination page={entryPage} pageCount={entryPageCount} totalItems={filteredEntries.length} onChange={setEntryPage} label="Post pages"/>
           </>}
           {view==="about"&&<>
             <div className="admin-about-page-head">
