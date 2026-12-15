@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       { model: 'gemini-3.8-flash', apiVersion: 'v1beta' },
       { model: 'gemini-3.5-flash-lite', apiVersion: 'v1beta' },
     ];
-    const prompt = 'Review this business snapshot and give the owner a useful, honest check-in.\\n\\n' + JSON.stringify(metrics);
+    const prompt = 'Review this business snapshot and give the owner a useful, honest check-in.\n\n' + JSON.stringify(metrics);
     const systemInstruction = [
       'You are the private Business Assistant for The Primal Recalibration, a coaching business led by John England in Queensland, Australia.',
       'Help the owner understand how the website is supporting the business, choose sensible next actions, and identify concrete work the website developer can do.',
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       'Prioritise 3 practical actions for the next 7 days. For each, explain why it matters and what the developer can implement or check. Include one owner action that does not require development when appropriate.',
       'Use these plain-text sections: BUSINESS PICTURE; WHAT THE DATA SUGGESTS; NEXT STEPS; HOW THE DEVELOPER CAN HELP; WHAT TO MEASURE NEXT.',
       'Keep the tone hopeful, warm and genuinely encouraging, but never exaggerate. Never call the business popular, successful, growing, or failing unless the supplied evidence supports that exact conclusion. Be honest about small samples, missing consent-based analytics, and uncertainty. Pair concerns with practical next steps. Use everyday language, explain any necessary technical term, and keep the review concise at about 150 to 220 words. Do not expose or repeat raw JSON.',
-    ].join('\\n');
+    ].join('\n');
 
     let response: { text?: string | null } | null = null;
     let lastModelError: unknown = null;
