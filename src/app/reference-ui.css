@@ -337,7 +337,7 @@
 
 .scroll-progress { position:fixed; z-index:1100; top:0; right:0; left:0; height:2px; pointer-events:none; }
 .scroll-progress span { display:block; width:100%; height:100%; background:var(--gold-light); box-shadow:0 0 12px rgba(198,174,123,.45); transform:scaleX(var(--reading-progress,0)); transform-origin:left; }
-.back-to-top { position:fixed; z-index:100; right:24px; bottom:24px; display:grid; width:46px; height:46px; place-items:center; border:1px solid rgba(198,174,123,.58); border-radius:50%; background:var(--ink); color:var(--cream); box-shadow:0 8px 28px rgba(0,0,0,.22); transition:transform .2s,background .2s; }
+.back-to-top { position:fixed; z-index:115; left:24px; right:auto; bottom:24px; display:grid; width:46px; height:46px; place-items:center; border:1px solid rgba(198,174,123,.58); border-radius:50%; background:var(--ink); color:var(--cream); box-shadow:0 8px 28px rgba(0,0,0,.22); transition:transform .2s,background .2s; }
 .back-to-top:hover { transform:translateY(-3px); background:var(--soft-ink); }
 
 /* Admin */
@@ -1063,4 +1063,10 @@ body:has(.admin-screen) .admin-screen { padding-top:max(22px,env(safe-area-inset
 }
 @media(prefers-reduced-motion:reduce){
   .contact-form-switch button{transition:none}
+}
+
+
+/* Keep Back to top opposite the floating chatbot launcher. */
+@media (max-width:700px) {
+  .back-to-top { left:14px; right:auto; bottom:max(14px, env(safe-area-inset-bottom)); z-index:115; }
 }
