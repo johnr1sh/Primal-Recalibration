@@ -68,7 +68,7 @@ export function AdminCalendar({entries,enquiries}:{entries:CalendarEntry[];enqui
 
   return <section className="admin-calendar">
     <div className="admin-calendar-heading">
-      <div><span className="admin-about-eyebrow">SCHEDULE</span><h2>{monthTitle(month)}</h2><p>Website events and requested coaching conversations in one place.</p></div>
+      <div><h2>{monthTitle(month)}</h2><p>Website events and requested coaching conversations in one place.</p></div>
       <div className="admin-calendar-tools">
         <button type="button" className="admin-secondary-action" onClick={()=>{const now=new Date();setMonth(new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)));setSelected(dateKey(now));}}>Today</button>
         <button type="button" className="admin-icon-button" aria-label="Previous month" onClick={()=>moveMonth(-1)}><ChevronLeft size={17}/></button>

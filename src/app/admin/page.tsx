@@ -544,7 +544,7 @@ export default function AdminPage(){
 
   if(checking)return <main className="admin-screen"><div className="admin-loading">Opening your website workspace…</div></main>;
   if(!supabaseBrowser)return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured. Please contact your website administrator.</p></div></main>;
-  if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn} noValidate><span className="admin-login-eyebrow">OWNER WORKSPACE</span><h1>Welcome back</h1><p>Sign in to update your website.</p>
+  if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn} noValidate><h1>Welcome back</h1><p>Sign in to update your website.</p>
     {authCheckError&&<p className="admin-error" role="alert">{authCheckError}</p>}
     <label>Email address<input name="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" maxLength={254} required /></label>
     <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={1024} required /></label>

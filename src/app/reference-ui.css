@@ -1134,8 +1134,7 @@ body:has(.admin-screen) .admin-screen { padding-top:max(22px,env(safe-area-inset
   border:1px solid rgba(234,208,155,.32);background:#102536;color:#f5efe4;
   box-shadow:0 18px 60px rgba(0,0,0,.28)
 }
-.pr-cookie-eyebrow{color:#d4bc8d;font-size:9px;font-weight:800;letter-spacing:.18em}
-.pr-cookie-copy h2{margin:8px 0;color:#f5efe4;font:400 25px/1.12 Georgia,serif}
+.pr-cookie-copy h2{margin:0 0 8px;color:#f5efe4;font:400 25px/1.12 Georgia,serif}
 .pr-cookie-copy p{max-width:480px;margin:0;color:rgba(245,239,228,.76);font-size:11px;line-height:1.65}
 .pr-cookie-copy>a{display:inline-block;margin-top:9px;color:#ead09b;font-size:10px;text-underline-offset:3px}
 .pr-cookie-actions{display:grid;gap:7px;min-width:154px}

@@ -195,7 +195,6 @@ export function CookieAnalytics() {
   return (
     <aside className="pr-cookie-panel" role="dialog" aria-modal="false" aria-labelledby="pr-cookie-title">
       <div className="pr-cookie-copy">
-        <span className="pr-cookie-eyebrow">YOUR PRIVACY</span>
         <h2 id="pr-cookie-title">A little insight, with your permission.</h2>
         <p>We use essential storage to make the website work. If you agree, optional first-party analytics help John understand which pages people read, how far they explore and which steps lead to an enquiry. We do not use advertising trackers or record form messages and chatbot conversations.</p>
         <a href="/privacy">Read the privacy notice</a>

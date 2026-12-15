@@ -61,3 +61,8 @@ Follow dependencies and handoffs described by the official skills. Prefer the na
 4. Preserve mobile usability, accessibility, security, and existing visual conventions.
 5. Run relevant checks and report what was and was not verified.
 6. Never claim a deployment or live behavior is verified without checking it.
+
+## Visual language
+
+- Do not add eyebrow, kicker, or overline labels above headings anywhere in the public website or admin interface. Start with the main heading and supporting copy instead.
+- Do not reintroduce eyebrow-label markup or styling in page heroes, section headings, cookie notices, forms, dashboard panels, or other UI.
