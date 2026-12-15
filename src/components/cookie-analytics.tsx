@@ -114,7 +114,7 @@ export function CookieAnalytics() {
       const visitorId = readCookie(VISITOR_KEY);
       let sessionId = '';
       try { sessionId = getIdentity(SESSION_KEY, sessionStorage); } catch { return; }
-      void supabaseBrowser.from('website_analytics_events').insert({
+      void client.from('website_analytics_events').insert({
         visitor_id: visitorId,
         session_id: sessionId,
         event_name: 'booking_cta_click',
