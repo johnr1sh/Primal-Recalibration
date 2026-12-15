@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
+import { isOptimizableSiteImage } from "@/lib/image-urls";
 import { ArrowDownToLine, ArrowUpRight, FileText } from "lucide-react";
 import { PageHero, EditorialCTA } from "@/components/editorial";
 import { getSitePageContent } from "@/lib/content";
@@ -38,7 +40,12 @@ export default async function AboutPage(){
   return <main className="editorial-page">
     <PageHero title={heading(page.hero_title)} description={page.hero_description} image={page.hero_image_url}/>
     <section className="editorial-founder">
-      <figure className="editorial-founder-photo"><img src={page.portrait_image_url} alt="John England outdoors in Queensland" fetchPriority="high"/><figcaption>John England · Queensland, Australia</figcaption></figure>
+      <figure className="editorial-founder-photo">
+        {isOptimizableSiteImage(page.portrait_image_url)
+          ? <Image src={page.portrait_image_url} alt="John England outdoors in Queensland" width={900} height={1600} sizes="(max-width: 760px) 100vw, (max-width: 1200px) 50vw, 38vw" quality={75} loading="lazy"/>
+          : <img src={page.portrait_image_url} alt="John England outdoors in Queensland" loading="lazy" decoding="async"/>}
+        <figcaption>John England · Queensland, Australia</figcaption>
+      </figure>
       <div className="editorial-founder-copy">
         <h2>{heading(page.founder_heading)}</h2>
         {page.founder_paragraphs.map((paragraph,index)=><p key={index}>{paragraph}</p>)}
