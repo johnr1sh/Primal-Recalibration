@@ -105,7 +105,7 @@ export function SiteHeader() {
 
   return (
     <header className={'reference-nav' + (scrolled ? ' reference-nav-scrolled' : '')}>
-      <Link className="reference-brand-link" href="/" aria-label="The Primal Recalibration home">
+      <Link className="reference-brand-link" href="/">
         <Brand priority />
       </Link>
 
@@ -211,7 +211,7 @@ export function SiteFooter() {
       </div>
       <div className="reference-footer-main">
         <div className="reference-footer-brand">
-          <Link href="/" aria-label="The Primal Recalibration home"><Brand /></Link>
+          <Link href="/"><Brand /></Link>
           <p>Purposeful coaching conversations with John England in Queensland, Australia and online.</p>
           <Link className="reference-footer-cta" href="/contact#booking">Begin with a conversation <ArrowUpRight size={15} /></Link>
         </div>
