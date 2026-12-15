@@ -211,8 +211,8 @@ export default function AdminPage(){
   const [bookingPage,setBookingPage]=useState(1);
   const [messagePage,setMessagePage]=useState(1);
   const [entryFilter,setEntryFilter]=useState<"all"|"published"|"draft">("all");
-  const [bookingFilter,setBookingFilter]=useState<"all"|BookingStatus>("all");
-  const [messageFilter,setMessageFilter]=useState<"all"|MessageStatus>("all");
+  const [bookingFilter,setBookingFilter]=useState<"all"|BookingStatus>("pending");
+  const [messageFilter,setMessageFilter]=useState<"all"|MessageStatus>("new");
   const [entryFormOpen,setEntryFormOpen]=useState(false);
   const [editingEntry,setEditingEntry]=useState<string|null>(null);
   const [entryForm,setEntryForm]=useState(EMPTY_ENTRY());
