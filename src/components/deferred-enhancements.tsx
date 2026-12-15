@@ -1,6 +1,7 @@
 'use client';
 
 import { lazy, Suspense, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
 const ExperienceLayer = lazy(() =>
@@ -10,22 +11,26 @@ const ChatbotWidget = lazy(() =>
   import('@/components/chatbot-widget').then((module) => ({ default: module.ChatbotWidget })),
 );
 
+const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
+
 type IdleWindow = Window & {
   requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
   cancelIdleCallback?: (handle: number) => void;
 };
 
 /**
- * Non-critical motion and chat features are split into separate client chunks
- * and requested after the browser has had an opportunity to render the page.
+ * The decorative experience layer is deferred until the browser is idle.
+ * The full chatbot bundle is loaded only after an explicit visitor click.
  */
 export function DeferredEnhancements() {
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     if (pathname.startsWith('/admin')) {
       setReady(false);
+      setChatOpen(false);
       return;
     }
 
@@ -50,12 +55,34 @@ export function DeferredEnhancements() {
     };
   }, [pathname]);
 
-  if (!ready || pathname.startsWith('/admin')) return null;
+  if (pathname.startsWith('/admin')) return null;
 
   return (
-    <Suspense fallback={null}>
-      <ExperienceLayer />
-      <ChatbotWidget />
-    </Suspense>
+    <>
+      {ready && (
+        <Suspense fallback={null}>
+          <ExperienceLayer />
+        </Suspense>
+      )}
+
+      {chatOpen ? (
+        <Suspense fallback={null}>
+          <ChatbotWidget initialOpen />
+        </Suspense>
+      ) : (
+        <div className="primal-assistant">
+          <button
+            className="primal-assistant-launcher"
+            type="button"
+            onClick={() => setChatOpen(true)}
+            aria-label="Open AI receptionist"
+            aria-expanded="false"
+            title="Chat with us"
+          >
+            <Image className="pc-launcher-art" src={crest} width={72} height={72} sizes="72px" alt="" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+    </>
   );
 }
