@@ -40,7 +40,7 @@ export function EntryCard({ entry }: { entry: ContentListEntry }) {
   );
 }
 
-export function EntryGrid({ entries, type }: { entries: ContentEntry[]; type: EntryType }) {
+export function EntryGrid({ entries, type }: { entries: ContentListEntry[]; type: EntryType }) {
   if (!entries.length) {
     const empty: Record<EntryType, string> = {
       event: 'There are no upcoming events listed at the moment. Check back soon or get in touch to hear about what is planned.',
