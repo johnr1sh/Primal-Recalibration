@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight, LockKeyhole, Menu, X } from 'lucide-react';
 
 const navigation = [
   { href: '/', label: 'Home' },
@@ -156,6 +156,14 @@ export function SiteHeader() {
                 <span>Contact</span><small>07</small>
               </Link>
             </nav>
+            <div className="reference-menu-owner" aria-label="Owner access">
+              <span>For the owner</span>
+              <Link href="/admin" onClick={() => setOpen(false)}>
+                <LockKeyhole size={15} />
+                <span>Admin sign in</span>
+                <ArrowUpRight size={14} />
+              </Link>
+            </div>
             <Link className="reference-menu-cta" href="/contact#booking" onClick={() => setOpen(false)}>
               Request a conversation <ArrowUpRight size={17} />
             </Link>
