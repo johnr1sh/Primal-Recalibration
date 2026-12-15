@@ -66,7 +66,7 @@ export function ChatbotWidget() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/chat', { method: 'GET', cache: 'no-store' })
+    fetch('/api/chat', { method: 'GET' })
       .then(async (response) => {
         if (!response.ok) throw new Error('status');
         return response.json() as Promise<{ ready?: boolean }>;
