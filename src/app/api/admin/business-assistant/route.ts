@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 export const runtime = 'nodejs';
@@ -59,75 +58,71 @@ export async function POST(request: Request) {
       engagementMilestones: events.filter((event) => event.event_name === 'engagement_milestone').length,
       bookingFormStarts: unique(events.filter((event) => event.event_name === 'booking_request_started').map((event) => event.session_id)),
     };
-    // Use the AI Studio Developer API explicitly. Try the current stable endpoint first,
-    // then the documented beta endpoint and a lighter model if the model/version is unavailable.
-    const modelAttempts: { model: string; apiVersion: 'v1' | 'v1beta' }[] = [
-      { model: 'gemini-3.8-flash', apiVersion: 'v1' },
-      { model: 'gemini-3.8-flash', apiVersion: 'v1beta' },
-      { model: 'gemini-3.5-flash-lite', apiVersion: 'v1beta' },
-    ];
-    const prompt = 'Review this business snapshot and give the owner a useful, honest check-in.\n\n' + JSON.stringify(metrics);
-    const systemInstruction = [
-      'You are the private Business Assistant for The Primal Recalibration, a coaching business led by John England in Queensland, Australia.',
-      'Help the owner understand how the website is supporting the business, choose sensible next actions, and identify concrete work the website developer can do.',
-      'Use only the supplied metrics and confirmed website context. Do not invent revenue, sales, profit, customer identity, conversion causes, campaign results, capacity, or business outcomes.',
-      'The analytics are consent-based and aggregate. Zero analytics may mean visitors did not consent or tracking has not collected enough data; do not claim there were no visitors.',
-      'A booking request is an enquiry, not a confirmed appointment. Distinguish requests received from confirmed and completed bookings.',
-      'Clearly label observations supported by the data and hypotheses that need testing. If the sample is small or data is missing, say so plainly.',
-      'Prioritise 3 practical actions for the next 7 days. For each, explain why it matters and what the developer can implement or check. Include one owner action that does not require development when appropriate.',
-      'Use these plain-text sections: BUSINESS PICTURE; WHAT THE DATA SUGGESTS; NEXT STEPS; HOW THE DEVELOPER CAN HELP; WHAT TO MEASURE NEXT.',
-      'Keep the tone hopeful, warm and genuinely encouraging, but never exaggerate. Never call the business popular, successful, growing, or failing unless the supplied evidence supports that exact conclusion. Be honest about small samples, missing consent-based analytics, and uncertainty. Pair concerns with practical next steps. Use everyday language, explain any necessary technical term, and keep the review concise at about 150 to 220 words. Do not expose or repeat raw JSON.',
-    ].join('\n');
-
-    let response: { text?: string | null } | null = null;
-    let lastModelError: unknown = null;
-    for (let index = 0; index < modelAttempts.length; index += 1) {
-      const attempt = modelAttempts[index];
-      try {
-        const ai = new GoogleGenAI({
-          apiKey: process.env.GEMINI_API_KEY,
-          enterprise: false,
-          vertexai: false,
-          apiVersion: attempt.apiVersion,
-        });
-        response = await ai.models.generateContent({
-          model: attempt.model,
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          config: {
-            systemInstruction,
-            maxOutputTokens: 850,
-            httpOptions: {
-              timeout: 25000,
-              retryOptions: {
-                attempts: 2,
-                initialDelay: 0.5,
-                maxDelay: 2,
-                expBase: 2,
-                jitter: 0.35,
-                httpStatusCodes: [408, 429, 500, 502, 503, 504, 529],
-              },
-            },
-          },
-        });
-        if (index > 0) {
-          console.warn('[business-assistant] Gemini fallback succeeded:', {
-            model: attempt.model,
-            apiVersion: attempt.apiVersion,
-          });
-        }
-        break;
-      } catch (modelError) {
-        lastModelError = modelError;
-        const detail = modelError instanceof Error ? modelError.message : String(modelError);
-        const modelUnavailable = /404|NOT_FOUND|not found|unsupported model|model.{0,40}(unavailable|not supported)/i.test(detail);
-        if (!modelUnavailable || index === modelAttempts.length - 1) throw modelError;
-        console.warn('[business-assistant] Gemini model or API version unavailable; trying fallback:', {
-          model: attempt.model,
-          apiVersion: attempt.apiVersion,
-        });
-      }
+    // Discover models using the exact production key; do not guess model IDs.
+    const apiKey = process.env.GEMINI_API_KEY;
+    const apiBase = 'https://generativelanguage.googleapis.com/v1beta';
+    const requestHeaders = { 'Content-Type': 'application/json' };
+    const modelListResponse = await fetch(apiBase + '/models?key=' + encodeURIComponent(apiKey), {
+      method: 'GET',
+      headers: requestHeaders,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+    });
+    const modelListPayload = await modelListResponse.json().catch(() => ({})) as {
+      models?: { name?: string; supportedGenerationMethods?: string[] }[];
+      error?: { code?: number; status?: string; message?: string };
+    };
+    if (!modelListResponse.ok) {
+      const detail = modelListPayload.error?.message || ('Model discovery failed (HTTP ' + modelListResponse.status + ').');
+      const discoveryError = new Error(detail) as Error & { status?: number };
+      discoveryError.status = modelListResponse.status;
+      throw discoveryError;
     }
-    if (!response) throw lastModelError instanceof Error ? lastModelError : new Error('Gemini returned no response.');
+
+    const availableModels = (modelListPayload.models || [])
+      .filter((item) => item.name?.startsWith('models/') && item.supportedGenerationMethods?.includes('generateContent'))
+      .map((item) => item.name!.replace(/^models\//, ''));
+    const preferredModels = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    const model = preferredModels.find((candidate) => availableModels.includes(candidate))
+      || availableModels.find((candidate) => /flash/i.test(candidate));
+    if (!model) {
+      console.error('[business-assistant] No supported Flash generation model was listed.', {
+        listedGenerationModels: availableModels.slice(0, 20),
+      });
+      return json({
+        error: 'Google did not list an available Gemini Flash model for this API key. Check the AI Studio project, model availability and API access.',
+      }, 503);
+    }
+
+    const generationResponse = await fetch(
+      apiBase + '/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey),
+      {
+        method: 'POST',
+        headers: requestHeaders,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 850, temperature: 0.4 },
+        }),
+      },
+    );
+    const generationPayload = await generationResponse.json().catch(() => ({})) as {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+      error?: { code?: number; status?: string; message?: string };
+    };
+    if (!generationResponse.ok) {
+      const detail = generationPayload.error?.message || ('Gemini generation failed (HTTP ' + generationResponse.status + ').');
+      const generationError = new Error(detail) as Error & { status?: number };
+      generationError.status = generationResponse.status;
+      throw generationError;
+    }
+    const responseText = generationPayload.candidates?.[0]?.content?.parts
+      ?.map((part) => part.text || '')
+      .join('')
+      .trim();
+    const response = { text: responseText || '' };
     const report = response.text?.trim();
     if (!report) return json({ error: 'The assistant returned an empty review. Please try again.' }, 502);
     return json({ report, generatedAt: now.toISOString() });
@@ -136,17 +131,23 @@ export async function POST(request: Request) {
     const status = typeof error === 'object' && error !== null && 'status' in error ? String((error as { status?: unknown }).status ?? '') : '';
     console.error('[business-assistant] Review failed:', { status, message });
     const lower = `${status} ${message}`.toLowerCase();
-    const userMessage = /api key|unauthenticated|permission denied|403|401|project.{0,30}denied/.test(lower)
-      ? 'The Gemini connection was rejected. Ask the developer to check the AI Studio API key restrictions and project access.'
-      : /quota|resource_exhausted|rate.?limit|429/.test(lower)
-        ? 'The AI service has reached its current usage limit. Please try again later or ask the developer to check the API quota.'
-        : /model|not found|404/.test(lower)
-          ? 'Neither available Gemini model endpoint could serve this request. Ask the developer to check the model access enabled for the AI Studio project.'
-          : /503|unavailable|high demand|overloaded|timeout|deadline exceeded|econnreset|502/.test(lower)
-            ? 'The AI service is temporarily busy. Please try again in a moment.'
-            : /invalid argument|unsupported|400/.test(lower)
-              ? 'The AI request settings need an update. Ask the developer to check the Gemini configuration.'
-              : 'The business review could not be completed. Please try again. If it keeps failing, ask the developer to check the AI service logs.';
+    const safeMessage = message.replace(/key=[^&\s]+/gi, 'key=[redacted]');
+    console.error('[business-assistant] Review failed:', { status, message: safeMessage });
+    const userMessage = /permission_denied|project.{0,40}(denied|restricted)|access.{0,20}denied|403/.test(lower)
+      ? 'Google is denying Gemini generation for this AI Studio project. Check the project status and quota tier in AI Studio, complete any required account verification, and contact Google support if the project is marked restricted.'
+      : /api key|unauthenticated|invalid.{0,20}key|401/.test(lower)
+        ? 'The Gemini API key was rejected. Create or select a valid AI Studio key for the intended project and update GEMINI_API_KEY in the production environment.'
+        : /quota|resource_exhausted|rate.?limit|429/.test(lower)
+          ? 'The Gemini project has reached its current usage limit. Check the AI Studio rate-limit page and billing tier, then retry when quota is available.'
+          : /model|not found|404/.test(lower)
+            ? 'The model returned by Google is not available for generation on this project. Check model access and the project’s AI Studio rate limits.'
+            : /location|region|user location|failed_precondition/.test(lower)
+              ? 'Google rejected this request because of a project or account eligibility requirement. Check the AI Studio project notices and account verification.'
+              : /503|unavailable|high demand|overloaded|timeout|deadline exceeded|econnreset|502/.test(lower)
+                ? 'The Gemini service is temporarily unavailable. Please try again in a moment.'
+                : /invalid argument|unsupported|400/.test(lower)
+                  ? 'Google rejected the Gemini request format. Ask the developer to review the API response details.'
+                  : 'The business review could not be completed. Please try again. If it keeps failing, check the server logs for the Gemini API status.';
     return json({ error: userMessage }, 502);
   }
 }
