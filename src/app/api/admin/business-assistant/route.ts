@@ -59,33 +59,75 @@ export async function POST(request: Request) {
       engagementMilestones: events.filter((event) => event.event_name === 'engagement_milestone').length,
       bookingFormStarts: unique(events.filter((event) => event.event_name === 'booking_request_started').map((event) => event.session_id)),
     };
-    const ai = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-      // Do not let Vercel's GOOGLE_GENAI_USE_ENTERPRISE / GOOGLE_GENAI_API_VERSION
-      // settings silently route this AI Studio key to Vertex AI or a beta endpoint.
-      vertexai: false,
-      apiVersion: 'v1',
-    });
-    // Pin the current stable model so an old GEMINI_MODEL deployment setting cannot select a retired model.
-    const model = 'gemini-3.8-flash';
-    const response = await ai.models.generateContent({
-      model,
-      contents: [{ role: 'user', parts: [{ text: 'Review this business snapshot and give the owner a useful, honest check-in.\n\n' + JSON.stringify(metrics) }] }],
-      config: {
-        systemInstruction: [
-          'You are the private Business Assistant for The Primal Recalibration, a coaching business led by John England in Queensland, Australia.',
-          'Help the owner understand how the website is supporting the business, choose sensible next actions, and identify concrete work the website developer can do.',
-          'Use only the supplied metrics and confirmed website context. Do not invent revenue, sales, profit, customer identity, conversion causes, campaign results, capacity, or business outcomes.',
-          'The analytics are consent-based and aggregate. Zero analytics may mean visitors did not consent or tracking has not collected enough data; do not claim there were no visitors.',
-          'A booking request is an enquiry, not a confirmed appointment. Distinguish requests received from confirmed and completed bookings.',
-          'Clearly label observations supported by the data and hypotheses that need testing. If the sample is small or data is missing, say so plainly.',
-          'Prioritise 3 practical actions for the next 7 days. For each, explain why it matters and what the developer can implement or check. Include one owner action that does not require development when appropriate.',
-          'Use these plain-text sections: BUSINESS PICTURE; WHAT THE DATA SUGGESTS; NEXT STEPS; HOW THE DEVELOPER CAN HELP; WHAT TO MEASURE NEXT.',
-          'Keep the tone hopeful, warm and genuinely encouraging, but never exaggerate. Never call the business popular, successful, growing, or failing unless the supplied evidence supports that exact conclusion. Be honest about small samples, missing consent-based analytics, and uncertainty. Pair concerns with practical next steps. Use everyday language, explain any necessary technical term, and keep the review concise at about 150 to 220 words. Do not expose or repeat raw JSON.',
-        ].join('\n'),
-        maxOutputTokens: 650,
-      },
-    });
+    // Use the AI Studio Developer API explicitly. Try the current stable endpoint first,
+    // then the documented beta endpoint and a lighter model if the model/version is unavailable.
+    const modelAttempts: { model: string; apiVersion: 'v1' | 'v1beta' }[] = [
+      { model: 'gemini-3.8-flash', apiVersion: 'v1' },
+      { model: 'gemini-3.8-flash', apiVersion: 'v1beta' },
+      { model: 'gemini-3.5-flash-lite', apiVersion: 'v1beta' },
+    ];
+    const prompt = 'Review this business snapshot and give the owner a useful, honest check-in.\\n\\n' + JSON.stringify(metrics);
+    const systemInstruction = [
+      'You are the private Business Assistant for The Primal Recalibration, a coaching business led by John England in Queensland, Australia.',
+      'Help the owner understand how the website is supporting the business, choose sensible next actions, and identify concrete work the website developer can do.',
+      'Use only the supplied metrics and confirmed website context. Do not invent revenue, sales, profit, customer identity, conversion causes, campaign results, capacity, or business outcomes.',
+      'The analytics are consent-based and aggregate. Zero analytics may mean visitors did not consent or tracking has not collected enough data; do not claim there were no visitors.',
+      'A booking request is an enquiry, not a confirmed appointment. Distinguish requests received from confirmed and completed bookings.',
+      'Clearly label observations supported by the data and hypotheses that need testing. If the sample is small or data is missing, say so plainly.',
+      'Prioritise 3 practical actions for the next 7 days. For each, explain why it matters and what the developer can implement or check. Include one owner action that does not require development when appropriate.',
+      'Use these plain-text sections: BUSINESS PICTURE; WHAT THE DATA SUGGESTS; NEXT STEPS; HOW THE DEVELOPER CAN HELP; WHAT TO MEASURE NEXT.',
+      'Keep the tone hopeful, warm and genuinely encouraging, but never exaggerate. Never call the business popular, successful, growing, or failing unless the supplied evidence supports that exact conclusion. Be honest about small samples, missing consent-based analytics, and uncertainty. Pair concerns with practical next steps. Use everyday language, explain any necessary technical term, and keep the review concise at about 150 to 220 words. Do not expose or repeat raw JSON.',
+    ].join('\\n');
+
+    let response: { text?: string | null } | null = null;
+    let lastModelError: unknown = null;
+    for (let index = 0; index < modelAttempts.length; index += 1) {
+      const attempt = modelAttempts[index];
+      try {
+        const ai = new GoogleGenAI({
+          apiKey: process.env.GEMINI_API_KEY,
+          enterprise: false,
+          vertexai: false,
+          apiVersion: attempt.apiVersion,
+        });
+        response = await ai.models.generateContent({
+          model: attempt.model,
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          config: {
+            systemInstruction,
+            maxOutputTokens: 850,
+            httpOptions: {
+              timeout: 25000,
+              retryOptions: {
+                attempts: 2,
+                initialDelay: 0.5,
+                maxDelay: 2,
+                expBase: 2,
+                jitter: 0.35,
+                httpStatusCodes: [408, 429, 500, 502, 503, 504, 529],
+              },
+            },
+          },
+        });
+        if (index > 0) {
+          console.warn('[business-assistant] Gemini fallback succeeded:', {
+            model: attempt.model,
+            apiVersion: attempt.apiVersion,
+          });
+        }
+        break;
+      } catch (modelError) {
+        lastModelError = modelError;
+        const detail = modelError instanceof Error ? modelError.message : String(modelError);
+        const modelUnavailable = /404|NOT_FOUND|not found|unsupported model|model.{0,40}(unavailable|not supported)/i.test(detail);
+        if (!modelUnavailable || index === modelAttempts.length - 1) throw modelError;
+        console.warn('[business-assistant] Gemini model or API version unavailable; trying fallback:', {
+          model: attempt.model,
+          apiVersion: attempt.apiVersion,
+        });
+      }
+    }
+    if (!response) throw lastModelError instanceof Error ? lastModelError : new Error('Gemini returned no response.');
     const report = response.text?.trim();
     if (!report) return json({ error: 'The assistant returned an empty review. Please try again.' }, 502);
     return json({ report, generatedAt: now.toISOString() });
@@ -94,15 +136,17 @@ export async function POST(request: Request) {
     const status = typeof error === 'object' && error !== null && 'status' in error ? String((error as { status?: unknown }).status ?? '') : '';
     console.error('[business-assistant] Review failed:', { status, message });
     const lower = `${status} ${message}`.toLowerCase();
-    const userMessage = /api key|unauthenticated|permission denied|403|401/.test(lower)
-      ? 'The AI connection needs attention. Ask the developer to check the Gemini API key and access.'
+    const userMessage = /api key|unauthenticated|permission denied|403|401|project.{0,30}denied/.test(lower)
+      ? 'The Gemini connection was rejected. Ask the developer to check the AI Studio API key restrictions and project access.'
       : /quota|resource_exhausted|rate.?limit|429/.test(lower)
         ? 'The AI service has reached its current usage limit. Please try again later or ask the developer to check the API quota.'
         : /model|not found|404/.test(lower)
-          ? 'The AI model is unavailable for this API key or project. Ask the developer to check Gemini API access.'
-          : /invalid argument|unsupported|400/.test(lower)
-            ? 'The AI request settings need an update. Ask the developer to check the Gemini configuration.'
-            : 'The business review could not be completed. Please try again. If it keeps failing, ask the developer to check the AI service logs.';
+          ? 'Neither available Gemini model endpoint could serve this request. Ask the developer to check the model access enabled for the AI Studio project.'
+          : /503|unavailable|high demand|overloaded|timeout|deadline exceeded|econnreset|502/.test(lower)
+            ? 'The AI service is temporarily busy. Please try again in a moment.'
+            : /invalid argument|unsupported|400/.test(lower)
+              ? 'The AI request settings need an update. Ask the developer to check the Gemini configuration.'
+              : 'The business review could not be completed. Please try again. If it keeps failing, ask the developer to check the AI service logs.';
     return json({ error: userMessage }, 502);
   }
 }
