@@ -216,16 +216,24 @@ export default function AdminPage(){
     if(!supabaseBrowser){setSession(false);setAuthorized(false);setChecking(false);return;}
     try{
       const {data:userData,error:userError}=await supabaseBrowser.auth.getUser();
-      if(userError)throw userError;
+      if(userError){
+        setSession(false);
+        setAuthorized(null);
+        setAuthCheckError("Your saved sign-in could not be restored. Please sign in again.");
+        return;
+      }
       if(!userData.user){setSession(false);setAuthorized(null);return;}
       setSession(true);
       const {data:allowed,error:accessError}=await supabaseBrowser.rpc("is_site_admin");
-      if(accessError)throw accessError;
+      if(accessError){
+        setAuthorized(null);
+        setAuthCheckError("You're signed in, but we couldn't verify your admin permissions. Check your connection and try again.");
+        return;
+      }
       setAuthorized(allowed===true);
     }catch{
-      setSession(false);
+      setAuthCheckError("We couldn't complete the security check. Check your connection and try again.");
       setAuthorized(null);
-      setAuthCheckError("We couldn't verify your sign-in or admin permissions. Check your connection and try again.");
     }finally{
       setChecking(false);
     }
@@ -495,12 +503,13 @@ export default function AdminPage(){
 
   if(checking)return <main className="admin-screen"><div className="admin-loading">Opening your website workspace…</div></main>;
   if(!supabaseBrowser)return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured. Please contact your website administrator.</p></div></main>;
-  if(authCheckError)return <main className="admin-screen"><div className="admin-login"><h1>Security check unavailable</h1><p>{authCheckError}</p><button type="button" className="button button-dark" onClick={()=>void verify()}>Try again <ArrowUpRight size={15}/></button></div></main>;
   if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn} noValidate><span className="admin-login-eyebrow">OWNER WORKSPACE</span><h1>Welcome back</h1><p>Sign in to update your website.</p>
+    {authCheckError&&<p className="admin-error" role="alert">{authCheckError}</p>}
     <label>Email address<input name="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" maxLength={254} required /></label>
     <label>Password<input name="password" type="password" autoComplete="current-password" maxLength={1024} required /></label>
     {error&&<p className="admin-error" role="alert">{error}</p>}
     <button type="submit" className="button button-dark" disabled={busy}>{busy?"Signing in…":"Sign in"} <ArrowUpRight size={15}/></button></form></main>;
+  if(authCheckError)return <main className="admin-screen"><div className="admin-login"><h1>Security check unavailable</h1><p>{authCheckError}</p><button type="button" className="button button-dark" onClick={()=>void verify()}>Try again <ArrowUpRight size={15}/></button><button type="button" className="button button-outline" onClick={()=>void signOut()}><LogOut size={15}/> Sign out</button></div></main>;
   if(!authorized)return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website.</p><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div></main>;
 
   const pageTitles:Record<View,string>={overview:"Overview",calendar:"Calendar",analytics:"Analytics",bookings:"Bookings",messages:"Messages",content:"Posts",about:"About",developer:"Developer"};
