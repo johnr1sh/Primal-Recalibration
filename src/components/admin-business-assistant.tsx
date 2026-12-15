@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Code2, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Code2, RefreshCw } from 'lucide-react';
 
 export function AdminWelcome({ enquiries, publishedContent }: { enquiries: { created_at: string }[]; publishedContent: number }) {
   const [greeting, setGreeting] = useState('Welcome back, John.');
@@ -34,9 +34,9 @@ export function BusinessAssistant() {
     finally { setLoading(false); }
   }
   return <section className="admin-business-assistant admin-panel-card">
-    <div className="admin-panel-heading admin-business-heading"><div><h3>Business Assistant</h3><p>A practical check-in on how the website is supporting the business, what deserves attention next, and where the developer can help.</p></div></div>
-    <div className="admin-business-action-row"><p>Review the last 30 days of consent-based website activity, enquiries, bookings and published content.</p><button type="button" className="admin-primary" onClick={() => void reviewBusiness()} disabled={loading}>{loading ? <RefreshCw size={15} className="admin-business-spin" /> : <Sparkles size={15} />}{loading ? 'Reviewing business…' : report ? 'Refresh business review' : 'Review business'}</button></div>
+    <div className="admin-panel-heading admin-business-heading"><div><h3>Business Assistant</h3></div></div>
+    <div className="admin-business-action-row"><button type="button" className="admin-primary" onClick={() => void reviewBusiness()} disabled={loading}>{loading && <RefreshCw size={15} className="admin-business-spin" />}{loading ? 'Reviewing…' : report ? 'Refresh review' : 'Review business'}</button></div>
     {error && <p className="admin-business-error" role="alert">{error}</p>}
-    {report ? <div className="admin-business-report" aria-live="polite"><div className="admin-business-report-top"><b>Your business check-in</b><small>Generated {new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Australia/Brisbane' }).format(new Date(generatedAt))} AEST · Based on available records</small></div><div className="admin-business-report-copy">{report.split(/\n+/).filter(Boolean).map((line, index) => <p className={/^(BUSINESS PICTURE|WHAT THE DATA SUGGESTS|PRIORITIES FOR THE NEXT 7 DAYS|HOW THE DEVELOPER CAN HELP|WHAT TO MEASURE NEXT)/i.test(line) ? 'is-heading' : undefined} key={index}>{line}</p>)}</div><a className="admin-business-developer-link" href="/admin?view=developer"><Code2 size={16} /><span><b>Need help putting a recommendation into action?</b><small>See how your developer can support the next improvement.</small></span><ArrowUpRight size={15} /></a></div> : <div className="admin-business-empty"><b>Turn website activity into a clear next step.</b><p>The assistant will separate what the data shows from what still needs testing. It will also suggest specific website improvements the developer can deliver.</p></div>}
+    {report ? <div className="admin-business-report" aria-live="polite"><div className="admin-business-report-top"><b>Your business check-in</b><small>Generated {new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Australia/Brisbane' }).format(new Date(generatedAt))} AEST · Based on available records</small></div><div className="admin-business-report-copy">{report.split(/\n+/).filter(Boolean).map((line, index) => <p className={/^(BUSINESS PICTURE|WHAT THE DATA SUGGESTS|PRIORITIES FOR THE NEXT 7 DAYS|HOW THE DEVELOPER CAN HELP|WHAT TO MEASURE NEXT)/i.test(line) ? 'is-heading' : undefined} key={index}>{line}</p>)}</div><a className="admin-business-developer-link" href="/admin?view=developer"><Code2 size={16} /><span><b>Need help putting a recommendation into action?</b><small>See how your developer can support the next improvement.</small></span><ArrowUpRight size={15} /></a></div> : null}
   </section>;
 }

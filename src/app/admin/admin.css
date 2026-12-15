@@ -889,8 +889,6 @@
 /* Overview welcome and private business assistant */
 .admin-business-assistant{display:grid;gap:18px}
 .admin-business-heading{align-items:center}
-.admin-business-action-row{display:flex;align-items:center;justify-content:space-between;gap:18px}
-.admin-business-action-row>p{max-width:590px;margin:0;color:rgba(16,37,54,.66);font-size:11px;line-height:1.7}
 .admin-business-report{display:grid;gap:13px;padding:18px;border:1px solid rgba(16,37,54,.12);background:rgba(255,255,255,.35)}
 .admin-business-report-top{display:grid;gap:5px;padding-bottom:12px;border-bottom:1px solid rgba(16,37,54,.12)}
 .admin-business-report-top>b{font:400 20px Georgia,serif;color:#102536}
@@ -908,10 +906,12 @@
 .admin-business-error{margin:0;padding:11px 13px;background:rgba(155,78,59,.09);color:#904a3a;font-size:11px}
 .admin-business-spin{animation:admin-business-rotate 1s linear infinite}
 @keyframes admin-business-rotate{to{transform:rotate(360deg)}}
-@media(max-width:760px){.admin-business-action-row{align-items:stretch;flex-direction:column}.admin-business-action-row .admin-primary{width:100%}.admin-business-report{padding:14px}}
+@media(max-width:760px){.admin-business-action-row .admin-primary{width:100%}.admin-business-report{padding:14px}}
 @media(prefers-reduced-motion:reduce){.admin-business-spin{animation:none}}
 
 .admin-welcome-status{display:grid;gap:6px;max-width:760px;margin-top:20px;padding-top:16px;border-top:1px solid rgba(238,230,216,.2)}
 .admin-welcome-status>b{color:#d7bd8d;font-size:12px;font-weight:700}
 .admin-welcome-status>span{color:rgba(238,230,216,.88);font-size:12px;line-height:1.65}
 .admin-welcome-status>small{color:rgba(238,230,216,.52);font-size:10px;line-height:1.5}
+
+.admin-business-action-row{display:flex;justify-content:flex-end;align-items:center}

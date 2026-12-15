@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 function json(body: Record<string, unknown>, status = 200) { return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store, max-age=0' } }); }
 
 export async function POST(request: Request) {
+  try {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) return json({ error: 'Forbidden request.' }, 403);
   if (!process.env.GEMINI_API_KEY) return json({ error: 'The AI service is not configured. Ask the developer to check the Gemini API configuration.' }, 503);
@@ -15,7 +16,6 @@ export async function POST(request: Request) {
   if (userError || !userData.user) return json({ error: 'Please sign in to the admin dashboard again.' }, 401);
   const { data: allowed, error: permissionError } = await supabase.rpc('is_site_admin');
   if (permissionError || allowed !== true) return json({ error: 'You do not have permission to run this business review.' }, 403);
-  try {
     const now = new Date();
     const since = new Date(now.getTime() - 30 * 86400000).toISOString();
     const [analyticsResult, enquiryResult, contentResult] = await Promise.all([
@@ -73,18 +73,28 @@ export async function POST(request: Request) {
           'A booking request is an enquiry, not a confirmed appointment. Distinguish requests received from confirmed and completed bookings.',
           'Clearly label observations supported by the data and hypotheses that need testing. If the sample is small or data is missing, say so plainly.',
           'Prioritise 3 practical actions for the next 7 days. For each, explain why it matters and what the developer can implement or check. Include one owner action that does not require development when appropriate.',
-          'Use these exact plain-text sections: BUSINESS PICTURE; WHAT THE DATA SUGGESTS; PRIORITIES FOR THE NEXT 7 DAYS; HOW THE DEVELOPER CAN HELP; WHAT TO MEASURE NEXT.',
-          'Keep the tone hopeful, warm and genuinely encouraging. Help John see that progress is possible and that small, consistent improvements matter. Be a steady business partner, not a hype machine: never call the business popular, successful, growing, or failing unless the supplied evidence supports that exact conclusion. Be candid about small samples, missing consent-based analytics, and uncertainty. Pair every concern with a practical next step. No generic motivational filler. Aim for 250 to 400 words. Do not expose or repeat raw JSON.',
+          'Use these plain-text sections: BUSINESS PICTURE; WHAT THE DATA SUGGESTS; NEXT STEPS; HOW THE DEVELOPER CAN HELP; WHAT TO MEASURE NEXT.',
+          'Keep the tone hopeful, warm and genuinely encouraging, but never exaggerate. Never call the business popular, successful, growing, or failing unless the supplied evidence supports that exact conclusion. Be honest about small samples, missing consent-based analytics, and uncertainty. Pair concerns with practical next steps. Use everyday language, explain any necessary technical term, and keep the review concise at about 150 to 220 words. Do not expose or repeat raw JSON.',
         ].join('\n'),
-        temperature: 0.35,
-        maxOutputTokens: 900,
+        maxOutputTokens: 650,
       },
     });
     const report = response.text?.trim();
     if (!report) return json({ error: 'The assistant returned an empty review. Please try again.' }, 502);
     return json({ report, generatedAt: now.toISOString() });
   } catch (error) {
-    console.error('[business-assistant] Review failed:', error instanceof Error ? error.message : error);
-    return json({ error: 'The business review is temporarily unavailable. Please try again shortly.' }, 502);
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[business-assistant] Review failed:', message);
+    const lower = message.toLowerCase();
+    const userMessage = /api key|unauthenticated|permission denied|403|401/.test(lower)
+      ? 'The AI connection needs attention. Ask the developer to check the Gemini API key and access.'
+      : /quota|resource_exhausted|rate.?limit|429/.test(lower)
+        ? 'The AI service has reached its current usage limit. Please try again later or ask the developer to check the API quota.'
+        : /model|not found|404/.test(lower)
+          ? 'The selected AI model is unavailable. Ask the developer to check the GEMINI_MODEL setting.'
+          : /invalid argument|unsupported|400/.test(lower)
+            ? 'The AI request settings need an update. Ask the developer to check the Gemini configuration.'
+            : 'The business review could not be completed. Please try again. If it keeps failing, ask the developer to check the AI service logs.';
+    return json({ error: userMessage }, 502);
   }
 }
