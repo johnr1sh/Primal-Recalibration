@@ -51,7 +51,7 @@ create or replace function public.normalize_content_entry_input()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $$
 begin
   new.title := btrim(coalesce(new.title, ''));
   new.slug := lower(btrim(coalesce(new.slug, '')));
@@ -64,150 +64,21 @@ begin
   new.seo_description := nullif(btrim(coalesce(new.seo_description, '')), '');
   new.pdf_name := nullif(btrim(coalesce(new.pdf_name, '')), '');
 
-  if new.image_url is not null and new.image_url !~* '^https://[^[:space:]]+alter table public.content_entries
-  drop constraint if exists content_entries_input_lengths_check,
-  drop constraint if exists content_entries_media_urls_check,
-  drop constraint if exists content_entries_cta_url_check;
-
-alter table public.content_entries
-  add constraint content_entries_input_lengths_check check (
-    char_length(btrim(title)) between 1 and 160
-    and char_length(slug) between 1 and 120
-    and (summary is null or char_length(summary) <= 500)
-    and (body is null or char_length(body) <= 12000)
-    and (location is null or char_length(location) <= 160)
-    and (cta_label is null or char_length(cta_label) <= 60)
-    and (seo_title is null or char_length(seo_title) <= 70)
-    and (seo_description is null or char_length(seo_description) <= 160)
-    and (pdf_name is null or char_length(pdf_name) <= 255)
-  ) not valid,
-  add constraint content_entries_media_urls_check check (
-    (image_url is null or image_url ~* '^https://[^[:space:]]+$')
-    and (pdf_url is null or pdf_url ~* '^https://[^[:space:]]+$')
-  ) not valid,
-  add constraint content_entries_cta_url_check check (
-    cta_url is null
-    or cta_url ~* '^https://[^[:space:]]+$'
-    or (left(cta_url, 1) = '/' and left(cta_url, 2) <> '//')
-  ) not valid;
-
--- Keep About page payloads bounded and structurally predictable.
-alter table public.site_pages
-  drop constraint if exists site_pages_content_object_check,
-  drop constraint if exists site_pages_content_size_check;
-
-alter table public.site_pages
-  add constraint site_pages_content_object_check
-    check (jsonb_typeof(content) = 'object') not valid,
-  add constraint site_pages_content_size_check
-    check (pg_column_size(content) <= 65536) not valid;
-
--- The anonymous role does not need to inspect the admin allow-list or call its helper.
-revoke select on public.site_admins from anon;
-revoke execute on function public.is_site_admin() from anon;
-grant select on public.site_admins to authenticated;
-grant execute on function public.is_site_admin() to authenticated;
- then
+  if new.image_url is not null and new.image_url !~* '^https://[^[:space:]]+$' then
     raise exception 'Image links must use https.';
   end if;
-  if new.pdf_url is not null and new.pdf_url !~* '^https://[^[:space:]]+alter table public.content_entries
-  drop constraint if exists content_entries_input_lengths_check,
-  drop constraint if exists content_entries_media_urls_check,
-  drop constraint if exists content_entries_cta_url_check;
-
-alter table public.content_entries
-  add constraint content_entries_input_lengths_check check (
-    char_length(btrim(title)) between 1 and 160
-    and char_length(slug) between 1 and 120
-    and (summary is null or char_length(summary) <= 500)
-    and (body is null or char_length(body) <= 12000)
-    and (location is null or char_length(location) <= 160)
-    and (cta_label is null or char_length(cta_label) <= 60)
-    and (seo_title is null or char_length(seo_title) <= 70)
-    and (seo_description is null or char_length(seo_description) <= 160)
-    and (pdf_name is null or char_length(pdf_name) <= 255)
-  ) not valid,
-  add constraint content_entries_media_urls_check check (
-    (image_url is null or image_url ~* '^https://[^[:space:]]+$')
-    and (pdf_url is null or pdf_url ~* '^https://[^[:space:]]+$')
-  ) not valid,
-  add constraint content_entries_cta_url_check check (
-    cta_url is null
-    or cta_url ~* '^https://[^[:space:]]+$'
-    or (left(cta_url, 1) = '/' and left(cta_url, 2) <> '//')
-  ) not valid;
-
--- Keep About page payloads bounded and structurally predictable.
-alter table public.site_pages
-  drop constraint if exists site_pages_content_object_check,
-  drop constraint if exists site_pages_content_size_check;
-
-alter table public.site_pages
-  add constraint site_pages_content_object_check
-    check (jsonb_typeof(content) = 'object') not valid,
-  add constraint site_pages_content_size_check
-    check (pg_column_size(content) <= 65536) not valid;
-
--- The anonymous role does not need to inspect the admin allow-list or call its helper.
-revoke select on public.site_admins from anon;
-revoke execute on function public.is_site_admin() from anon;
-grant select on public.site_admins to authenticated;
-grant execute on function public.is_site_admin() to authenticated;
- then
+  if new.pdf_url is not null and new.pdf_url !~* '^https://[^[:space:]]+$' then
     raise exception 'PDF links must use https.';
   end if;
   if new.cta_url is not null
-     and new.cta_url !~* '^https://[^[:space:]]+alter table public.content_entries
-  drop constraint if exists content_entries_input_lengths_check,
-  drop constraint if exists content_entries_media_urls_check,
-  drop constraint if exists content_entries_cta_url_check;
-
-alter table public.content_entries
-  add constraint content_entries_input_lengths_check check (
-    char_length(btrim(title)) between 1 and 160
-    and char_length(slug) between 1 and 120
-    and (summary is null or char_length(summary) <= 500)
-    and (body is null or char_length(body) <= 12000)
-    and (location is null or char_length(location) <= 160)
-    and (cta_label is null or char_length(cta_label) <= 60)
-    and (seo_title is null or char_length(seo_title) <= 70)
-    and (seo_description is null or char_length(seo_description) <= 160)
-    and (pdf_name is null or char_length(pdf_name) <= 255)
-  ) not valid,
-  add constraint content_entries_media_urls_check check (
-    (image_url is null or image_url ~* '^https://[^[:space:]]+$')
-    and (pdf_url is null or pdf_url ~* '^https://[^[:space:]]+$')
-  ) not valid,
-  add constraint content_entries_cta_url_check check (
-    cta_url is null
-    or cta_url ~* '^https://[^[:space:]]+$'
-    or (left(cta_url, 1) = '/' and left(cta_url, 2) <> '//')
-  ) not valid;
-
--- Keep About page payloads bounded and structurally predictable.
-alter table public.site_pages
-  drop constraint if exists site_pages_content_object_check,
-  drop constraint if exists site_pages_content_size_check;
-
-alter table public.site_pages
-  add constraint site_pages_content_object_check
-    check (jsonb_typeof(content) = 'object') not valid,
-  add constraint site_pages_content_size_check
-    check (pg_column_size(content) <= 65536) not valid;
-
--- The anonymous role does not need to inspect the admin allow-list or call its helper.
-revoke select on public.site_admins from anon;
-revoke execute on function public.is_site_admin() from anon;
-grant select on public.site_admins to authenticated;
-grant execute on function public.is_site_admin() to authenticated;
-
+     and new.cta_url !~* '^https://[^[:space:]]+$'
      and not (left(new.cta_url, 1) = '/' and left(new.cta_url, 2) <> '//') then
     raise exception 'Button links must be https links or site-relative paths.';
   end if;
 
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists normalize_content_entry_input on public.content_entries;
 create trigger normalize_content_entry_input
