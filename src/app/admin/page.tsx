@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X, BarChart3 } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X, BarChart3 } from "lucide-react";
 import { AnalyticsPanel } from '@/components/analytics-panel';
 import { AdminCalendar } from '@/components/admin-calendar';
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -198,6 +198,7 @@ export default function AdminPage(){
   const [about,setAbout]=useState<AboutContent>(DEFAULT_ABOUT);
   const [aboutLoaded,setAboutLoaded]=useState(false);
   const [aboutFileInputKey,setAboutFileInputKey]=useState(0);
+  const [aboutStep,setAboutStep]=useState(0);
   const [dataLoading,setDataLoading]=useState(false);
   const [dataError,setDataError]=useState("");
   const [notice,setNotice]=useState("");
@@ -456,15 +457,30 @@ export default function AdminPage(){
       setAbout(saved);setAboutForm(saved);setAboutLoaded(true);
       setAboutHeroFile(null);setAboutPortraitFile(null);setAboutPdfFile(null);
       setAboutFileInputKey(value=>value+1);
+      setAboutStep(0);
       setNotice("The About page has been saved and published.");
     }catch(caught){
       setError(caught instanceof Error?caught.message:"We could not save the About page. Please try again.");
     }finally{setBusy(false);}
   }
+  function advanceAboutStep(){
+    let issue="";
+    if(aboutStep===0&&(!cleanMultilineText(aboutForm.hero_title).trim()||!cleanMultilineText(aboutForm.hero_description).trim())){
+      issue="Complete the main heading and introduction before continuing.";
+    }else if(aboutStep===1&&(!cleanMultilineText(aboutForm.founder_heading).trim()||!aboutForm.founder_paragraphs.some(value=>cleanMultilineText(value).trim()))){
+      issue="Add the founder heading and at least one story paragraph before continuing.";
+    }else if(aboutStep===2&&!aboutForm.values.some(value=>cleanText(value.title)||cleanMultilineText(value.body))){
+      issue="Add at least one point to the values section before continuing.";
+    }
+    if(issue){setError(issue);setNotice("");return;}
+    setError("");setNotice("");
+    setAboutStep(step=>Math.min(3,step+1));
+  }
   function discardAboutChanges(){
     setAboutForm(about);
     setAboutHeroFile(null);setAboutPortraitFile(null);setAboutPdfFile(null);
     setAboutFileInputKey(value=>value+1);
+    setAboutStep(0);
     setError("");setNotice("");
   }
   async function signOut(){
@@ -504,7 +520,7 @@ export default function AdminPage(){
     if(next==="overview")url.searchParams.delete("view");
     else url.searchParams.set("view",next);
     window.history.pushState({adminView:next},"",url);
-    setView(next);setMobileNavOpen(false);setSearch("");setNotice("");setError("");setEntryFormOpen(false);setDeleteEntryId(null);
+    setView(next);if(next==="about")setAboutStep(0);setMobileNavOpen(false);setSearch("");setNotice("");setError("");setEntryFormOpen(false);setDeleteEntryId(null);
     if(next!=="bookings")setBookingFilter("all");if(next!=="messages")setMessageFilter("all");
   }
 
@@ -679,7 +695,17 @@ export default function AdminPage(){
                 }
               </section>:
               <form className="admin-edit-form admin-about-editor" onSubmit={saveAbout}>
-                <section className="admin-about-section">
+                <div className="admin-about-wizard-progress">
+                  <div className="admin-about-wizard-progress-heading">
+                    <span>STEP {String(aboutStep+1).padStart(2,"0")} / 04</span>
+                    <b>{["Page introduction","Founder story","Values","About PDF"][aboutStep]}</b>
+                  </div>
+                  <div className="admin-about-wizard-progress-track" role="progressbar" aria-label="About page editor progress" aria-valuemin={1} aria-valuemax={4} aria-valuenow={aboutStep+1}>
+                    <span style={{width:((aboutStep+1)/4*100)+"%"}}/>
+                  </div>
+                  <p>Complete each section in order. Your changes will be published when you reach the final step and save.</p>
+                </div>
+                {aboutStep===0&&{aboutStep===0&&{aboutStep===1&&{aboutStep===2&&<section className="admin-about-section">
                   <div className="admin-about-section-heading">
                     <span>01 / INTRODUCTION</span>
                     <div><h3>Page introduction</h3><p>The first message and image visitors see on the About page.</p></div>
@@ -709,7 +735,7 @@ export default function AdminPage(){
                       </div>
                     </div>
                   </div>
-                </section>
+                </section>}}
 
                 <section className="admin-about-section">
                   <div className="admin-about-section-heading">
@@ -761,9 +787,9 @@ export default function AdminPage(){
                       </div>)}
                     </div>
                   </div>
-                </section>
+                </section>}
 
-                <section className="admin-about-section admin-about-pdf-section">
+                {aboutStep===3&&<section className="admin-about-section admin-about-pdf-section">
                   <div className="admin-about-section-heading">
                     <span>04 / DOWNLOAD</span>
                     <div><h3>About PDF</h3><p>Manage the optional document visitors can open or download from the founder section.</p></div>
@@ -789,13 +815,17 @@ export default function AdminPage(){
                       {aboutForm.pdf_url&&<button type="button" className="admin-about-remove-file" onClick={()=>{setAboutForm({...aboutForm,pdf_url:"",pdf_name:""});setAboutPdfFile(null);setAboutFileInputKey(value=>value+1);}}>Remove from page</button>}
                     </div>
                   </div>
-                </section>
+                </section>}
 
                 <div className="admin-about-savebar">
-                  <div><span className={"admin-about-save-state"+(aboutHasChanges?" is-dirty":"")}><i aria-hidden="true"/>{aboutHasChanges?"You have unsaved changes":"Your page is up to date"}</span><small>Save to publish your updates to the public About page.</small></div>
+                  <div><span className={"admin-about-save-state"+(aboutHasChanges?" is-dirty":"")}><i aria-hidden="true"/>{aboutHasChanges?"Unsaved changes":"Your page is up to date"}</span><small>Step {aboutStep+1} of 4 · {["Page introduction","Founder story","Values","About PDF"][aboutStep]}</small></div>
                   <div className="admin-about-save-actions">
                     <button type="button" className="admin-outline-action" onClick={discardAboutChanges} disabled={busy||!aboutHasChanges}>Discard</button>
-                    <button type="submit" className="admin-primary" disabled={busy||!aboutHasChanges}>{busy?(aboutPdfFile?"Uploading PDF…":"Saving page…"):"Save About page"} <Check size={16}/></button>
+                    {aboutStep>0&&<button type="button" className="admin-outline-action" onClick={()=>{setAboutStep(step=>Math.max(0,step-1));setError("");setNotice("");}} disabled={busy}>Back</button>}
+                    {aboutStep<3?
+                      <button type="button" className="admin-primary" onClick={advanceAboutStep} disabled={busy}>Next <ArrowRight size={16}/></button>:
+                      <button type="submit" className="admin-primary" disabled={busy||!aboutHasChanges}>{busy?(aboutPdfFile?"Uploading PDF…":"Saving page…"):"Save About page"} <Check size={16}/></button>
+                    }
                   </div>
                 </div>
               </form>
