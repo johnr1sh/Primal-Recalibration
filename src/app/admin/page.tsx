@@ -593,7 +593,7 @@ export default function AdminPage(){
         </div>}
         <div className="admin-workspace-body">
           {view==="overview"&&<>
-            <AdminWelcome />
+            <AdminWelcome enquiries={enquiries} publishedContent={published} />
             <div className="admin-stat-grid">
               <button type="button" className="admin-stat-card" onClick={()=>changeView("bookings")}><span>Bookings to review</span><b>{pending.length}</b><small>Requests waiting for a response <ArrowUpRight size={13}/></small></button>
               <button type="button" className="admin-stat-card" onClick={()=>changeView("messages")}><span>New messages</span><b>{messages.filter(item=>item.status==="new").length}</b><small>Visitor enquiries to read <ArrowUpRight size={13}/></small></button>

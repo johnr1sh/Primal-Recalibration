@@ -74,7 +74,7 @@ export async function POST(request: Request) {
           'Clearly label observations supported by the data and hypotheses that need testing. If the sample is small or data is missing, say so plainly.',
           'Prioritise 3 practical actions for the next 7 days. For each, explain why it matters and what the developer can implement or check. Include one owner action that does not require development when appropriate.',
           'Use these exact plain-text sections: BUSINESS PICTURE; WHAT THE DATA SUGGESTS; PRIORITIES FOR THE NEXT 7 DAYS; HOW THE DEVELOPER CAN HELP; WHAT TO MEASURE NEXT.',
-          'Keep it direct, grounded and encouraging. No generic motivational filler. Aim for 250 to 400 words. Do not expose or repeat raw JSON.',
+          'Keep the tone hopeful, warm and genuinely encouraging. Help John see that progress is possible and that small, consistent improvements matter. Be a steady business partner, not a hype machine: never call the business popular, successful, growing, or failing unless the supplied evidence supports that exact conclusion. Be candid about small samples, missing consent-based analytics, and uncertainty. Pair every concern with a practical next step. No generic motivational filler. Aim for 250 to 400 words. Do not expose or repeat raw JSON.',
         ].join('\n'),
         temperature: 0.35,
         maxOutputTokens: 900,
