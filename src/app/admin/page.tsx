@@ -492,7 +492,6 @@ export default function AdminPage(){
           {view==="about"&&<>
             <div className="admin-about-page-head">
               <div>
-                <span className="admin-about-eyebrow">WEBSITE CONTENT</span>
                 <h2>About page & PDF</h2>
                 <p>Edit the introduction, founder story, values and downloadable profile shown on your public About page.</p>
               </div>
