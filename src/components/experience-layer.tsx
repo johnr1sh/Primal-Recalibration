@@ -1,11 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { ArrowUp } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 export function ExperienceLayer() {
   const progressRef = useRef<HTMLDivElement>(null);
-  const [showBackToTop, setShowBackToTop] = useState(false);
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,17 +36,11 @@ export function ExperienceLayer() {
 
   useEffect(() => {
     let frame = 0;
-    let lastVisibility = false;
     const update = () => {
       frame = 0;
       const scrollable = document.documentElement.scrollHeight - window.innerHeight;
       const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
       progressRef.current?.style.setProperty('--reading-progress', String(progress));
-      const visible = window.scrollY > 560;
-      if (visible !== lastVisibility) {
-        lastVisibility = visible;
-        setShowBackToTop(visible);
-      }
     };
     const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
     schedule();
@@ -64,11 +56,6 @@ export function ExperienceLayer() {
   return (
     <>
       <div className="scroll-progress" ref={progressRef} aria-hidden="true"><span /></div>
-      <button className="back-to-top" type="button" aria-label="Back to top"
-        onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
-        hidden={!showBackToTop}>
-        <ArrowUp size={18} strokeWidth={1.8} />
-      </button>
     </>
   );
 }
