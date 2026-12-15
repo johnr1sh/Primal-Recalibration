@@ -45,3 +45,16 @@ Home, About, Coaching, Events, Specials, Insights and Contact. Published content
 - Set NEXT_PUBLIC_SITE_URL to the live domain.
 - Verify the domain in Google Search Console and submit /sitemap.xml.
 - Test enquiry handling, mobile layouts, page indexing and Core Web Vitals.
+
+
+## AI coding agents
+
+Repository-wide instructions for compatible coding agents are in [AGENTS.md](AGENTS.md). GitHub Copilot also receives the matching guidance from [.github/copilot-instructions.md](.github/copilot-instructions.md).
+
+The official [Base44 agent skills](https://github.com/base44/skills) can be installed when a task actually involves Base44:
+
+```bash
+npx skills add base44/skills
+```
+
+This repository is currently a Next.js + Supabase + Gemini project, not a Base44 app. The agent instructions deliberately prevent Base44-specific guidance from changing the existing architecture unless that is explicitly requested.
