@@ -1,10 +1,10 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Kind = "event" | "special" | "article";
-type View = "overview" | "bookings" | "messages" | "content" | "about";
+type View = "overview" | "bookings" | "messages" | "content" | "about" | "developer";
 type BookingStatus = "pending" | "confirmed" | "declined" | "completed";
 type MessageStatus = "new" | "in_progress" | "closed";
 type Entry = {
@@ -369,13 +369,14 @@ export default function AdminPage(){
     <button type="submit" className="button button-dark" disabled={busy}>{busy?"Signing in…":"Sign in"} <ArrowUpRight size={15}/></button></form></main>;
   if(!authorized)return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website.</p><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div></main>;
 
-  const pageTitles:Record<View,string>={overview:"Overview",bookings:"Bookings",messages:"Messages",content:"Website posts",about:"About page & PDF"};
+  const pageTitles:Record<View,string>={overview:"Overview",bookings:"Bookings",messages:"Messages",content:"Posts",about:"About",developer:"Developer"};
   const navItems:{id:View;label:string;icon:typeof LayoutDashboard;count?:number}[]=[
     {id:"overview",label:"Overview",icon:LayoutDashboard},
     {id:"bookings",label:"Bookings",icon:CalendarDays,count:pending.length},
     {id:"messages",label:"Messages",icon:Inbox,count:messages.filter(item=>item.status==="new").length},
-    {id:"content",label:"Website posts",icon:BookOpen},
-    {id:"about",label:"About & PDF",icon:FileText}
+    {id:"content",label:"Posts",icon:BookOpen},
+    {id:"about",label:"About",icon:FileText},
+    {id:"developer",label:"Developer",icon:Code2}
   ];
 
   return <main className="admin-screen admin-workspace">
@@ -405,7 +406,6 @@ export default function AdminPage(){
         </div>}
         <div className="admin-workspace-body">
           {view==="overview"&&<>
-            <div className="admin-overview-actions"><button type="button" className="admin-primary" onClick={()=>{changeView("content");newEntry();}}><Plus size={17}/> Add a post</button></div>
             <div className="admin-stat-grid">
               <button type="button" className="admin-stat-card" onClick={()=>changeView("bookings")}><span>Bookings to review</span><b>{pending.length}</b><small>Requests waiting for a response <ArrowUpRight size={13}/></small></button>
               <button type="button" className="admin-stat-card" onClick={()=>changeView("messages")}><span>New messages</span><b>{messages.filter(item=>item.status==="new").length}</b><small>Visitor enquiries to read <ArrowUpRight size={13}/></small></button>
@@ -625,6 +625,16 @@ export default function AdminPage(){
                 </div>
               </form>
             }
+          </>}
+          {view==="developer"&&<>
+            <section className="admin-panel-card admin-developer-card">
+              <div className="admin-panel-heading"><div><h3>John Rish Ladica</h3><p>Website developer</p></div></div>
+              <p className="admin-developer-description">For website updates or assistance, contact the developer directly.</p>
+              <div className="admin-developer-links">
+                <a className="admin-quick-action" href="mailto:hugesmil3@gmail.com"><Mail size={18}/><span><b>Email</b><small>hugesmil3@gmail.com</small></span><ArrowUpRight size={15}/></a>
+                <a className="admin-quick-action" href="https://johnrish.site" target="_blank" rel="noreferrer"><Code2 size={18}/><span><b>Portfolio</b><small>johnrish.site</small></span><ArrowUpRight size={15}/></a>
+              </div>
+            </section>
           </>}
           {dataLoading&&<div className="admin-loading-inline">Updating your website information…</div>}
         </div>
