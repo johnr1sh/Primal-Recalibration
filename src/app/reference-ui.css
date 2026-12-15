@@ -1096,3 +1096,31 @@ body:has(.admin-screen) .admin-screen { padding-top:max(22px,env(safe-area-inset
   .reference-brand-type b { letter-spacing: .06em; }
   .reference-brand-type small { letter-spacing: .06em; }
 }
+
+
+/* Mobile site menu: keep the full navigation list reachable inside the viewport. */
+@media (max-width: 700px) {
+  .reference-menu-backdrop {
+    box-sizing: border-box;
+    height: 100dvh;
+    align-items: stretch;
+  }
+  .reference-menu {
+    box-sizing: border-box;
+    height: calc(100dvh - 70px);
+    max-height: calc(100dvh - 70px);
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  .reference-menu nav {
+    min-height: max-content;
+  }
+  .reference-menu nav a {
+    min-height: 54px;
+    font-size: clamp(24px, 7vw, 29px);
+  }
+}
