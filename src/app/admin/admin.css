@@ -89,7 +89,7 @@
 .admin-pdf-current{display:flex;align-items:center;flex-wrap:wrap;gap:11px;grid-column:1/-1;padding-top:13px;border-top:1px solid rgba(16,37,54,.12);color:#526b52}
 .admin-pdf-current>span{display:grid;flex:1;gap:4px;min-width:120px}.admin-pdf-current b{color:#102536;font-size:11px}.admin-pdf-current small{color:rgba(16,37,54,.58);font-size:10px}
 .admin-pdf-current a,.admin-pdf-current button{display:inline-flex;align-items:center;gap:4px;padding:4px;border:0;background:transparent;color:#526b52;font-size:10px;text-decoration:underline}
-.admin-loading-inline{padding:8px 0;color:rgba(16,37,54,.55);font-size:10px;text-align:center}
+.admin-loading{display:grid;min-height:100vh;align-content:center;justify-items:center;gap:15px;padding:24px;color:#102536;font-size:12px;text-align:center}.admin-loading-gif{display:block;width:min(180px,48vw);height:auto;object-fit:contain}.admin-loading-inline{padding:8px 0;color:rgba(16,37,54,.55);font-size:10px;text-align:center}
 .admin-alert-stack{display:grid;gap:8px;padding-top:12px}.admin-alert{display:flex;align-items:center;gap:9px;padding:12px 14px;font-size:11px}
 .admin-alert button{display:grid;width:26px;height:26px;margin-left:auto;place-items:center;border:0;background:transparent;color:inherit}
 .admin-alert.success{border-left:2px solid #64775f;background:rgba(100,119,95,.12);color:#415b3e}.admin-alert.error{border-left:2px solid #a86642;background:rgba(168,102,66,.1);color:#78472f}
