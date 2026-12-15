@@ -318,8 +318,8 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
                 {statusChecked ? (ready ? 'AI assistant available' : 'Assistant temporarily offline') : 'Connecting…'}
               </small>
             </div>
-            <Link className="pc-book" href="/contact#booking" onClick={onNavigate}>Book</Link>
-            <button className="pc-close" id="pc-close" type="button" aria-label="Close chat" onClick={onNavigate}>
+            <Link className="pc-book" href="/contact#booking" onClick={() => setOpen(false)}>Book</Link>
+            <button className="pc-close" id="pc-close" type="button" aria-label="Close chat" onClick={() => setOpen(false)}>
               <X size={20} strokeWidth={1.8} />
             </button>
           </header>
