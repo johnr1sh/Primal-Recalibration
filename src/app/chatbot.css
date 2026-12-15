@@ -469,3 +469,15 @@
   .pc-icon-button { flex-basis: 46px; width: 46px; height: 46px; }
   .pc-foot { padding: 0 12px 8px; font-size: 10.5px; }
 }
+
+/* Keep the closed launcher anchored and tappable while the open panel owns the viewport. */
+@media (max-width: 600px) {
+  .primal-assistant:not(.is-open) {
+    inset: auto 14px max(14px, env(safe-area-inset-bottom)) auto;
+    width: 76px;
+    height: 76px;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+  .primal-assistant-launcher { pointer-events: auto; }
+}
