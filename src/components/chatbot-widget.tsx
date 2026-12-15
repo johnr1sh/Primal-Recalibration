@@ -208,7 +208,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
         body: JSON.stringify({
-          messages: nextMessages.slice(-12).map(({ role, text: messageText }) => ({
+          messages: nextMessages.slice(-MAX_SAVED_MESSAGES).map(({ role, text: messageText }) => ({
             role,
             text: messageText,
           })),
