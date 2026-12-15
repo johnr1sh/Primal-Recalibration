@@ -1,15 +1,22 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search, X, BookOpen } from 'lucide-react';
 import { EntryGrid } from '@/components/entry-list';
 import type { ContentEntry } from '@/lib/content';
 
 export function InsightsExplorer({ entries }: { entries: ContentEntry[] }) {
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [sort, setSort] = useState<'newest' | 'oldest' | 'title'>('newest');
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedQuery(query), 250);
+    return () => window.clearTimeout(timeout);
+  }, [query]);
+
   const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase();
+    const term = debouncedQuery.trim().toLocaleLowerCase();
     const result = entries.filter((entry) =>
       !term || [entry.title, entry.summary || '', entry.body || '']
         .some((value) => value.toLocaleLowerCase().includes(term))
@@ -20,7 +27,7 @@ export function InsightsExplorer({ entries }: { entries: ContentEntry[] }) {
       const bDate = new Date(b.published_at || b.created_at).getTime();
       return sort === 'newest' ? bDate - aDate : aDate - bDate;
     });
-  }, [entries, query, sort]);
+  }, [entries, debouncedQuery, sort]);
 
   return (
     <>
