@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import Image from 'next/image';
+import { isOptimizableSiteImage } from '@/lib/image-urls';
 import { ArrowUpRight, CalendarDays, MapPin } from 'lucide-react';
 import type { ContentListEntry, EntryType } from '@/lib/content';
 
@@ -19,7 +21,9 @@ export function EntryCard({ entry }: { entry: ContentListEntry }) {
     <article className="entry-card">
       <Link href={href} className="entry-image-link" aria-label={'Read ' + entry.title}>
         {entry.image_url
-          ? <img className="entry-image" src={entry.image_url} alt="" loading="lazy" decoding="async" />
+          ? isOptimizableSiteImage(entry.image_url)
+            ? <Image className="entry-image" src={entry.image_url} alt="" fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" loading="lazy" />
+            : <img className="entry-image" src={entry.image_url} alt="" loading="lazy" decoding="async" />
           : <div className="entry-image entry-image-empty" aria-hidden="true"><span>PR</span></div>}
         <span className="entry-image-arrow" aria-hidden="true"><ArrowUpRight size={19} /></span>
       </Link>
