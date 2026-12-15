@@ -84,7 +84,9 @@ export function CookieAnalytics() {
       utm_campaign: safeParam('utm_campaign'),
       device_type: deviceType(),
     };
-    void client.from('website_analytics_events').insert(payload);
+    void client.from('website_analytics_events').insert(payload).then(({ error }) => {
+      if (error) console.error('[Primal analytics] Page-view event was not saved:', error);
+    }).catch((caught: unknown) => console.error('[Primal analytics] Page-view request failed:', caught));
   }, [pathname, consent, ready]);
 
   useEffect(() => {
@@ -99,7 +101,9 @@ export function CookieAnalytics() {
       void client.from('website_analytics_events').insert({
         visitor_id: visitorId, session_id: sessionId, event_name: detail.eventName,
         page_path: pathname.slice(0, 300) || '/contact', device_type: deviceType(),
-      });
+      }).then(({ error }) => {
+        if (error) console.error('[Primal analytics] Booking conversion was not saved:', error);
+      }).catch((caught: unknown) => console.error('[Primal analytics] Booking conversion request failed:', caught));
     };
     window.addEventListener('primal-analytics-event', onCustomEvent);
     const onClick = (event: MouseEvent) => {
@@ -120,7 +124,9 @@ export function CookieAnalytics() {
         event_name: 'booking_cta_click',
         page_path: pathname.slice(0, 300) || '/',
         device_type: deviceType(),
-      });
+      }).then(({ error }) => {
+        if (error) console.error('[Primal analytics] Booking CTA event was not saved:', error);
+      }).catch((caught: unknown) => console.error('[Primal analytics] Booking CTA request failed:', caught));
     };
     document.addEventListener('click', onClick, true);
     return () => { document.removeEventListener('click', onClick, true); window.removeEventListener('primal-analytics-event', onCustomEvent); };

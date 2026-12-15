@@ -32,13 +32,25 @@ export function AnalyticsPanel() {
   const load = useCallback(async () => {
     if (!supabaseBrowser) { setError('The website database is unavailable.'); setLoading(false); return; }
     setLoading(true); setError('');
-    const since = new Date(Date.now() - range * 86400000).toISOString();
-    const { data, error: queryError } = await supabaseBrowser.from('website_analytics_events')
-      .select('id,visitor_id,session_id,event_name,page_path,referrer_domain,utm_source,utm_medium,utm_campaign,device_type,created_at')
-      .gte('created_at', since).order('created_at', { ascending: false }).limit(10000);
-    if (queryError) { setError('Analytics is not available yet. Apply the website analytics migration in Supabase, then refresh.'); setRows([]); }
-    else setRows((data || []) as EventRow[]);
-    setLoading(false);
+    try {
+      const since = new Date(Date.now() - range * 86400000).toISOString();
+      const { data, error: queryError } = await supabaseBrowser.from('website_analytics_events')
+        .select('id,visitor_id,session_id,event_name,page_path,referrer_domain,utm_source,utm_medium,utm_campaign,device_type,created_at')
+        .gte('created_at', since).order('created_at', { ascending: false }).limit(10000);
+      if (queryError) {
+        console.error('[Primal analytics] Failed to load events:', queryError);
+        setError('Analytics could not be loaded. Check your admin session and database connection, then refresh.');
+        setRows([]);
+        return;
+      }
+      setRows((data || []) as EventRow[]);
+    } catch (caught) {
+      console.error('[Primal analytics] Unexpected analytics error:', caught);
+      setError('Analytics could not be loaded. Check your connection, then try again.');
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
   }, [range]);
   useEffect(() => { void load(); }, [load]);
 
@@ -101,10 +113,10 @@ export function AnalyticsPanel() {
       </div>
       <div className="admin-analytics-grid">
         <section className="admin-panel-card"><div className="admin-panel-heading"><div><h3>Most visited pages</h3><p>Page views in the selected period.</p></div></div>
-          {stats.pages.length ? <div className="admin-analytics-bars">{stats.pages.map(([label,value])=><div className="admin-analytics-bar-row" key={label}><div><span>{label}</span><b>{number(value)}</b></div><i><span style={{width:(value/maxPage*100)+'%'}}/></i></div>)}</div> : <p className="admin-analytics-empty">No page-view data yet. Visitors must first accept optional analytics cookies.</p>}
+          {stats.pages.length ? <div className="admin-analytics-bars">{stats.pages.map(([label,value])=><div className="admin-analytics-bar-row" key={label}><div><span>{label}</span><b>{number(value)}</b></div><i><span style={{width:(value/maxPage*100)+'%'}}/></i></div>)}</div> : <p className="admin-analytics-empty">No page-view data yet. Open the public website, choose “Allow analytics”, then browse a few pages. Admin visits are intentionally excluded.</p>}
         </section>
         <section className="admin-panel-card"><div className="admin-panel-heading"><div><h3>Where visitors come from</h3><p>Campaign tags or referring website domain.</p></div></div>
-          {stats.sources.length ? <div className="admin-analytics-bars">{stats.sources.map(([label,value])=><div className="admin-analytics-bar-row" key={label}><div><span>{label}</span><b>{number(value)}</b></div><i><span style={{width:(value/maxSource*100)+'%'}}/></i></div>)}</div> : <p className="admin-analytics-empty">No source data yet.</p>}
+          {stats.sources.length ? <div className="admin-analytics-bars">{stats.sources.map(([label,value])=><div className="admin-analytics-bar-row" key={label}><div><span>{label}</span><b>{number(value)}</b></div><i><span style={{width:(value/maxSource*100)+'%'}}/></i></div>)}</div> : <p className="admin-analytics-empty">No source data yet. Traffic sources appear after consented public visits.</p>}
         </section>
         <section className="admin-panel-card"><div className="admin-panel-heading"><div><h3>Devices</h3><p>Broad device categories only.</p></div></div>
           {stats.devices.length ? <div className="admin-analytics-simple-list">{stats.devices.map(([label,value])=><div key={label}><span>{label}</span><b>{number(value)}</b></div>)}</div> : <p className="admin-analytics-empty">No device data yet.</p>}
