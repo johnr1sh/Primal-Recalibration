@@ -65,7 +65,7 @@ export function CookieAnalytics() {
   }, []);
 
   useEffect(() => {
-    if (!ready || consent !== 'accepted' || !supabaseBrowser) return;
+    if (pathname.startsWith('/admin') || !ready || consent !== 'accepted' || !supabaseBrowser) return;
     const client = supabaseBrowser;
     let visitorId = readCookie(VISITOR_KEY);
     if (!visitorId) { visitorId = uuid(); writeCookie(VISITOR_KEY, visitorId, CONSENT_DAYS * 86400); }
@@ -136,7 +136,7 @@ export function CookieAnalytics() {
     setSettingsOpen(false);
   }
 
-  if (!ready || (!settingsOpen && consent)) return null;
+  if (pathname.startsWith('/admin') || !ready || (!settingsOpen && consent)) return null;
   return (
     <aside className="pr-cookie-panel" role="dialog" aria-modal="false" aria-labelledby="pr-cookie-title">
       <div className="pr-cookie-copy">
