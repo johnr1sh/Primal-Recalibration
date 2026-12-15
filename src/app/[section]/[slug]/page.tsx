@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { siteImageSource, siteMedia } from "@/lib/site-media";
+import { isOptimizableSiteImage } from "@/lib/image-urls";
 import { ArrowDownToLine, ArrowLeft, ArrowUpRight, CalendarDays, Clock3, MapPin } from "lucide-react";
 import { getEntry, formatDate, EntryType } from "@/lib/content";
 import { ArticleActions } from "@/components/article-actions";
@@ -14,7 +14,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   const entry=await getEntry(type,slug);if(!entry)return {title:"Page not found"};
   const title=entry.seo_title||entry.title;const description=entry.seo_description||entry.summary||entry.title;
   return {title,description,alternates:{canonical:"/"+section+"/"+slug},openGraph:{
-    type:"article",title,description,images:[siteImageSource(entry.image_url,siteMedia.mountain)],
+    type:"article",title,description,images:entry.image_url?[entry.image_url]:[],
     ...(entry.published_at?{publishedTime:entry.published_at}:{}),...(entry.updated_at?{modifiedTime:entry.updated_at}:{})
   }};
 }
@@ -30,7 +30,7 @@ export default async function EntryDetail({params}:Props){
     <article className="detail-article">
       <h1>{entry.title}</h1>{entry.summary&&<p className="detail-summary">{entry.summary}</p>}
       {type==="article"&&<><div className="article-meta"><span><CalendarDays size={14}/>{entry.published_at?formatDate(entry.published_at):"Insight"}</span><span><Clock3 size={14}/>{readingMinutes} min read</span></div><ArticleActions title={entry.title}/></>}
-      <Image className="detail-cover" src={siteImageSource(entry.image_url,siteMedia.mountain)} alt={entry.title} width={1600} height={1000} sizes="(max-width: 768px) 100vw, 1000px" loading="lazy"/>
+      {entry.image_url&&(isOptimizableSiteImage(entry.image_url)?<Image className="detail-cover" src={entry.image_url} alt={entry.title} width={1600} height={1000} sizes="(max-width: 768px) 100vw, 1000px" loading="lazy"/>:<img className="detail-cover" src={entry.image_url} alt={entry.title} loading="lazy" decoding="async"/>)}
       {type==="event"&&<div className="detail-facts"><span><CalendarDays size={15}/>{formatDate(entry.starts_at,{weekday:"long",hour:"numeric",minute:"2-digit"})}</span>{entry.location&&<span><MapPin size={15}/>{entry.location}</span>}</div>}
       <div className="detail-prose">{paragraphs.map((paragraph,index)=><p key={index}>{paragraph}</p>)}</div>
       {entry.pdf_url&&<a className="reference-button reference-button-dark detail-pdf-link" href={entry.pdf_url} target="_blank" rel="noreferrer"><ArrowDownToLine size={16}/>{entry.pdf_name?"Open "+entry.pdf_name:"Download PDF"}</a>}

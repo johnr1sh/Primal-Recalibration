@@ -4,7 +4,6 @@
  */
 export function isOptimizableSiteImage(source:string|null|undefined):source is string{
   if(!source)return false;
-  if(source.startsWith('/')&&!source.startsWith('//'))return true;
   try{
     const imageUrl=new URL(source);
     if(imageUrl.protocol!=="https:")return false;

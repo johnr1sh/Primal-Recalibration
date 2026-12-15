@@ -4,7 +4,6 @@ import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCirc
 import { AnalyticsPanel } from '@/components/analytics-panel';
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { assertMaxLength, cleanMultilineText, cleanText, cleanUrl } from "@/lib/input";
-import { localizePublicImage, siteMedia } from "@/lib/site-media";
 
 type Kind = "event" | "special" | "article";
 type View = "overview" | "analytics" | "bookings" | "messages" | "content" | "about" | "developer";
@@ -28,17 +27,16 @@ type AboutContent = {
   values:{title:string;body:string}[]; pdf_title:string; pdf_description:string; pdf_url:string; pdf_name:string;
 };
 const DEFAULT_ABOUT:AboutContent = {
-  hero_title:"For the Dad, the Man,\nand the Leader You’re Becoming.",
-  hero_description:"The story behind The Primal Recalibration, the experiences that shaped it and the rebuilding that gave the work its purpose.",
-  hero_image_url:siteMedia.mountain,
-  founder_heading:"My story, in brief.",
+  hero_title:"A little space to\nrethink what matters.",
+  hero_description:"Purpose, presence and responsibility. A chance to look at where you are and decide how you want to move forward.",
+  hero_image_url:"https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg",
+  founder_heading:"Start with the life\nyou have now.",
   founder_paragraphs:[
-    "I grew up in country Queensland with all the right values—hard work, loyalty, grit—and built a life most men would be proud of.",
-    "Behind the strong exterior was a silent war: the pressure, buried emotions, childhood patterns, the collapse of my marriage and a family law battle that broke me open.",
-    "I hit rock bottom mentally, emotionally, spiritually and had to rebuild myself from the inside out.",
-    "Now I stand as a completely different man: clear, grounded, disciplined, and driven by purpose. The Primal Recalibration was born from that transformation."
+    "Life can set its own pace. Work, family, relationships and responsibilities keep asking for your attention. Over time, it can become difficult to hear what matters to you.",
+    "The Primal Recalibration creates room to look honestly at your direction, understand the patterns shaping your choices and reconnect with the values you want your life to reflect.",
+    "You do not need a perfect plan before starting. A first conversation is simply a chance to talk through where you are and what you would like to change."
   ],
-  portrait_image_url:siteMedia.founder,
+  portrait_image_url:"https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg",
   values_heading:"What matters\nin the work.",
   values:[
     {title:"Honesty",body:"A place to look clearly at what is happening, without pretending to have it all sorted."},
@@ -64,10 +62,7 @@ function AdminListSkeleton({rows=3}:{rows?:number}){
 }
 function normalizeAbout(value:unknown):AboutContent {
   const source=value&&typeof value==="object"?value as Partial<AboutContent>:{};
-  const merged={...DEFAULT_ABOUT,...source};
-  return {...merged,
-    hero_image_url:localizePublicImage(merged.hero_image_url,siteMedia.mountain),
-    portrait_image_url:localizePublicImage(merged.portrait_image_url,siteMedia.founder),
+  return {...DEFAULT_ABOUT,...source,
     founder_paragraphs:Array.isArray(source.founder_paragraphs)?source.founder_paragraphs:DEFAULT_ABOUT.founder_paragraphs,
     values:Array.isArray(source.values)&&source.values.length?source.values.map(item=>({title:String(item?.title||""),body:String(item?.body||"")})):DEFAULT_ABOUT.values};
 }
@@ -381,10 +376,10 @@ export default function AdminPage(){
         ...aboutForm,
         hero_title:assertMaxLength(cleanMultilineText(aboutForm.hero_title),"Main heading",160),
         hero_description:assertMaxLength(cleanMultilineText(aboutForm.hero_description),"Introduction",500),
-        hero_image_url:cleanUrl(aboutForm.hero_image_url||DEFAULT_ABOUT.hero_image_url,{allowRelative:true,httpsOnly:true}),
+        hero_image_url:cleanUrl(aboutForm.hero_image_url||DEFAULT_ABOUT.hero_image_url,{httpsOnly:true}),
         founder_heading:assertMaxLength(cleanMultilineText(aboutForm.founder_heading),"Founder heading",160),
         founder_paragraphs:aboutForm.founder_paragraphs.map(value=>assertMaxLength(cleanMultilineText(value),"Founder paragraph",3000)).filter(Boolean),
-        portrait_image_url:cleanUrl(aboutForm.portrait_image_url||DEFAULT_ABOUT.portrait_image_url,{allowRelative:true,httpsOnly:true}),
+        portrait_image_url:cleanUrl(aboutForm.portrait_image_url||DEFAULT_ABOUT.portrait_image_url,{httpsOnly:true}),
         values_heading:assertMaxLength(cleanMultilineText(aboutForm.values_heading),"Values heading",160),
         values:aboutForm.values.slice(0,3).map(value=>({
           title:assertMaxLength(cleanText(value.title),"Value title",60),

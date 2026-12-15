@@ -2,7 +2,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { isOptimizableSiteImage } from '@/lib/image-urls';
 
 type PageHeroProps = {
   title: ReactNode;
@@ -21,9 +20,21 @@ export function PageHero({
 }: PageHeroProps) {
   return (
     <section className={'editorial-hero editorial-hero-' + align}>
-      {image && (isOptimizableSiteImage(image)
-        ? <Image className="editorial-hero-image" src={image} alt={imageAlt} fill sizes="100vw" priority fetchPriority="high" />
-        : <img className="editorial-hero-image" src={image} alt={imageAlt} fetchPriority="high" decoding="async" />)}
+      {image && (() => {
+        let canOptimise = false;
+        try {
+          const host = new URL(image).hostname;
+          const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
+            ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+            : '';
+          canOptimise = host === 'theprimalrecalibration.com.au' || (!!supabaseHost && host === supabaseHost);
+        } catch {
+          canOptimise = false;
+        }
+        return canOptimise
+          ? <Image className="editorial-hero-image" src={image} alt={imageAlt} fill sizes="100vw" priority fetchPriority="high" />
+          : <img className="editorial-hero-image" src={image} alt={imageAlt} fetchPriority="high" decoding="async" />;
+      })()}
       <div className="editorial-hero-shade" aria-hidden="true" />
       <div className="editorial-hero-inner">
         <h1>{title}</h1>
