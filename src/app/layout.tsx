@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { SiteChrome } from '@/components/site-chrome';
+import { PublicSiteFooter, PublicSiteHeader } from '@/components/site-chrome';
 import { DeferredEnhancements } from '@/components/deferred-enhancements';
 import { CookieAnalytics } from '@/components/cookie-analytics';
 import './globals.css';
@@ -50,8 +50,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body id="top">
         <a className="skip-link" href="#main-content">Skip to content</a>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-        <SiteChrome />
+        <PublicSiteHeader />
         <div id="main-content" tabIndex={-1}>{children}</div>
+        <PublicSiteFooter />
         <DeferredEnhancements />
         <CookieAnalytics />
       </body>
