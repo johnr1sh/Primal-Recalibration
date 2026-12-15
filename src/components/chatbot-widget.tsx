@@ -336,7 +336,7 @@ export function ChatbotWidget() {
           aria-expanded="false"
           title="Chat with us"
         >
-          <img className="pc-launcher-art" src="/assistant-orbit.gif" width="42" height="42" alt="" aria-hidden="true" />
+          <img className="pc-launcher-art" src="/assistant-orbit.gif" width="72" height="72" alt="" aria-hidden="true" />
         </button>
       )}
     </div>
