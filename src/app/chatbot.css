@@ -516,9 +516,9 @@
   gap: 10px;
   margin: 4px auto 14px;
   transition:
-    grid-template-columns .68s cubic-bezier(.2,.8,.2,1),
-    gap .68s cubic-bezier(.2,.8,.2,1),
-    margin .68s cubic-bezier(.2,.8,.2,1);
+    grid-template-columns 1.45s cubic-bezier(.22,.72,.18,1),
+    gap 1.45s cubic-bezier(.22,.72,.18,1),
+    margin 1.45s cubic-bezier(.22,.72,.18,1);
 }
 .pc-conversation .pc-brand-avatar {
   display: block;
@@ -536,10 +536,10 @@
   background: transparent;
   box-shadow: none;
   transition:
-    width .68s cubic-bezier(.2,.8,.2,1),
-    height .68s cubic-bezier(.2,.8,.2,1),
-    flex-basis .68s cubic-bezier(.2,.8,.2,1),
-    transform .68s cubic-bezier(.2,.8,.2,1);
+    width 1.45s cubic-bezier(.22,.72,.18,1),
+    height 1.45s cubic-bezier(.22,.72,.18,1),
+    flex-basis 1.45s cubic-bezier(.22,.72,.18,1),
+    transform 1.45s cubic-bezier(.22,.72,.18,1);
 }
 
 .pc-conversation .pc-first-assistant-row .pc-bubble {
@@ -548,9 +548,9 @@
   max-width: min(92%, 540px);
   text-align: center;
   transition:
-    grid-column .68s cubic-bezier(.2,.8,.2,1),
-    text-align .35s ease,
-    max-width .5s ease;
+    grid-column 1.45s cubic-bezier(.22,.72,.18,1),
+    text-align .7s ease,
+    max-width .9s cubic-bezier(.22,.72,.18,1);
 }
 .pc-conversation-active .pc-first-assistant-row {
   grid-template-columns: 32px minmax(0, 1fr);
