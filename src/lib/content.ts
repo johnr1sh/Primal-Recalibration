@@ -27,13 +27,13 @@ function createPublicSupabaseClient(){
 const getCachedEntries=unstable_cache(
   async(entryType:EntryType,limit:number,includeBody:boolean):Promise<ContentListEntry[]>=>{
     const supabase=createPublicSupabaseClient();if(!supabase)return [];
-    const columns=includeBody
-      ?"id,entry_type,title,slug,summary,body,image_url,location,starts_at,published_at,created_at,updated_at"
-      :"id,entry_type,title,slug,summary,image_url,location,starts_at,published_at,created_at,updated_at";
-    let query=supabase.from("content_entries").select(columns).eq("entry_type",entryType).eq("published",true);
-    if(entryType==="event")query=query.or("starts_at.is.null,starts_at.gte."+new Date().toISOString()).order("starts_at",{ascending:true,nullsFirst:false});
-    else query=query.order("published_at",{ascending:false});
-    const {data,error}=await query.limit(limit);
+    const baseQuery=includeBody
+      ?supabase.from("content_entries").select("id,entry_type,title,slug,summary,body,image_url,location,starts_at,published_at,created_at,updated_at").eq("entry_type",entryType).eq("published",true)
+      :supabase.from("content_entries").select("id,entry_type,title,slug,summary,image_url,location,starts_at,published_at,created_at,updated_at").eq("entry_type",entryType).eq("published",true);
+    const orderedQuery=entryType==="event"
+      ?baseQuery.or("starts_at.is.null,starts_at.gte."+new Date().toISOString()).order("starts_at",{ascending:true,nullsFirst:false})
+      :baseQuery.order("published_at",{ascending:false});
+    const {data,error}=await orderedQuery.limit(limit);
     if(error){console.error("Content lookup failed:",error.message);return [];}
     return (data||[]) as ContentListEntry[];
   },
