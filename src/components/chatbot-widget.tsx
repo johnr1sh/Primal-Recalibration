@@ -94,8 +94,15 @@ export function ChatbotWidget() {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    window.requestAnimationFrame(() => inputRef.current?.focus());
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    if (window.matchMedia('(pointer: fine)').matches) {
+      window.requestAnimationFrame(() => inputRef.current?.focus());
+    }
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -240,9 +247,9 @@ export function ChatbotWidget() {
   }
 
   return (
-    <div className="primal-assistant">
+    <div className={`primal-assistant${open ? ' is-open' : ''}`}>
       {open && (
-        <section className="primal-assistant-panel" role="dialog" aria-label="Primal AI receptionist">
+        <section className="primal-assistant-panel" role="dialog" aria-modal="true" aria-label="Primal AI receptionist">
           <header className="pc-head">
             <div className="pc-avatar" aria-hidden="true">
               <img src={crest} alt="" />
@@ -265,7 +272,7 @@ export function ChatbotWidget() {
             <span>Tap the mic to talk, or type below</span>
           </div>
 
-          <div className="pc-log" ref={logRef} aria-live="polite" aria-relevant="additions text">
+          <div className={`pc-log${messages.length === 1 ? ' pc-log-welcome' : ''}`} ref={logRef} aria-live="polite" aria-relevant="additions text">
             {messages.map((message) => (
               <div className={'pc-row ' + (message.role === 'user' ? 'pc-user' : 'pc-bot')} key={message.id}>
                 {message.role === 'model' && (
@@ -284,13 +291,16 @@ export function ChatbotWidget() {
           </div>
 
           {messages.length === 1 && (
-            <div className="pc-chips" aria-label="Suggested questions">
-              {starters.map((starter) => (
-                <button className="pc-chip" key={starter} type="button" disabled={busy || !ready} onClick={() => void sendMessage(starter)}>
-                  {starter}
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="pc-chips" aria-label="Suggested questions">
+                {starters.map((starter) => (
+                  <button className="pc-chip" key={starter} type="button" disabled={busy || !ready} onClick={() => void sendMessage(starter)}>
+                    {starter}
+                  </button>
+                ))}
+              </div>
+              <div className="pc-welcome-spacer" aria-hidden="true" />
+            </>
           )}
 
           {(inputNotice || onlineNotice) && (
