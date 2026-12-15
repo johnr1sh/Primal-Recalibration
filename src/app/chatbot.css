@@ -481,3 +481,221 @@
   }
   .primal-assistant-launcher { pointer-events: auto; }
 }
+
+
+/* Diagonal reveal when the visitor opens the receptionist. */
+.primal-assistant-panel {
+  transform-origin: bottom right;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  animation: pc-diagonal-wipe .68s cubic-bezier(.2,.78,.18,1) both;
+}
+@keyframes pc-diagonal-wipe {
+  0% {
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    opacity: .98;
+    transform: scale(.985);
+  }
+  100% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* One shared logo element changes from a centered welcome mark into a compact
+   conversation-side identity. Padding and position animate together so it
+   feels like a continuous morph instead of swapping two separate images. */
+.pc-conversation {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+.pc-conversation .pc-orb-row {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 50%;
+  display: flex;
+  width: 100%;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition:
+    top .62s cubic-bezier(.2,.8,.2,1),
+    left .62s cubic-bezier(.2,.8,.2,1),
+    width .62s cubic-bezier(.2,.8,.2,1),
+    transform .62s cubic-bezier(.2,.8,.2,1);
+}
+.pc-conversation .pc-orb {
+  width: 88px;
+  height: 88px;
+  flex: 0 0 auto;
+  transition:
+    width .62s cubic-bezier(.2,.8,.2,1),
+    height .62s cubic-bezier(.2,.8,.2,1),
+    transform .68s cubic-bezier(.2,.8,.2,1);
+}
+.pc-conversation .pc-orb img {
+  transition:
+    border-radius .62s cubic-bezier(.2,.8,.2,1),
+    border-width .62s ease,
+    box-shadow .62s ease;
+}
+.pc-conversation .pc-orb:before,
+.pc-conversation .pc-orb:after {
+  transition:
+    inset .62s cubic-bezier(.2,.8,.2,1),
+    opacity .4s ease,
+    transform .62s cubic-bezier(.2,.8,.2,1);
+}
+.pc-conversation .pc-orb-row > span {
+  display: block;
+  max-height: 30px;
+  margin: 0;
+  color: rgba(238,244,255,.76);
+  font-size: 12px;
+  letter-spacing: .015em;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity .2s ease,
+    transform .35s ease,
+    max-height .35s ease,
+    margin .35s ease;
+}
+.pc-conversation .pc-log {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  padding: 126px 14px 14px;
+  transition:
+    padding .62s cubic-bezier(.2,.8,.2,1),
+    max-width .62s cubic-bezier(.2,.8,.2,1);
+}
+.pc-conversation-welcome .pc-log-welcome {
+  max-height: none;
+  overflow-y: auto;
+}
+.pc-conversation-welcome .pc-row.pc-bot {
+  justify-content: center;
+}
+.pc-conversation-welcome .pc-mini-avatar {
+  display: none;
+}
+.pc-conversation-welcome .pc-bubble {
+  max-width: 92%;
+  text-align: center;
+}
+.pc-conversation-active .pc-orb-row {
+  top: 15px;
+  left: 13px;
+  width: 46px;
+  transform: translateX(0);
+}
+.pc-conversation-active .pc-orb {
+  width: 46px;
+  height: 46px;
+  transform: rotate(-8deg) scale(.96);
+}
+.pc-conversation-active .pc-orb img {
+  border-width: 1.5px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.22);
+}
+.pc-conversation-active .pc-orb:before {
+  inset: -4px;
+  opacity: .35;
+  transform: rotate(35deg);
+}
+.pc-conversation-active .pc-orb:after {
+  inset: -7px;
+  opacity: .2;
+  transform: scale(.92);
+}
+.pc-conversation-active .pc-orb-row > span {
+  max-height: 0;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-5px);
+  overflow: hidden;
+}
+.pc-conversation-active .pc-log {
+  padding: 10px 14px 14px 70px;
+}
+.pc-conversation-active .pc-row {
+  max-width: 100%;
+}
+.pc-conversation-active .pc-bubble {
+  max-width: 100%;
+}
+.pc-conversation-active .pc-mini-avatar {
+  flex-basis: 23px;
+  width: 23px;
+  height: 23px;
+}
+.pc-welcome-spacer { display: none !important; }
+
+@media (max-width: 600px) {
+  .primal-assistant-panel {
+    transform-origin: bottom right;
+    animation-duration: .62s;
+  }
+  .pc-conversation .pc-orb-row {
+    top: 14px;
+  }
+  .pc-conversation .pc-orb {
+    width: 82px;
+    height: 82px;
+  }
+  .pc-conversation .pc-log {
+    padding: 120px 14px 12px;
+  }
+  .pc-conversation-active .pc-orb-row {
+    top: 14px;
+    left: 12px;
+    width: 43px;
+  }
+  .pc-conversation-active .pc-orb {
+    width: 43px;
+    height: 43px;
+  }
+  .pc-conversation-active .pc-log {
+    padding: 8px 12px 12px 64px;
+  }
+  .pc-conversation-welcome .pc-bubble {
+    max-width: 96%;
+  }
+  .pc-conversation-active .pc-bubble {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primal-assistant-panel {
+    clip-path: none;
+    animation: none;
+    transform: none;
+  }
+  .pc-conversation .pc-orb-row,
+  .pc-conversation .pc-orb,
+  .pc-conversation .pc-orb img,
+  .pc-conversation .pc-orb:before,
+  .pc-conversation .pc-orb:after,
+  .pc-conversation .pc-orb-row > span,
+  .pc-conversation .pc-log {
+    transition: none !important;
+  }
+}
