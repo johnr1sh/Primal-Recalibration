@@ -1110,3 +1110,9 @@
 @media(prefers-reduced-motion:reduce){
   .admin-about-spinner{animation:none}
 }
+
+/* Developer contact page */
+.admin-developer-card{max-width:760px}
+.admin-developer-description{margin:16px 0 4px;color:rgba(16,37,54,.68);font-size:12px;line-height:1.7}
+.admin-developer-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:760px){.admin-developer-links{grid-template-columns:1fr}}
