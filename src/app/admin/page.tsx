@@ -127,11 +127,37 @@ function useFilePreview(file:File|null){
   },[file]);
   return preview;
 }
+async function compressImageFile(file:File):Promise<File>{
+  if(!file.type.startsWith("image/")||typeof createImageBitmap!=="function")return file;
+  let bitmap:ImageBitmap|null=null;
+  try{
+    bitmap=await createImageBitmap(file);
+    const scale=Math.min(1,2200/Math.max(bitmap.width,bitmap.height));
+    const width=Math.max(1,Math.round(bitmap.width*scale));
+    const height=Math.max(1,Math.round(bitmap.height*scale));
+    const canvas=document.createElement("canvas");
+    canvas.width=width;canvas.height=height;
+    const context=canvas.getContext("2d");
+    if(!context)return file;
+    context.drawImage(bitmap,0,0,width,height);
+    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/webp",0.84));
+    if(!blob||blob.size>=file.size)return file;
+    const baseName=file.name.replace(/\.[^.]+$/,"")||"image";
+    return new File([blob],baseName+".webp",{type:"image/webp",lastModified:Date.now()});
+  }catch{
+    return file;
+  }finally{
+    bitmap?.close();
+  }
+}
 async function uploadMedia(file:File,folder:string){
   if(!supabaseBrowser)throw new Error("The website connection is unavailable.");
   const {ext,contentType}=validateMediaFile(file);
-  const path=folder+"/"+crypto.randomUUID()+"."+ext;
-  const {error}=await supabaseBrowser.storage.from("site-media").upload(path,file,{upsert:false,contentType,cacheControl:"3600"});
+  const optimisedFile=contentType==="application/pdf"?file:await compressImageFile(file);
+  const finalExtension=optimisedFile===file?ext:"webp";
+  const finalContentType=optimisedFile===file?contentType:"image/webp";
+  const path=folder+"/"+crypto.randomUUID()+"."+finalExtension;
+  const {error}=await supabaseBrowser.storage.from("site-media").upload(path,optimisedFile,{upsert:false,contentType:finalContentType,cacheControl:"3600"});
   if(error)throw error;
   return supabaseBrowser.storage.from("site-media").getPublicUrl(path).data.publicUrl;
 }
