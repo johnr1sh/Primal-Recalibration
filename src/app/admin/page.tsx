@@ -787,7 +787,7 @@ export default function AdminPage(){
                       </div>)}
                     </div>
                   </div>
-                </section>}}
+                </section>}
 
                 {aboutStep===3&&<section className="admin-about-section admin-about-pdf-section">
                   <div className="admin-about-section-heading">
@@ -819,7 +819,7 @@ export default function AdminPage(){
 
                 <div className="admin-about-savebar">
                   <div><span className={"admin-about-save-state"+(aboutHasChanges?" is-dirty":"")}><i aria-hidden="true"/>{aboutHasChanges?"Unsaved changes":"Your page is up to date"}</span><small>Step {aboutStep+1} of 4 · {["Page introduction","Founder story","Values","About PDF"][aboutStep]}</small></div>
-                  <div className="admin-about-save-actions">
+                  <div className={"admin-about-save-actions"+(aboutStep===0?" is-first-step":"")}>
                     <button type="button" className="admin-outline-action" onClick={discardAboutChanges} disabled={busy||!aboutHasChanges}>Discard</button>
                     {aboutStep>0&&<button type="button" className="admin-outline-action" onClick={()=>{setAboutStep(step=>Math.max(0,step-1));setError("");setNotice("");}} disabled={busy}>Back</button>}
                     {aboutStep<3?

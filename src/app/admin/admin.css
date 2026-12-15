@@ -732,8 +732,9 @@
     gap:10px;
     padding:12px;
   }
-  .admin-about-save-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .admin-about-save-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .admin-about-save-actions>button{width:100%;min-width:0;padding:0 8px}
+  .admin-about-save-actions:not(.is-first-step)>button:last-child{grid-column:1/-1}
 }
 @media(max-width:360px){
   .admin-about-image-field{grid-template-columns:86px minmax(0,1fr);gap:9px}
