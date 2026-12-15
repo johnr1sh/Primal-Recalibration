@@ -119,53 +119,6 @@
   cursor: pointer;
 }
 .pc-close:hover { opacity: 1; }
-.pc-orb-row {
-  display: grid;
-  flex: 0 0 auto;
-  justify-items: center;
-  gap: 5px;
-  padding: 5px 12px 9px;
-  transition: padding .35s;
-}
-.pc-orb {
-  position: relative;
-  width: 58px;
-  height: 58px;
-  overflow: visible;
-  border-radius: 50%;
-  animation: pc-orb-float 4.6s ease-in-out infinite;
-}
-.pc-orb img {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 2px solid rgba(255,255,255,.86);
-  border-radius: 50%;
-  background: #fff;
-  object-fit: contain;
-}
-.pc-orb:before {
-  position: absolute;
-  z-index: 0;
-  inset: -8px;
-  border: 1px dashed rgba(255,255,255,.2);
-  border-radius: 50%;
-  content: "";
-  animation: pc-orbit 18s linear infinite;
-}
-.pc-orb:after {
-  position: absolute;
-  z-index: 0;
-  inset: -15px;
-  border: 1px solid rgba(255,255,255,.13);
-  border-radius: 50%;
-  content: "";
-}
-@keyframes pc-orb-float { 50% { transform: translateY(-5px); } }
-@keyframes pc-orbit { to { transform: rotate(360deg); } }
-.pc-orb-row > span { display: none; color: #bfd0e6; font-size: 12.5px; }
 .pc-log {
   display: flex;
   flex: 1 1 0;
@@ -502,9 +455,29 @@
   }
 }
 
-/* One shared logo element changes from a centered welcome mark into a compact
-   conversation-side identity. Padding and position animate together so it
-   feels like a continuous morph instead of swapping two separate images. */
+
+/* Diagonal reveal when the visitor opens the receptionist. */
+.primal-assistant-panel {
+  transform-origin: bottom right;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  animation: pc-diagonal-wipe .68s cubic-bezier(.2,.78,.18,1) both;
+}
+@keyframes pc-diagonal-wipe {
+  0% {
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    opacity: .98;
+    transform: scale(.985);
+  }
+  100% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* The GIF is the assistant's real message avatar. It begins as the welcome
+   mark, then the same DOM element moves into the message's left-side avatar
+   slot as the conversation starts. No duplicate logo or fixed avatar rail. */
 .pc-conversation {
   position: relative;
   display: flex;
@@ -513,64 +486,6 @@
   min-height: 0;
   overflow: hidden;
   isolation: isolate;
-}
-.pc-conversation .pc-orb-row {
-  position: absolute;
-  z-index: 2;
-  top: 12px;
-  left: 50%;
-  display: flex;
-  width: 100%;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-items: center;
-  gap: 8px;
-  padding: 0;
-  transform: translateX(-50%);
-  pointer-events: none;
-  transition:
-    top .62s cubic-bezier(.2,.8,.2,1),
-    left .62s cubic-bezier(.2,.8,.2,1),
-    width .62s cubic-bezier(.2,.8,.2,1),
-    transform .62s cubic-bezier(.2,.8,.2,1);
-}
-.pc-conversation .pc-orb {
-  width: 88px;
-  height: 88px;
-  flex: 0 0 auto;
-  transition:
-    width .62s cubic-bezier(.2,.8,.2,1),
-    height .62s cubic-bezier(.2,.8,.2,1),
-    transform .68s cubic-bezier(.2,.8,.2,1);
-}
-.pc-conversation .pc-orb img {
-  transition:
-    border-radius .62s cubic-bezier(.2,.8,.2,1),
-    border-width .62s ease,
-    box-shadow .62s ease;
-}
-.pc-conversation .pc-orb:before,
-.pc-conversation .pc-orb:after {
-  transition:
-    inset .62s cubic-bezier(.2,.8,.2,1),
-    opacity .4s ease,
-    transform .62s cubic-bezier(.2,.8,.2,1);
-}
-.pc-conversation .pc-orb-row > span {
-  display: block;
-  max-height: 30px;
-  margin: 0;
-  color: rgba(238,244,255,.76);
-  font-size: 12px;
-  letter-spacing: .015em;
-  opacity: 1;
-  transform: translateY(0);
-  transition:
-    opacity .2s ease,
-    transform .35s ease,
-    max-height .35s ease,
-    margin .35s ease;
 }
 .pc-conversation .pc-log {
   position: relative;
@@ -581,59 +496,134 @@
   min-width: 0;
   min-height: 0;
   max-height: none;
-  padding: 126px 14px 14px;
-  transition:
-    padding .62s cubic-bezier(.2,.8,.2,1),
-    max-width .62s cubic-bezier(.2,.8,.2,1);
+  padding: 12px 14px 14px;
 }
-.pc-conversation-welcome .pc-log-welcome {
-  max-height: none;
+.pc-conversation-welcome .pc-log {
+  justify-content: center;
+  padding-top: 18px;
   overflow-y: auto;
 }
-.pc-conversation-welcome .pc-row.pc-bot {
-  justify-content: center;
+.pc-conversation-active .pc-log {
+  justify-content: flex-start;
+  padding: 12px 14px 14px;
 }
-.pc-conversation-welcome .pc-mini-avatar {
-  display: none;
+
+/* Grid tracks let the avatar travel from the centred welcome composition
+   into the first assistant message, rather than jumping to a separate rail. */
+.pc-conversation .pc-first-assistant-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: center;
+  align-self: stretch;
+  width: 100%;
+  gap: 10px;
+  margin: 4px auto 14px;
+  transition:
+    grid-template-columns .68s cubic-bezier(.2,.8,.2,1),
+    gap .68s cubic-bezier(.2,.8,.2,1),
+    margin .68s cubic-bezier(.2,.8,.2,1);
 }
-.pc-conversation-welcome .pc-bubble {
-  max-width: 92%;
+.pc-conversation .pc-brand-avatar {
+  position: relative;
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  flex: 0 0 88px;
+  width: 88px;
+  height: 88px;
+  place-items: center;
+  justify-self: center;
+  align-self: center;
+  overflow: visible;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 50%;
+  background: rgba(255,255,255,.035);
+  isolation: isolate;
+  box-shadow: 0 9px 28px rgba(0,0,0,.2);
+  transition:
+    width .68s cubic-bezier(.2,.8,.2,1),
+    height .68s cubic-bezier(.2,.8,.2,1),
+    flex-basis .68s cubic-bezier(.2,.8,.2,1),
+    border-width .5s ease,
+    box-shadow .5s ease,
+    transform .68s cubic-bezier(.2,.8,.2,1);
+}
+.pc-conversation .pc-brand-avatar::before,
+.pc-conversation .pc-brand-avatar::after {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+  transition:
+    inset .68s cubic-bezier(.2,.8,.2,1),
+    opacity .45s ease,
+    transform .68s cubic-bezier(.2,.8,.2,1);
+}
+.pc-conversation .pc-brand-avatar::before {
+  inset: -8px;
+  border: 1px dashed rgba(255,255,255,.32);
+  animation: pc-brand-orbit 18s linear infinite;
+}
+.pc-conversation .pc-brand-avatar::after {
+  inset: -15px;
+  border: 1px solid rgba(255,255,255,.14);
+}
+.pc-conversation .pc-brand-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+@keyframes pc-brand-orbit { to { transform: rotate(360deg); } }
+
+.pc-conversation .pc-first-assistant-row .pc-bubble {
+  grid-column: 1;
+  grid-row: 2;
+  max-width: min(92%, 540px);
   text-align: center;
+  transition:
+    grid-column .68s cubic-bezier(.2,.8,.2,1),
+    text-align .35s ease,
+    max-width .5s ease;
 }
-.pc-conversation-active .pc-orb-row {
-  top: 15px;
-  left: 13px;
-  width: 46px;
-  transform: translateX(0);
+.pc-conversation-active .pc-first-assistant-row {
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: end;
+  justify-items: stretch;
+  gap: 8px;
+  margin: 0 0 6px;
 }
-.pc-conversation-active .pc-orb {
-  width: 46px;
-  height: 46px;
-  transform: rotate(-8deg) scale(.96);
+.pc-conversation-active .pc-brand-avatar {
+  flex-basis: 32px;
+  width: 32px;
+  height: 32px;
+  align-self: end;
+  border-width: 1px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(0,0,0,.2);
+  transform: translateY(-1px) scale(.98);
 }
-.pc-conversation-active .pc-orb img {
-  border-width: 1.5px;
-  box-shadow: 0 5px 18px rgba(0,0,0,.22);
-}
-.pc-conversation-active .pc-orb:before {
+.pc-conversation-active .pc-brand-avatar::before {
   inset: -4px;
-  opacity: .35;
-  transform: rotate(35deg);
+  opacity: .45;
 }
-.pc-conversation-active .pc-orb:after {
+.pc-conversation-active .pc-brand-avatar::after {
   inset: -7px;
   opacity: .2;
   transform: scale(.92);
 }
-.pc-conversation-active .pc-orb-row > span {
-  max-height: 0;
-  margin: 0;
-  opacity: 0;
-  transform: translateY(-5px);
-  overflow: hidden;
-}
-.pc-conversation-active .pc-log {
-  padding: 10px 14px 14px 70px;
+.pc-conversation-active .pc-first-assistant-row .pc-bubble {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: stretch;
+  align-self: end;
+  max-width: 100%;
+  text-align: left;
 }
 .pc-conversation-active .pc-row {
   max-width: 100%;
@@ -641,44 +631,47 @@
 .pc-conversation-active .pc-bubble {
   max-width: 100%;
 }
-.pc-conversation-active .pc-mini-avatar {
-  flex-basis: 23px;
-  width: 23px;
-  height: 23px;
+.pc-conversation .pc-mini-avatar:not(.pc-brand-avatar) {
+  flex-basis: 24px;
+  width: 24px;
+  height: 24px;
 }
-.pc-welcome-spacer { display: none !important; }
+.pc-conversation .pc-mini-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 
 @media (max-width: 600px) {
   .primal-assistant-panel {
     transform-origin: bottom right;
     animation-duration: .62s;
   }
-  .pc-conversation .pc-orb-row {
-    top: 14px;
+  .pc-conversation-welcome .pc-log {
+    padding: 14px 12px 10px;
   }
-  .pc-conversation .pc-orb {
+  .pc-conversation-active .pc-log {
+    padding: 8px 12px 12px;
+  }
+  .pc-conversation .pc-brand-avatar {
+    flex-basis: 82px;
     width: 82px;
     height: 82px;
   }
-  .pc-conversation .pc-log {
-    padding: 120px 14px 12px;
+  .pc-conversation-active .pc-brand-avatar {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
   }
-  .pc-conversation-active .pc-orb-row {
-    top: 14px;
-    left: 12px;
-    width: 43px;
+  .pc-conversation-active .pc-first-assistant-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 7px;
   }
-  .pc-conversation-active .pc-orb {
-    width: 43px;
-    height: 43px;
-  }
-  .pc-conversation-active .pc-log {
-    padding: 8px 12px 12px 64px;
-  }
-  .pc-conversation-welcome .pc-bubble {
+  .pc-conversation .pc-first-assistant-row .pc-bubble {
     max-width: 96%;
   }
-  .pc-conversation-active .pc-bubble {
+  .pc-conversation-active .pc-first-assistant-row .pc-bubble {
     max-width: 100%;
   }
 }
@@ -689,13 +682,12 @@
     animation: none;
     transform: none;
   }
-  .pc-conversation .pc-orb-row,
-  .pc-conversation .pc-orb,
-  .pc-conversation .pc-orb img,
-  .pc-conversation .pc-orb:before,
-  .pc-conversation .pc-orb:after,
-  .pc-conversation .pc-orb-row > span,
-  .pc-conversation .pc-log {
+  .pc-conversation .pc-first-assistant-row,
+  .pc-conversation .pc-brand-avatar,
+  .pc-conversation .pc-brand-avatar::before,
+  .pc-conversation .pc-brand-avatar::after,
+  .pc-conversation .pc-first-assistant-row .pc-bubble {
     transition: none !important;
+    animation: none !important;
   }
 }

@@ -33,7 +33,7 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: SpeechRecognitionConstructor;
 };
 
-const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
+const assistantOrbit = '/assistant-orbit.gif';
 
 const starters = [
   'What is The Primal Recalibration?',
@@ -255,7 +255,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
         <section className="primal-assistant-panel" role="dialog" aria-modal="true" aria-label="Primal AI receptionist">
           <header className="pc-head">
             <div className="pc-avatar" aria-hidden="true">
-              <img src={crest} alt="" />
+              <img src={assistantOrbit} alt="" />
             </div>
             <div className="pc-title">
               <b>Primal · The Primal Recalibration</b>
@@ -271,23 +271,18 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
           </header>
 
           <div className={`pc-conversation ${hasConversation ? 'pc-conversation-active' : 'pc-conversation-welcome'}`}>
-            <div className="pc-orb-row" aria-hidden="true">
-              <div className="pc-orb"><img src={crest} alt="" /></div>
-              <span>Tap the mic to talk, or type below</span>
-            </div>
-
-            <div className={`pc-log${!hasConversation ? ' pc-log-welcome' : ''}`} ref={logRef} aria-live="polite" aria-relevant="additions text">
+              <div className={`pc-log${!hasConversation ? ' pc-log-welcome' : ''}`} ref={logRef} aria-live="polite" aria-relevant="additions text">
             {messages.map((message) => (
-              <div className={'pc-row ' + (message.role === 'user' ? 'pc-user' : 'pc-bot')} key={message.id}>
+              <div className={'pc-row ' + (message.role === 'user' ? 'pc-user' : 'pc-bot') + (message.id === 0 && message.role === 'model' ? ' pc-first-assistant-row' : '')} key={message.id}>
                 {message.role === 'model' && (
-                  <span className="pc-mini-avatar" aria-hidden="true"><img src={crest} alt="" /></span>
+                  <span className={`pc-mini-avatar${message.id === 0 ? ' pc-brand-avatar' : ''}`} aria-hidden="true"><img src={assistantOrbit} alt="" /></span>
                 )}
                 <div className="pc-bubble">{message.text}</div>
               </div>
             ))}
             {busy && (
               <div className="pc-row pc-bot" role="status" aria-label="Primal is typing">
-                <span className="pc-mini-avatar" aria-hidden="true"><img src={crest} alt="" /></span>
+                <span className="pc-mini-avatar" aria-hidden="true"><img src={assistantOrbit} alt="" /></span>
                 <div className="pc-typing"><i /><i /><i /></div>
               </div>
             )}
@@ -350,7 +345,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
           aria-expanded="false"
           title="Chat with us"
         >
-          <Image className="pc-launcher-art" src={crest} width={72} height={72} sizes="72px" alt="" aria-hidden="true" />
+          <Image className="pc-launcher-art" src={assistantOrbit} width={72} height={72} sizes="72px" alt="" aria-hidden="true" />
         </button>
       )}
     </div>

@@ -11,7 +11,7 @@ const ChatbotWidget = lazy(() =>
   import('@/components/chatbot-widget').then((module) => ({ default: module.ChatbotWidget })),
 );
 
-const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
+const assistantOrbit = '/assistant-orbit.gif';
 
 type IdleWindow = Window & {
   requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
@@ -79,7 +79,7 @@ export function DeferredEnhancements() {
             aria-expanded="false"
             title="Chat with us"
           >
-            <Image className="pc-launcher-art" src={crest} width={72} height={72} sizes="72px" alt="" aria-hidden="true" />
+            <Image className="pc-launcher-art" src={assistantOrbit} width={72} height={72} sizes="72px" alt="" aria-hidden="true" unoptimized />
           </button>
         </div>
       )}
