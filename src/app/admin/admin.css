@@ -119,3 +119,16 @@
 }
 @media(max-width:430px){.admin-list-controls{grid-template-columns:1fr}.admin-list-controls>select{width:100%}.admin-stat-grid{grid-template-columns:1fr 1fr}.admin-stat-card>b{font-size:30px}.admin-post-actions{justify-content:flex-start}.admin-record-contact{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.admin-navigation button{transition:none}}
+
+/* Consistent, considered geometry across the admin interface. */
+.admin-workspace,
+.admin-workspace *{border-radius:8px}
+.admin-brand-mark,.admin-pill,.admin-navigation button i{border-radius:999px}
+.admin-topbar{border-radius:10px}
+.admin-signout{border-radius:8px}
+.admin-posts-heading{align-items:center}
+@media(max-width:760px){
+  .admin-screen.admin-workspace{padding-top:12px}
+  .admin-topbar{border-radius:10px;margin:0 12px;min-height:76px}
+  .admin-workspace-body{padding-top:14px}
+}

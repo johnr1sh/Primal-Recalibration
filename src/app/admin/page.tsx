@@ -44,7 +44,7 @@ const DEFAULT_ABOUT:AboutContent = {
   pdf_title:"About The Primal Recalibration",pdf_description:"A printable introduction to the work and approach.",pdf_url:"",pdf_name:""
 };
 const KIND_NAMES:Record<Kind,string>={event:"Events",special:"Offers",article:"Insights"};
-const EMPTY_ENTRY=()=>({title:"",summary:"",body:"",location:"",starts_at:"",ends_at:"",image_url:"",pdf_url:"",pdf_name:"",cta_label:"",cta_url:"",seo_title:"",seo_description:"",published:false});
+const EMPTY_ENTRY=()=>({title:"",summary:"",body:"",location:"",starts_at:"",ends_at:"",image_url:"",pdf_url:"",pdf_name:"",cta_label:"",cta_url:"",seo_title:"",seo_description:"",published:true});
 function normalizeAbout(value:unknown):AboutContent {
   const source=value&&typeof value==="object"?value as Partial<AboutContent>:{};
   return {...DEFAULT_ABOUT,...source,
@@ -301,10 +301,10 @@ export default function AdminPage(){
         <nav className="admin-navigation" aria-label="Website management">
           {navItems.map(item=>{const Icon=item.icon;return <button key={item.id} type="button" className={view===item.id?"active":""} onClick={()=>changeView(item.id)} aria-current={view===item.id?"page":undefined}><Icon size={18}/><span>{item.label}</span>{item.count!==undefined&&item.count>0&&<i>{item.count}</i>}</button>;})}
         </nav>
-        <div className="admin-sidebar-bottom"><a href="/" target="_blank" rel="noreferrer">View website <ArrowUpRight size={14}/></a><button type="button" onClick={signOut}><LogOut size={16}/> Sign out</button></div>
+        
       </aside>
       <section className="admin-main-panel">
-        <header className="admin-topbar"><div><h1>{pageTitles[view]}</h1><p>Manage the website, conversations and content in one place.</p></div><div className="admin-topbar-actions"><a href="/" target="_blank" rel="noreferrer" className="admin-view-site">View website <ArrowUpRight size={15}/></a><button type="button" className="admin-signout" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div></header>
+        <header className="admin-topbar"><div><h1>{pageTitles[view]}</h1></div><div className="admin-topbar-actions"><a href="/" className="admin-signout" aria-label="Home" title="Home"><LayoutDashboard size={17}/></a><button type="button" className="admin-signout" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button></div></header>
         {(notice||error||dataError)&&<div className="admin-alert-stack">
           {notice&&<div className="admin-alert success" role="status"><CheckCircle2 size={17}/>{notice}<button type="button" onClick={()=>setNotice("")} aria-label="Dismiss message"><X size={15}/></button></div>}
           {(error||dataError)&&<div className="admin-alert error" role="alert">{error||dataError}<button type="button" onClick={()=>{setError("");setDataError("");}} aria-label="Dismiss error"><X size={15}/></button></div>}
@@ -360,10 +360,10 @@ export default function AdminPage(){
             </article>):<div className="admin-blank large"><MessageCircle size={25}/><h3>{messages.length?"No messages match this search.":"No messages yet."}</h3><p>Website enquiries will appear here.</p></div>}</div>
           </>}
           {view==="content"&&<>
-            <div className="admin-section-intro"><div><h2>Website posts</h2><p>Add an event, offer or article. Save a draft and publish when you are ready.</p></div><button type="button" className="admin-primary" onClick={newEntry}><Plus size={17}/> Add {contentKind==="event"?"event":contentKind==="special"?"offer":"article"}</button></div>
+            <div className="admin-section-intro admin-posts-heading"><div><h2>{contentKind==="event"?"Events":contentKind==="special"?"Offers":"Insights"}</h2></div><button type="button" className="admin-primary" onClick={newEntry}><Plus size={17}/> Add {contentKind==="event"?"event":contentKind==="special"?"offer":"article"}</button></div>
             <div className="admin-kind-tabs">{(["event","special","article"] as Kind[]).map(item=><button type="button" key={item} className={contentKind===item?"active":""} onClick={()=>{setContentKind(item);setEntryFormOpen(false);setEntryFilter("all");setSearch("");}}>{KIND_NAMES[item]}</button>)}</div>
             {entryFormOpen&&<form className="admin-edit-form" onSubmit={saveEntry}>
-              <div className="admin-form-heading"><div><h3>{editingEntry?"Edit post":"Create a post"}</h3><p>Fill in the details below. You can save without publishing.</p></div><button type="button" className="admin-icon-button" onClick={()=>setEntryFormOpen(false)} aria-label="Close editor"><X size={18}/></button></div>
+              <div className="admin-form-heading"><div><h3>{editingEntry?"Edit post":"Create a post"}</h3></div><button type="button" className="admin-icon-button" onClick={()=>setEntryFormOpen(false)} aria-label="Close editor"><X size={18}/></button></div>
               <div className="admin-form-grid">
                 <label className="wide">Title<input required maxLength={180} value={entryForm.title} onChange={event=>setEntryForm({...entryForm,title:event.target.value})} placeholder="Give this post a clear title"/></label>
                 <label className="wide">Short introduction<textarea rows={3} maxLength={350} value={entryForm.summary} onChange={event=>setEntryForm({...entryForm,summary:event.target.value})} placeholder="A short introduction visitors will see."/></label>
@@ -384,7 +384,7 @@ export default function AdminPage(){
                   <label>Search description<textarea rows={2} maxLength={160} value={entryForm.seo_description} onChange={event=>setEntryForm({...entryForm,seo_description:event.target.value})}/></label>
                 </div></details>
               </div>
-              <label className="admin-publish-check"><input type="checkbox" checked={entryForm.published} onChange={event=>setEntryForm({...entryForm,published:event.target.checked})}/><span><b>Publish this post</b><small>When turned on, visitors can see it on the website.</small></span></label>
+              <label className="admin-publish-check"><input type="checkbox" checked={!entryForm.published} onChange={event=>setEntryForm({...entryForm,published:!event.target.checked})}/><span><b>Save as draft</b><small>New posts publish automatically. Turn this on to keep the post private.</small></span></label>
               <div className="admin-form-actions"><button type="submit" className="admin-primary" disabled={busy}>{busy?"Saving…":editingEntry?"Save changes":"Save post"} <ArrowUpRight size={15}/></button><button type="button" className="admin-outline-action" onClick={()=>setEntryFormOpen(false)}>Cancel</button></div>
             </form>}
             <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search posts"/></label><select value={entryFilter} onChange={event=>setEntryFilter(event.target.value as typeof entryFilter)} aria-label="Filter posts"><option value="all">All posts</option><option value="published">Published</option><option value="draft">Drafts</option></select></div>
