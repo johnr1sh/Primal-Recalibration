@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { LoaderCircle, Mic, Send, X } from 'lucide-react';
@@ -46,9 +47,9 @@ const welcomeMessage: ChatMessage = {
   text: 'Hi. Welcome to The Primal Recalibration. What would you like to explore today?',
 };
 
-export function ChatbotWidget() {
+export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [ready, setReady] = useState(false);
   const [statusChecked, setStatusChecked] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([welcomeMessage]);
@@ -346,7 +347,7 @@ export function ChatbotWidget() {
           aria-expanded="false"
           title="Chat with us"
         >
-          <img className="pc-launcher-art" src="/assistant-orbit.gif" width="72" height="72" alt="" aria-hidden="true" />
+          <Image className="pc-launcher-art" src={crest} width={72} height={72} sizes="72px" alt="" aria-hidden="true" />
         </button>
       )}
     </div>
