@@ -314,7 +314,7 @@ export default function AdminPage(){
       const seoDescription=assertMaxLength(cleanText(entryForm.seo_description),"Search description",160);
       imageUrl=imageUrl?cleanUrl(imageUrl,{httpsOnly:true}):null;
       pdfUrl=pdfUrl?cleanUrl(pdfUrl,{httpsOnly:true}):null;
-      const safeCtaUrl=cleanUrl(entryForm.cta_url,{allowRelative:true});
+      const safeCtaUrl=cleanUrl(entryForm.cta_url,{allowRelative:true,httpsOnly:true});
       const safePdfName=pdfName?assertMaxLength(cleanText(pdfName),"PDF filename",255):null;
       const payload={
         entry_type:contentKind,title,slug:slugify(title),
