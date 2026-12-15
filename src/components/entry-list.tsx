@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, CalendarDays, MapPin } from 'lucide-react';
-import type { ContentEntry, EntryType } from '@/lib/content';
+import type { ContentListEntry, EntryType } from '@/lib/content';
 
 function formatDate(value: string | null) {
   if (!value) return 'Date to be announced';
@@ -11,7 +11,7 @@ function formatDate(value: string | null) {
 
 const paths: Record<EntryType, string> = { event: '/events', special: '/specials', article: '/insights' };
 
-export function EntryCard({ entry }: { entry: ContentEntry }) {
+export function EntryCard({ entry }: { entry: ContentListEntry }) {
   const href = paths[entry.entry_type] + '/' + entry.slug;
   const publishedDate = entry.published_at ? formatDate(entry.published_at) : null;
 
