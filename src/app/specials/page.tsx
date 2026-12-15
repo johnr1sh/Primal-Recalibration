@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { getEntries } from '@/lib/content';
 import { EntryGrid } from '@/components/entry-list';
 import { PageHero, EditorialSectionHeading } from '@/components/editorial';
+import { siteMedia } from '@/lib/site-media';
 
-const dusk = 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg';
+const dusk = siteMedia.nightSky;
 
 export const metadata: Metadata = {
   title: 'Offers',

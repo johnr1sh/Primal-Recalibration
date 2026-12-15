@@ -1,9 +1,14 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import { ContactForm } from './contact-form';
-import { ChevronDown } from 'lucide-react';
 import { PageHero } from '@/components/editorial';
+import { siteMedia } from '@/lib/site-media';
 
-export const metadata: Metadata = { title: 'Book a Conversation', description: 'Request an introductory coaching conversation with John England.' };
+export const metadata: Metadata = {
+  title: 'Free 20-Minute Clarity Call',
+  description: 'Book a free 20-minute clarity call with John England and talk through what is happening and what comes next.',
+};
 
 const bookingFaqs = [
   { question: 'Is my selected time automatically confirmed?', answer: 'No. This form sends a booking request. John will review your preferred date and time and contact you directly to confirm the conversation.' },
@@ -17,19 +22,40 @@ export default function ContactPage() {
   return (
     <main className="editorial-page">
       <PageHero
-        title={<>Make the first<br /><em>move.</em></>}
-        description="Request a conversation with John. Choose a time that suits you and he will get back to you to confirm the details."
-        image="https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg"
+        title={<>The 20-Minute<br /><em>Clarity Call.</em></>}
+        description="You don’t need to have it all figured out. Start with a conversation."
+        image={siteMedia.mountain}
+        imageAlt="A person looking towards the sunrise over mountains"
       />
-      <section className="booking-section" id="booking">
-        <div className="booking-section-inner">
-          <div className="booking-copy">
-            <h2>Start where<br /><em>you are.</em></h2>
-            <p>This is a request, not an automatically confirmed appointment. John will review your preferred time and contact you directly to confirm.</p>
-            <p>Online conversations are available across Australia.</p>
-            <div className="booking-note"><span>Before you send</span><p>A short note is enough. Please avoid including sensitive personal or medical information.</p></div>
+      <section className="owner-clarity-call">
+        <div className="owner-clarity-call-inner">
+          <div className="owner-clarity-call-copy">
+            <p className="owner-eyebrow owner-eyebrow-dark">A first conversation</p>
+            <h2>You don’t need to<br /><em>have it all figured out.</em></h2>
+            <p>If you’re mentally overloaded, exhausted, and stuck in your head—you’re not broken.</p>
+            <p>You’re likely just surviving every day.</p>
+            <p>This call is designed to help you slow things down and get clear.</p>
+            <ul>
+              <li>No pressure</li>
+              <li>No judgement</li>
+              <li>No fixing or analysing you</li>
+              <li>No obligation to continue</li>
+            </ul>
+            <blockquote>The goal is simple: help you feel calmer and leave with clear direction.</blockquote>
+            <p>We don’t start by digging into your past. We start by settling your nervous system so you can think clearly again. When that happens, change becomes possible.</p>
+            <div className="owner-clarity-call-actions">
+              <Link className="owner-button owner-button-gold" href="#booking">Book Your Free 20-Minute Clarity Call <ArrowUpRight size={17} /></Link>
+            </div>
           </div>
-          <ContactForm />
+          <div className="owner-booking-panel" id="booking">
+            <div className="booking-copy">
+              <h2>Choose a time<br /><em>to talk.</em></h2>
+              <p>This is a booking request. John will review your preferred time and contact you directly to confirm the conversation.</p>
+              <p>All coaching is delivered online via Zoom, so men anywhere in Australia can join.</p>
+              <div className="booking-note"><span>You don’t need to know what to say.</span><p>A short note about what you would like to discuss is enough.</p></div>
+            </div>
+            <ContactForm />
+          </div>
         </div>
       </section>
       <section className="booking-faq-section">

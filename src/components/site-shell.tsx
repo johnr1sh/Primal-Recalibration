@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, LockKeyhole, Menu, X } from 'lucide-react';
+import { siteMedia } from '@/lib/site-media';
 
 const navigation = [
   { href: '/', label: 'Home' },
@@ -15,7 +16,7 @@ const navigation = [
   { href: '/insights', label: 'Insights' },
 ];
 
-const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
+const crest = siteMedia.logo;
 
 function Brand({ priority = false }: { priority?: boolean }) {
   return (

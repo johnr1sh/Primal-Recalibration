@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { getEntries } from '@/lib/content';
 import { EntryGrid } from '@/components/entry-list';
-import { HomeExperience } from '@/components/home-experience';
-import { EditorialCTA, EditorialSectionHeading } from '@/components/editorial';
+import { HomeOwnerContent } from '@/components/owner-content';
+import { EditorialSectionHeading } from '@/components/editorial';
 
 export default async function HomePage() {
   const [events, specials, articles] = await Promise.all([
@@ -14,7 +14,7 @@ export default async function HomePage() {
 
   return (
     <main className="home-page">
-      <HomeExperience />
+      <HomeOwnerContent />
 
       {events.length > 0 && (
         <section className="home-content-section home-content-events">
@@ -61,13 +61,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <EditorialCTA
-        title={<>Your next step<br /><em>starts with a conversation.</em></>}
-        description="Talk with John about where you are, what matters and what you would like to change."
-        href="/contact#booking"
-        label="Request a conversation"
-        secondaryHref="/coaching"
-      />
+
     </main>
   );
 }

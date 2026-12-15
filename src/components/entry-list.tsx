@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { isOptimizableSiteImage } from '@/lib/image-urls';
 import { ArrowUpRight, CalendarDays, MapPin } from 'lucide-react';
 import type { ContentListEntry, EntryType } from '@/lib/content';
+import { siteImageSource, siteMedia } from '@/lib/site-media';
 
 function formatDate(value: string | null) {
   if (!value) return 'Date to be announced';
@@ -16,15 +16,12 @@ const paths: Record<EntryType, string> = { event: '/events', special: '/specials
 export function EntryCard({ entry }: { entry: ContentListEntry }) {
   const href = paths[entry.entry_type] + '/' + entry.slug;
   const publishedDate = entry.published_at ? formatDate(entry.published_at) : null;
+  const cardImage = siteImageSource(entry.image_url, siteMedia.mountain);
 
   return (
     <article className="entry-card">
       <Link href={href} className="entry-image-link" aria-label={'Read ' + entry.title}>
-        {entry.image_url
-          ? isOptimizableSiteImage(entry.image_url)
-            ? <Image className="entry-image" src={entry.image_url} alt="" fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" loading="lazy" />
-            : <img className="entry-image" src={entry.image_url} alt="" loading="lazy" decoding="async" />
-          : <div className="entry-image entry-image-empty" aria-hidden="true"><span>PR</span></div>}
+        <Image className="entry-image" src={cardImage} alt="" fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" loading="lazy" />
         <span className="entry-image-arrow" aria-hidden="true"><ArrowUpRight size={19} /></span>
       </Link>
       <div className="entry-card-copy">

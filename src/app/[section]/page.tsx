@@ -4,12 +4,13 @@ import { notFound } from 'next/navigation';
 import { getEntries, EntryType } from '@/lib/content';
 import { EntryGrid } from '@/components/entry-list';
 import { PageHero, EditorialSectionHeading } from '@/components/editorial';
+import { siteMedia } from '@/lib/site-media';
 
 const config: Record<string, { title: ReactNode; plainTitle: string; description: string; type: EntryType; image: string; sectionTitle: string }> = {
   events: {
     title: <>Events &<br /><em>experiences.</em></>, plainTitle: 'Events & experiences',
     description: 'Make time to step away from the everyday, connect with others and see things from a new perspective.',
-    type: 'event', image: 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg', sectionTitle: 'Upcoming dates',
+    type: 'event', image: siteMedia.mountain, sectionTitle: 'Upcoming dates',
   },
   specials: {
     title: <>Ways to<br /><em>begin.</em></>, plainTitle: 'Ways to begin',
@@ -19,7 +20,7 @@ const config: Record<string, { title: ReactNode; plainTitle: string; description
   insights: {
     title: <>Pause. Reflect.<br /><em>Move forward.</em></>, plainTitle: 'Pause. Reflect. Move forward.',
     description: 'Ideas and reflections to help bring more intention to the way you live and lead.',
-    type: 'article', image: 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg', sectionTitle: 'Recent writing',
+    type: 'article', image: siteMedia.nightSky, sectionTitle: 'Recent writing',
   },
 };
 

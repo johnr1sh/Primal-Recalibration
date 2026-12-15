@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { getEntries } from '@/lib/content';
 import { InsightsExplorer } from '@/components/insights-explorer';
 import { PageHero, EditorialSectionHeading } from '@/components/editorial';
+import { siteMedia } from '@/lib/site-media';
 
-const landscape = 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg';
+const landscape = siteMedia.mountain;
 
 export const metadata: Metadata = {
   title: 'Insights',
