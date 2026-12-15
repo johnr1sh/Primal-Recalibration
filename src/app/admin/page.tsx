@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, FilePlus2, FileText, Gift, ImagePlus, Inbox, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Kind = "event" | "special" | "article";
@@ -321,7 +321,7 @@ export default function AdminPage(){
             <button type="button" className="admin-mobile-menu-toggle" aria-label="Open navigation" aria-controls="admin-navigation" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(true)}><Menu size={19}/></button>
             <div><h1>{pageTitles[view]}</h1>{view==="overview"&&<p>Your website at a glance.</p>}</div>
           </div>
-          <div className="admin-topbar-actions"><a href="/" className="admin-signout" aria-label="Home" title="Home"><LayoutDashboard size={17}/></a><button type="button" className="admin-signout" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button></div>
+          <div className="admin-topbar-actions"><a href="/" className="admin-signout" aria-label="Home" title="Home"><Home size={17}/></a><button type="button" className="admin-signout" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button></div>
         </header>
         {(notice||error||dataError)&&<div className="admin-alert-stack">
           {notice&&<div className="admin-alert success" role="status"><CheckCircle2 size={17}/>{notice}<button type="button" onClick={()=>setNotice("")} aria-label="Dismiss message"><X size={15}/></button></div>}
