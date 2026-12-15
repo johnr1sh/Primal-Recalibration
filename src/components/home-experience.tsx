@@ -6,34 +6,34 @@ import { useEffect, useRef } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
 const media = {
-  hero: 'https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg',
-  portrait: 'https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg',
-  dusk: 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg',
-  landscape: 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg',
+  hero: '/f00622c04cfc615b02e777fc45040e58.jpg',
+  portrait: '/d0b611ade3732427be62683e63671d88.jpg',
+  dusk: '/c34648cd9d4470b1b05eab46a5856c72.jpg',
+  landscape: '/7abb7f7039c399a096d02814d36706be.jpg',
 };
 
 const storySteps = [
-  ['01', 'When everything keeps moving.', 'Work, family, relationships and responsibilities can leave very little room to hear what matters to you.'],
-  ['02', 'You can lose your own direction.', 'Old patterns and expectations can quietly begin to make your decisions for you.'],
-  ['03', 'Make room to slow down.', 'A grounded conversation gives you space to look honestly at what is happening, without needing every answer first.'],
-  ['04', 'Choose what comes next.', 'Reconnect with your values and take a practical step towards the life you want to lead.'],
+  ['01', 'When you carry it all.', 'The pressure to stay strong can leave little room to acknowledge what you are carrying.'],
+  ['02', 'When old patterns take over.', 'Buried emotions, childhood patterns and expectations can shape how you respond to pressure.'],
+  ['03', 'Rebuild from the inside out.', 'Identity, emotional regulation and purpose are part of the work of rebuilding a grounded direction.'],
+  ['04', 'Take the next step.', 'Reconnect with your values, take responsibility for your choices and move towards the man you want to become.'],
 ];
 
 const journey = [
   {
     number: '01',
-    title: <>Pause.<br /><em>Notice what is there.</em></>,
-    copy: 'Make room to recognise what has been taking your energy, attention and time.',
+    title: <>Identity reset.<br /><em>Know your patterns.</em></>,
+    copy: 'Recognise the beliefs and patterns that keep you stuck, and begin choosing a different response.',
   },
   {
     number: '02',
-    title: <>Look beneath<br /><em>the pattern.</em></>,
-    copy: 'Explore the habits, expectations and reactions shaping the way you move through life.',
+    title: <>Regulate.<br /><em>Respond with intention.</em></>,
+    copy: 'Build the ability to stay steady and focused rather than letting pressure dictate your reactions.',
   },
   {
     number: '03',
-    title: <>Choose your<br /><em>next step.</em></>,
-    copy: 'Reconnect with what matters and turn a clearer sense of direction into deliberate action.',
+    title: <>Activate your<br /><em>purpose.</em></>,
+    copy: 'Bring clarity, discipline and direction into the way you live, lead and show up every day.',
   },
 ];
 
@@ -259,7 +259,7 @@ export function HomeExperience() {
           <div className="plf-shade" aria-hidden="true" />
           <div className="plf-hero-copy" ref={heroCopyRef}>
             <h1 id="plf-home-title">Reclaim your<br /><em>fire.</em></h1>
-            <p>Purposeful coaching conversations for men ready to take an honest look at where they are and decide what comes next.</p>
+            <p>Men’s purpose and masculine leadership coaching for Australian men ready to reclaim their fire, rebuild their direction and lead with intention.</p>
             <div className="plf-hero-actions">
               <Link className="plf-button" href="/contact#booking">Start a conversation <ArrowUpRight size={18} /></Link>
               <Link className="plf-secondary-link" href="/coaching">Explore coaching <ArrowDownRight size={17} /></Link>
@@ -277,8 +277,8 @@ export function HomeExperience() {
 
       <section className="plf-intro plf-pad plf-story-layout" id="plf-intro" aria-labelledby="plf-intro-title">
         <div className="plf-story-heading plf-reveal">
-          <h2 id="plf-intro-title">Meet the moment<br /><em>you are in.</em></h2>
-          <p>Life can move quickly. Work, family, relationships and responsibilities keep asking for your attention. Over time, it can become difficult to hear what matters to you.</p>
+          <h2 id="plf-intro-title">The silent collapse<br /><em>nobody else sees.</em></h2>
+          <p>You can be doing everything for everyone and still feel disconnected from yourself. The first step is recognising what is happening beneath the surface.</p>
         </div>
         <ol className="plf-story-steps" aria-label="A path towards a deliberate next step">
           {storySteps.map(([number, title, copy]) => (

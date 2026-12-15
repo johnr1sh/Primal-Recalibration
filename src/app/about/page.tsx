@@ -1,27 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { isOptimizableSiteImage } from "@/lib/image-urls";
+import { isOptimizableSiteImage, localizeSiteImage } from "@/lib/image-urls";
 import { ArrowDownToLine, ArrowUpRight, FileText } from "lucide-react";
 import { PageHero, EditorialCTA } from "@/components/editorial";
 import { getSitePageContent } from "@/lib/content";
 
 const fallback={
-  hero_title:"A little space to\nrethink what matters.",
-  hero_description:"Purpose, presence and responsibility. A chance to look at where you are and decide how you want to move forward.",
-  hero_image_url:"https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg",
-  founder_heading:"Start with the life\nyou have now.",
+  hero_title:"For the Dad, the Man,\nand the Leader You’re Becoming.",
+  hero_description:"The story behind The Primal Recalibration, the experiences that shaped it and the rebuilding that gave the work its purpose.",
+  hero_image_url:"/7abb7f7039c399a096d02814d36706be.jpg",
+  founder_heading:"My story, in brief.",
   founder_paragraphs:[
-    "Life can set its own pace. Work, family, relationships and responsibilities keep asking for your attention. Over time, it can become difficult to hear what matters to you.",
-    "The Primal Recalibration creates room to look honestly at your direction, understand the patterns shaping your choices and reconnect with the values you want your life to reflect.",
-    "You do not need a perfect plan before starting. A first conversation is simply a chance to talk through where you are and what you would like to change."
+    "I grew up in country Queensland with all the right values: hard work, loyalty and grit. On the outside, I became the man everyone admired: reliable, capable and unshakeable.",
+    "Behind that strong exterior were buried emotions, childhood patterns and the pressure of always being the one who could handle anything. When my marriage collapsed, everything I had avoided came to the surface.",
+    "I hit rock bottom mentally, emotionally and spiritually, then began rebuilding my identity from the inside out. The journey was raw, slow and humbling.",
+    "Today, I am clearer, more grounded and driven by purpose. The Primal Recalibration was born from that transformation."
   ],
-  portrait_image_url:"https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg",
+  portrait_image_url:"/d0b611ade3732427be62683e63671d88.jpg",
   values_heading:"What matters\nin the work.",
   values:[
-    {title:"Honesty",body:"A place to look clearly at what is happening, without pretending to have it all sorted."},
-    {title:"Responsibility",body:"Notice the choices you can make and the way they shape your everyday life."},
-    {title:"Direction",body:"Reconnect with what matters and decide on a next step that feels real and workable."}
+    {title:"Honesty",body:"Be honest about the patterns, pressure and stories shaping your life."},
+    {title:"Responsibility",body:"Take ownership of the choices within your control and how you show up."},
+    {title:"Direction",body:"Build clarity, direction and practical steps grounded in what matters to you."}
   ],
   pdf_title:"",pdf_description:"",pdf_url:"",pdf_name:""
 };
@@ -30,20 +31,22 @@ function heading(value:string){
   const lines=value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   return <>{lines.map((line,index)=><span key={index}>{index>0&&<br/>}{index===lines.length-1?<em>{line}</em>:line}</span>)}</>;
 }
-export const metadata:Metadata={title:"About John England",description:"Meet John England and learn about the thinking behind The Primal Recalibration."};
+export const metadata:Metadata={title:"About John England",description:"Meet John England, the personal story behind The Primal Recalibration and the experiences that shaped his coaching work."};
 export default async function AboutPage(){
   const saved=await getSitePageContent<Partial<AboutContent>>("about");
   const page:AboutContent={...fallback,...(saved||{}),
     founder_paragraphs:Array.isArray(saved?.founder_paragraphs)?saved.founder_paragraphs:fallback.founder_paragraphs,
     values:Array.isArray(saved?.values)&&saved.values.length?saved.values:fallback.values
   };
+  const heroImage=localizeSiteImage(page.hero_image_url,"/7abb7f7039c399a096d02814d36706be.jpg");
+  const portraitImage=localizeSiteImage(page.portrait_image_url,"/d0b611ade3732427be62683e63671d88.jpg");
   return <main className="editorial-page">
-    <PageHero title={heading(page.hero_title)} description={page.hero_description} image={page.hero_image_url}/>
+    <PageHero title={heading(page.hero_title)} description={page.hero_description} image={heroImage}/>
     <section className="editorial-founder">
       <figure className="editorial-founder-photo">
-        {isOptimizableSiteImage(page.portrait_image_url)
-          ? <Image src={page.portrait_image_url} alt="John England outdoors in Queensland" width={900} height={1600} sizes="(max-width: 760px) 100vw, (max-width: 1200px) 50vw, 38vw" quality={75} loading="lazy"/>
-          : <img src={page.portrait_image_url} alt="John England outdoors in Queensland" loading="lazy" decoding="async"/>}
+        {isOptimizableSiteImage(portraitImage)
+          ? <Image src={portraitImage} alt="John England outdoors in Queensland" width={900} height={1600} sizes="(max-width: 760px) 100vw, (max-width: 1200px) 50vw, 38vw" quality={75} loading="lazy"/>
+          : <img src={portraitImage} alt="John England outdoors in Queensland" loading="lazy" decoding="async"/>}
         <figcaption>John England · Queensland, Australia</figcaption>
       </figure>
       <div className="editorial-founder-copy">
