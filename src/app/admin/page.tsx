@@ -705,7 +705,7 @@ export default function AdminPage(){
                   </div>
                   <p>Complete each section in order. Your changes will be published when you reach the final step and save.</p>
                 </div>
-                {aboutStep===0&&{aboutStep===0&&{aboutStep===1&&{aboutStep===2&&<section className="admin-about-section">
+                {aboutStep===0&&<section className="admin-about-section">
                   <div className="admin-about-section-heading">
                     <span>01 / INTRODUCTION</span>
                     <div><h3>Page introduction</h3><p>The first message and image visitors see on the About page.</p></div>
@@ -735,9 +735,9 @@ export default function AdminPage(){
                       </div>
                     </div>
                   </div>
-                </section>}}
+                </section>}
 
-                <section className="admin-about-section">
+                {aboutStep===1&&<section className="admin-about-section">
                   <div className="admin-about-section-heading">
                     <span>02 / FOUNDER</span>
                     <div><h3>Founder story</h3><p>Introduce John and explain the thinking behind the work.</p></div>
@@ -767,9 +767,9 @@ export default function AdminPage(){
                       </div>
                     </div>
                   </div>
-                </section>
+                </section>}
 
-                <section className="admin-about-section">
+                {aboutStep===2&&<section className="admin-about-section">
                   <div className="admin-about-section-heading">
                     <span>03 / VALUES</span>
                     <div><h3>What matters in the work</h3><p>These three points are displayed below the founder story.</p></div>
@@ -787,7 +787,7 @@ export default function AdminPage(){
                       </div>)}
                     </div>
                   </div>
-                </section>}
+                </section>}}
 
                 {aboutStep===3&&<section className="admin-about-section admin-about-pdf-section">
                   <div className="admin-about-section-heading">

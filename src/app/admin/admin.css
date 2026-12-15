@@ -477,6 +477,47 @@
   border:0;
   background:transparent;
 }
+.admin-about-wizard-progress{
+  display:grid;
+  gap:9px;
+  padding:15px 18px;
+  border:1px solid rgba(16,37,54,.12);
+  background:#f5efe4;
+}
+.admin-about-wizard-progress-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.admin-about-wizard-progress-heading>span{
+  color:#9a7b47;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.12em;
+}
+.admin-about-wizard-progress-heading>b{
+  color:#102536;
+  font:400 16px/1.2 Georgia,serif;
+  text-align:right;
+}
+.admin-about-wizard-progress-track{
+  height:5px;
+  overflow:hidden;
+  background:rgba(16,37,54,.1);
+}
+.admin-about-wizard-progress-track>span{
+  display:block;
+  height:100%;
+  background:#64775f;
+  transition:width .25s ease;
+}
+.admin-about-wizard-progress>p{
+  margin:0;
+  color:rgba(16,37,54,.58);
+  font-size:10px;
+  line-height:1.5;
+}
 .admin-about-section{
   display:grid;
   gap:18px;
@@ -662,7 +703,7 @@
 }
 .admin-about-savebar>div:first-child{display:grid;gap:5px;min-width:0}
 .admin-about-savebar>div:first-child>small{color:rgba(16,37,54,.57);font-size:10px;line-height:1.4}
-.admin-about-save-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.admin-about-save-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto;flex-wrap:wrap}
 .admin-about-save-actions>button{min-height:42px}
 .admin-about-save-actions>button:disabled{opacity:.42;cursor:not-allowed}
 
@@ -691,7 +732,7 @@
     gap:10px;
     padding:12px;
   }
-  .admin-about-save-actions{display:grid;grid-template-columns:1fr 1.5fr}
+  .admin-about-save-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .admin-about-save-actions>button{width:100%;min-width:0;padding:0 8px}
 }
 @media(max-width:360px){
