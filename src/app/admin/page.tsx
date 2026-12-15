@@ -424,7 +424,6 @@ export default function AdminPage(){
             </div>
           </>}
           {view==="bookings"&&<>
-            <div className="admin-section-intro"><div><h2>Booking requests</h2><p>Review a preferred time, then confirm or decline it. A request is not confirmed until you confirm it here and contact the person.</p></div></div>
             <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search a name, email or message"/></label><select value={bookingFilter} onChange={event=>setBookingFilter(event.target.value as typeof bookingFilter)} aria-label="Filter bookings"><option value="all">All bookings</option><option value="pending">Awaiting review</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="completed">Completed</option></select></div>
             <div className="admin-record-list">{filteredBookings.length?filteredBookings.map(item=>{
               const status=item.booking_status||"pending";const preferred=bookingTime(item);
