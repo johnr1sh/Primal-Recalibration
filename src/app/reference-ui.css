@@ -305,11 +305,11 @@
 .insights-search button { display:grid; width:34px; height:34px; place-items:center; border:0; background:transparent; color:var(--ink); }
 .insights-sort { display:flex; align-items:center; gap:10px; color:rgba(16,37,54,.7); font-size:12px; }
 .insights-sort select { min-height:48px; padding:0 35px 0 12px; border:1px solid rgba(16,37,54,.2); background:#fffdf8; color:var(--ink); }
-.insights-count { color:rgba(16,37,54,.62); font-size:12px; white-space:nowrap; }
+.insights-count { color:#4c555b; font-size:12px; white-space:nowrap; }
 .insights-empty { display:grid; justify-items:center; gap:13px; padding:65px 22px; border:1px solid rgba(16,37,54,.16); text-align:center; }
 .insights-empty h3 { margin:0; font:400 29px var(--serif); }
 .insights-empty p { margin:0; color:rgba(16,37,54,.65); }
-.insights-empty button { border:0; border-bottom:1px solid var(--moss); background:transparent; color:var(--moss); }
+.insights-empty button { border:0; border-bottom:1px solid #48614a; background:transparent; color:#48614a; }
 
 .detail-page { min-height:70vh; padding:140px var(--gutter) 110px; background:var(--cream); color:var(--ink); }
 .detail-top { max-width:1050px; margin:0 auto 36px; }
