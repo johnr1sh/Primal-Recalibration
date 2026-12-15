@@ -68,7 +68,10 @@ function allowRequest(key: string) {
 }
 
 export async function GET() {
-  return json({ ready: Boolean(process.env.GEMINI_API_KEY) });
+  return NextResponse.json(
+    { ready: Boolean(process.env.GEMINI_API_KEY) },
+    { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=120' } },
+  );
 }
 
 export async function POST(request: Request) {
