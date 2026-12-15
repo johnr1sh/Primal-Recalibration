@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     description: brandDescription,
     images: [{ url: crest, width: 800, height: 800, alt: 'The Primal Recalibration lion crest' }],
   },
-  twitter: { card: 'summary_large_image', title: brandTitle, description: 'Born of Fire. Forged in Purpose.', images: [crest] },
+  twitter: { card: 'summary_large_image', title: 'The Primal Recalibration', description: 'Born of Fire. Forged in Purpose.', images: [crest] },
   icons: { icon: [{ url: crest }], apple: [{ url: crest }] },
   robots: { index: true, follow: true },
 };
