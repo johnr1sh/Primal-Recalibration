@@ -41,7 +41,7 @@ const DEFAULT_ABOUT:AboutContent = {
     {title:"Responsibility",body:"Notice the choices you can make and the way they shape your everyday life."},
     {title:"Direction",body:"Reconnect with what matters and decide on a next step that feels real and workable."}
   ],
-  pdf_title:"About The Primal Recalibration",pdf_description:"A printable introduction to the work and approach.",pdf_url:"",pdf_name:""
+  pdf_title:"",pdf_description:"",pdf_url:"",pdf_name:""
 };
 const KIND_NAMES:Record<Kind,string>={event:"Events",special:"Offers",article:"Insights"};
 const EMPTY_ENTRY=()=>({title:"",summary:"",body:"",location:"",starts_at:"",ends_at:"",image_url:"",pdf_url:"",pdf_name:"",cta_label:"",cta_url:"",seo_title:"",seo_description:"",published:true});
@@ -85,15 +85,40 @@ function bookingMessage(item:Enquiry){
 }
 function statusLabel(value:BookingStatus){return ({pending:"Awaiting review",confirmed:"Confirmed",declined:"Declined",completed:"Completed"})[value];}
 function csvCell(value:unknown){let text=String(value??"");if(/^[=+\-@]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}
+const IMAGE_CONTENT_TYPES:Record<string,string>={
+  jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp"
+};
+function validateMediaFile(file:File){
+  const ext=(file.name.split(".").pop()||"").toLowerCase();
+  const contentType=ext==="pdf"?"application/pdf":IMAGE_CONTENT_TYPES[ext];
+  if(!contentType)throw new Error("Choose a JPG, PNG, WebP image or PDF file.");
+  if(file.type&&file.type!=="application/octet-stream"&&file.type!==contentType){
+    throw new Error("The selected file type does not match its filename. Choose a JPG, PNG, WebP image or PDF.");
+  }
+  if(file.size<=0)throw new Error("The selected file is empty.");
+  if(contentType==="application/pdf"&&file.size>15*1024*1024)throw new Error("PDF files must be smaller than 15 MB.");
+  if(contentType!=="application/pdf"&&file.size>6*1024*1024)throw new Error("Images must be smaller than 6 MB.");
+  return {ext,contentType};
+}
+function formatFileSize(bytes:number){
+  if(bytes<1024*1024)return Math.max(1,Math.round(bytes/1024))+" KB";
+  return (bytes/(1024*1024)).toFixed(1)+" MB";
+}
+function useFilePreview(file:File|null){
+  const [preview,setPreview]=useState("");
+  useEffect(()=>{
+    if(!file){setPreview("");return;}
+    const url=URL.createObjectURL(file);
+    setPreview(url);
+    return()=>URL.revokeObjectURL(url);
+  },[file]);
+  return preview;
+}
 async function uploadMedia(file:File,folder:string){
   if(!supabaseBrowser)throw new Error("The website connection is unavailable.");
-  const isImage=file.type.startsWith("image/"); const isPdf=file.type==="application/pdf";
-  if(!isImage&&!isPdf)throw new Error("Choose a JPG, PNG, WebP image or PDF file.");
-  if(isImage&&file.size>6*1024*1024)throw new Error("Images must be smaller than 6 MB.");
-  if(isPdf&&file.size>15*1024*1024)throw new Error("PDF files must be smaller than 15 MB.");
-  const ext=isPdf?"pdf":(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const {ext,contentType}=validateMediaFile(file);
   const path=folder+"/"+crypto.randomUUID()+"."+ext;
-  const {error}=await supabaseBrowser.storage.from("site-media").upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});
+  const {error}=await supabaseBrowser.storage.from("site-media").upload(path,file,{upsert:false,contentType,cacheControl:"3600"});
   if(error)throw error;
   return supabaseBrowser.storage.from("site-media").getPublicUrl(path).data.publicUrl;
 }
@@ -108,6 +133,8 @@ export default function AdminPage(){
   const [entries,setEntries]=useState<Entry[]>([]);
   const [enquiries,setEnquiries]=useState<Enquiry[]>([]);
   const [about,setAbout]=useState<AboutContent>(DEFAULT_ABOUT);
+  const [aboutLoaded,setAboutLoaded]=useState(false);
+  const [aboutFileInputKey,setAboutFileInputKey]=useState(0);
   const [dataLoading,setDataLoading]=useState(false);
   const [dataError,setDataError]=useState("");
   const [notice,setNotice]=useState("");
@@ -128,6 +155,8 @@ export default function AdminPage(){
   const [aboutPortraitFile,setAboutPortraitFile]=useState<File|null>(null);
   const [aboutPdfFile,setAboutPdfFile]=useState<File|null>(null);
   const [selectedMessage,setSelectedMessage]=useState<Enquiry|null>(null);
+  const aboutHeroPreview=useFilePreview(aboutHeroFile);
+  const aboutPortraitPreview=useFilePreview(aboutPortraitFile);
 
   const verify=useCallback(async()=>{
     if(!supabaseBrowser){setAuthorized(false);setChecking(false);return;}
@@ -139,7 +168,7 @@ export default function AdminPage(){
   },[]);
   const loadData=useCallback(async()=>{
     if(!supabaseBrowser||!authorized)return;
-    setDataLoading(true);setDataError("");
+    setDataLoading(true);setDataError("");setAboutLoaded(false);
     const [contentResult,enquiryResult,aboutResult]=await Promise.all([
       supabaseBrowser.from("content_entries").select("*").order("created_at",{ascending:false}).limit(300),
       supabaseBrowser.from("contact_enquiries").select("*").order("created_at",{ascending:false}).limit(300),
@@ -147,8 +176,11 @@ export default function AdminPage(){
     ]);
     if(contentResult.error)setDataError("We could not load website posts. Refresh and try again.");else setEntries((contentResult.data||[]) as Entry[]);
     if(enquiryResult.error)setDataError("We could not load bookings and messages. Refresh and try again.");else setEnquiries((enquiryResult.data||[]) as Enquiry[]);
-    if(aboutResult.error)setDataError("We could not load the About page. Other sections are still available.");else{
-      const next=normalizeAbout(aboutResult.data?.content);setAbout(next);setAboutForm(next);
+    if(aboutResult.error){
+      setAboutLoaded(false);
+      setDataError("We could not load the saved About page. The editor is locked to protect existing content.");
+    }else{
+      const next=normalizeAbout(aboutResult.data?.content);setAbout(next);setAboutForm(next);setAboutLoaded(true);
     }
     setDataLoading(false);
   },[authorized]);
@@ -238,18 +270,61 @@ export default function AdminPage(){
     setBusy(false);if(updateError)setError("We could not update this message. Please try again.");else{setNotice("Message status updated.");await loadData();}
   }
   async function saveAbout(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!supabaseBrowser)return;setBusy(true);setError("");setNotice("");
+    event.preventDefault();
+    if(!supabaseBrowser)return;
+    if(!aboutLoaded){setError("The saved About page has not loaded yet. Reload it before making changes.");return;}
+    const next:AboutContent={
+      ...aboutForm,
+      hero_title:aboutForm.hero_title.trim(),
+      hero_description:aboutForm.hero_description.trim(),
+      hero_image_url:aboutForm.hero_image_url.trim()||DEFAULT_ABOUT.hero_image_url,
+      founder_heading:aboutForm.founder_heading.trim(),
+      founder_paragraphs:aboutForm.founder_paragraphs.map(value=>value.trim()).filter(Boolean),
+      portrait_image_url:aboutForm.portrait_image_url.trim()||DEFAULT_ABOUT.portrait_image_url,
+      values_heading:aboutForm.values_heading.trim(),
+      values:aboutForm.values.slice(0,3).map(value=>({title:value.title.trim(),body:value.body.trim()})),
+      pdf_title:aboutForm.pdf_title.trim(),
+      pdf_description:aboutForm.pdf_description.trim(),
+      pdf_url:aboutForm.pdf_url.trim(),
+      pdf_name:aboutForm.pdf_name.trim()
+    };
+    if(!next.hero_title||!next.hero_description||!next.founder_heading){
+      setError("Complete the main heading, introduction and founder heading before saving.");
+      return;
+    }
+    if(!next.founder_paragraphs.length){
+      setError("Add at least one paragraph to the founder story.");
+      return;
+    }
+    if(!next.values.some(value=>value.title||value.body)){
+      setError("Add at least one point to the values section.");
+      return;
+    }
+    setBusy(true);setError("");setNotice("");
     try{
-      const next={...aboutForm};
       if(aboutHeroFile)next.hero_image_url=await uploadMedia(aboutHeroFile,"images/about");
       if(aboutPortraitFile)next.portrait_image_url=await uploadMedia(aboutPortraitFile,"images/about");
       if(aboutPdfFile){next.pdf_url=await uploadMedia(aboutPdfFile,"documents/about");next.pdf_name=aboutPdfFile.name;}
-      const {error:saveError}=await supabaseBrowser.from("site_pages").upsert({page_key:"about",content:next,published:true},{onConflict:"page_key"});
+      const {data:savedPage,error:saveError}=await supabaseBrowser
+        .from("site_pages")
+        .upsert({page_key:"about",content:next,published:true},{onConflict:"page_key"})
+        .select("content")
+        .single();
       if(saveError)throw saveError;
-      setAbout(next);setAboutForm(next);setAboutHeroFile(null);setAboutPortraitFile(null);setAboutPdfFile(null);
-      setNotice("The About page has been updated.");await loadData();
-    }catch(caught){setError(caught instanceof Error?caught.message:"We could not save the About page. Please try again.");}
-    finally{setBusy(false);}
+      const saved=normalizeAbout(savedPage?.content??next);
+      setAbout(saved);setAboutForm(saved);setAboutLoaded(true);
+      setAboutHeroFile(null);setAboutPortraitFile(null);setAboutPdfFile(null);
+      setAboutFileInputKey(value=>value+1);
+      setNotice("The About page has been saved and published.");
+    }catch(caught){
+      setError(caught instanceof Error?caught.message:"We could not save the About page. Please try again.");
+    }finally{setBusy(false);}
+  }
+  function discardAboutChanges(){
+    setAboutForm(about);
+    setAboutHeroFile(null);setAboutPortraitFile(null);setAboutPdfFile(null);
+    setAboutFileInputKey(value=>value+1);
+    setError("");setNotice("");
   }
   async function signOut(){
     if(!supabaseBrowser)return;const {error:signOutError}=await supabaseBrowser.auth.signOut();
@@ -264,6 +339,7 @@ export default function AdminPage(){
   const filteredEntries=entries.filter(item=>item.entry_type===contentKind&&(entryFilter==="all"||(entryFilter==="published"?item.published:!item.published))&&(!term||[item.title,item.summary||"",item.body||""].some(value=>value.toLowerCase().includes(term))));
   const filteredBookings=bookings.filter(item=>(bookingFilter==="all"||(item.booking_status||"pending")===bookingFilter)&&(!term||[item.name,item.email,item.phone||"",bookingMessage(item)].some(value=>value.toLowerCase().includes(term))));
   const filteredMessages=messages.filter(item=>(messageFilter==="all"||item.status===messageFilter)&&(!term||[item.name,item.email,item.phone||"",item.message].some(value=>value.toLowerCase().includes(term))));
+  const aboutHasChanges=aboutLoaded&&(JSON.stringify(aboutForm)!==JSON.stringify(about)||!!aboutHeroFile||!!aboutPortraitFile||!!aboutPdfFile);
 
   function exportMessages(){
     const columns=["name","email","phone","message","status","created_at"] as const;
@@ -414,34 +490,148 @@ export default function AdminPage(){
             </article>):<div className="admin-blank large"><BookOpen size={25}/><h3>{entries.some(item=>item.entry_type===contentKind)?"No posts match this search.":"Nothing here yet."}</h3><p>Add your first {contentKind==="special"?"offer":contentKind==="article"?"article":"event"} when you are ready.</p></div>}</div>
           </>}
           {view==="about"&&<>
-            <div className="admin-section-intro"><div><h2>About page and PDF</h2><p>Keep the introduction, founder details and downloadable profile current. Changes go live when saved.</p></div><a href="/about" target="_blank" rel="noreferrer" className="admin-outline-action">Preview page <ArrowUpRight size={15}/></a></div>
-            <form className="admin-edit-form" onSubmit={saveAbout}>
-              <div className="admin-form-heading"><div><h3>Page introduction</h3><p>Use a new line in a heading to control where it breaks.</p></div></div>
-              <div className="admin-form-grid">
-                <label className="wide">Main heading<textarea rows={2} value={aboutForm.hero_title} onChange={event=>setAboutForm({...aboutForm,hero_title:event.target.value})}/></label>
-                <label className="wide">Introduction<textarea rows={3} value={aboutForm.hero_description} onChange={event=>setAboutForm({...aboutForm,hero_description:event.target.value})}/></label>
-                <label className="wide">Main page photo <span className="admin-muted">(JPG, PNG or WebP · up to 6 MB)</span><span className="admin-file-control"><ImagePlus size={17}/>{aboutHeroFile?aboutHeroFile.name:"Replace main photo"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>setAboutHeroFile(event.target.files?.[0]||null)}/></span>{aboutForm.hero_image_url&&<small><a href={aboutForm.hero_image_url} target="_blank" rel="noreferrer">View current photo</a></small>}</label>
+            <div className="admin-about-page-head">
+              <div>
+                <span className="admin-about-eyebrow">WEBSITE CONTENT</span>
+                <h2>About page & PDF</h2>
+                <p>Edit the introduction, founder story, values and downloadable profile shown on your public About page.</p>
               </div>
-              <div className="admin-form-heading separated"><div><h3>Founder story</h3><p>Write one paragraph per blank line. Keep it natural and factual.</p></div></div>
-              <div className="admin-form-grid">
-                <label className="wide">Heading<textarea rows={2} value={aboutForm.founder_heading} onChange={event=>setAboutForm({...aboutForm,founder_heading:event.target.value})}/></label>
-                <label className="wide">Story<textarea rows={9} value={aboutForm.founder_paragraphs.join("\n\n")} onChange={event=>setAboutForm({...aboutForm,founder_paragraphs:event.target.value.split(/\n\s*\n/).map(line=>line.trim()).filter(Boolean)})}/></label>
-                <label className="wide">Founder photo <span className="admin-muted">(JPG, PNG or WebP · up to 6 MB)</span><span className="admin-file-control"><ImagePlus size={17}/>{aboutPortraitFile?aboutPortraitFile.name:"Replace founder photo"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>setAboutPortraitFile(event.target.files?.[0]||null)}/></span>{aboutForm.portrait_image_url&&<small><a href={aboutForm.portrait_image_url} target="_blank" rel="noreferrer">View current photo</a></small>}</label>
+              <div className="admin-about-head-actions">
+                <span className={"admin-about-save-state"+(aboutHasChanges?" is-dirty":"")}>
+                  <i aria-hidden="true"/>{aboutHasChanges?"Unsaved changes":"All changes saved"}
+                </span>
+                <a href="/about" target="_blank" rel="noreferrer" className="admin-outline-action">Preview page <ArrowUpRight size={15}/></a>
               </div>
-              <div className="admin-form-heading separated"><div><h3>What matters in the work</h3><p>These three points appear below the founder section.</p></div></div>
-              <div className="admin-form-grid">
-                <label className="wide">Section heading<textarea rows={2} value={aboutForm.values_heading} onChange={event=>setAboutForm({...aboutForm,values_heading:event.target.value})}/></label>
-                {aboutForm.values.slice(0,3).map((item,index)=><div className="admin-value-editor wide" key={index}><b>Point {index+1}</b><label>Title<input value={item.title} onChange={event=>setAboutForm({...aboutForm,values:aboutForm.values.map((value,position)=>position===index?{...value,title:event.target.value}:value)})}/></label><label>Description<textarea rows={2} value={item.body} onChange={event=>setAboutForm({...aboutForm,values:aboutForm.values.map((value,position)=>position===index?{...value,body:event.target.value}:value)})}/></label></div>)}
-              </div>
-              <div className="admin-form-heading separated"><div><h3>Downloadable About PDF</h3><p>Upload a PDF for visitors to open or save from the About page.</p></div></div>
-              <div className="admin-pdf-panel">
-                <label>Link title<input value={aboutForm.pdf_title} onChange={event=>setAboutForm({...aboutForm,pdf_title:event.target.value})} placeholder="About The Primal Recalibration"/></label>
-                <label>Short description<input value={aboutForm.pdf_description} onChange={event=>setAboutForm({...aboutForm,pdf_description:event.target.value})} placeholder="A printable introduction."/></label>
-                <label className="wide">PDF file <span className="admin-muted">(PDF only · up to 15 MB)</span><span className="admin-file-control"><Upload size={17}/>{aboutPdfFile?aboutPdfFile.name:aboutForm.pdf_name||"Choose a PDF document"}<input type="file" accept="application/pdf,.pdf" onChange={event=>setAboutPdfFile(event.target.files?.[0]||null)}/></span></label>
-                {aboutForm.pdf_url&&<div className="admin-pdf-current"><FileText size={20}/><span><b>{aboutForm.pdf_name||"About PDF"}</b><small>Currently available on the public About page.</small></span><a href={aboutForm.pdf_url} target="_blank" rel="noreferrer">Open <ArrowUpRight size={13}/></a><button type="button" onClick={()=>{setAboutForm({...aboutForm,pdf_url:"",pdf_name:""});setAboutPdfFile(null);}}>Remove</button></div>}
-              </div>
-              <div className="admin-form-actions"><button type="submit" className="admin-primary" disabled={busy}>{busy?"Saving page…":"Save About page"} <Check size={16}/></button><span>Changes become visible after saving.</span></div>
-            </form>
+            </div>
+            {!aboutLoaded?
+              <section className="admin-about-loading">
+                {dataLoading?
+                  <><span className="admin-about-spinner"/><b>Loading your saved About page</b><p>Your existing content is being retrieved before the editor opens.</p></>:
+                  <><FileText size={24}/><b>Your saved About content could not be loaded.</b><p>The editor is locked so the existing page cannot be overwritten with default content.</p><button type="button" className="admin-primary" onClick={()=>void loadData()} disabled={dataLoading}>Retry loading <ArrowUpRight size={15}/></button></>
+                }
+              </section>:
+              <form className="admin-edit-form admin-about-editor" onSubmit={saveAbout}>
+                <section className="admin-about-section">
+                  <div className="admin-about-section-heading">
+                    <span>01 / INTRODUCTION</span>
+                    <div><h3>Page introduction</h3><p>The first message and image visitors see on the About page.</p></div>
+                  </div>
+                  <div className="admin-about-fields">
+                    <label className="admin-about-field wide">Main heading
+                      <small>Use a new line to control the heading break. The final line receives the accent styling.</small>
+                      <textarea rows={2} value={aboutForm.hero_title} onChange={event=>setAboutForm({...aboutForm,hero_title:event.target.value})} required/>
+                    </label>
+                    <label className="admin-about-field wide">Introduction
+                      <small>A short explanation displayed directly below the main heading.</small>
+                      <textarea rows={3} value={aboutForm.hero_description} onChange={event=>setAboutForm({...aboutForm,hero_description:event.target.value})} required/>
+                    </label>
+                    <div className="admin-about-image-field">
+                      <div className="admin-about-image-preview hero">
+                        <img src={aboutHeroPreview||aboutForm.hero_image_url||DEFAULT_ABOUT.hero_image_url} alt="About page hero preview"/>
+                      </div>
+                      <div className="admin-about-image-controls">
+                        <b>Main page photo</b>
+                        <small>Landscape image · JPG, PNG or WebP · up to 6 MB.</small>
+                        <label className="admin-file-control"><ImagePlus size={17}/>{aboutHeroFile?aboutHeroFile.name:"Choose a replacement image"}<input key={"hero-"+aboutFileInputKey} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={event=>{const file=event.target.files?.[0]||null;try{if(file)validateMediaFile(file);setAboutHeroFile(file);setError("");}catch(caught){setAboutHeroFile(null);setAboutFileInputKey(value=>value+1);setError(caught instanceof Error?caught.message:"Choose a valid image.");}}}/></label>
+                        <div className="admin-about-file-meta">{aboutHeroFile?"Selected · "+formatFileSize(aboutHeroFile.size):"Current image is live until you save a replacement."}</div>
+                        <div className="admin-about-file-actions">
+                          {aboutForm.hero_image_url&&<a href={aboutForm.hero_image_url} target="_blank" rel="noreferrer">Open current image <ArrowUpRight size={12}/></a>}
+                          {aboutForm.hero_image_url!==DEFAULT_ABOUT.hero_image_url&&<button type="button" onClick={()=>{setAboutForm({...aboutForm,hero_image_url:DEFAULT_ABOUT.hero_image_url});setAboutHeroFile(null);setAboutFileInputKey(value=>value+1);}}>Use default image</button>}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="admin-about-section">
+                  <div className="admin-about-section-heading">
+                    <span>02 / FOUNDER</span>
+                    <div><h3>Founder story</h3><p>Introduce John and explain the thinking behind the work.</p></div>
+                  </div>
+                  <div className="admin-about-fields">
+                    <label className="admin-about-field wide">Founder heading
+                      <small>Use a new line when you want the heading to break.</small>
+                      <textarea rows={2} value={aboutForm.founder_heading} onChange={event=>setAboutForm({...aboutForm,founder_heading:event.target.value})} required/>
+                    </label>
+                    <label className="admin-about-field wide">Story
+                      <small>Separate paragraphs with a blank line. Each paragraph appears as a separate block on the page.</small>
+                      <textarea rows={8} value={aboutForm.founder_paragraphs.join("\n\n")} onChange={event=>setAboutForm({...aboutForm,founder_paragraphs:event.target.value.split(/\n\s*\n/).map(line=>line.trim()).filter(Boolean)})} required/>
+                    </label>
+                    <div className="admin-about-image-field">
+                      <div className="admin-about-image-preview portrait">
+                        <img src={aboutPortraitPreview||aboutForm.portrait_image_url||DEFAULT_ABOUT.portrait_image_url} alt="Founder photo preview"/>
+                      </div>
+                      <div className="admin-about-image-controls">
+                        <b>Founder photo</b>
+                        <small>Portrait or landscape image · JPG, PNG or WebP · up to 6 MB.</small>
+                        <label className="admin-file-control"><ImagePlus size={17}/>{aboutPortraitFile?aboutPortraitFile.name:"Choose a replacement image"}<input key={"portrait-"+aboutFileInputKey} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={event=>{const file=event.target.files?.[0]||null;try{if(file)validateMediaFile(file);setAboutPortraitFile(file);setError("");}catch(caught){setAboutPortraitFile(null);setAboutFileInputKey(value=>value+1);setError(caught instanceof Error?caught.message:"Choose a valid image.");}}}/></label>
+                        <div className="admin-about-file-meta">{aboutPortraitFile?"Selected · "+formatFileSize(aboutPortraitFile.size):"Current image is live until you save a replacement."}</div>
+                        <div className="admin-about-file-actions">
+                          {aboutForm.portrait_image_url&&<a href={aboutForm.portrait_image_url} target="_blank" rel="noreferrer">Open current image <ArrowUpRight size={12}/></a>}
+                          {aboutForm.portrait_image_url!==DEFAULT_ABOUT.portrait_image_url&&<button type="button" onClick={()=>{setAboutForm({...aboutForm,portrait_image_url:DEFAULT_ABOUT.portrait_image_url});setAboutPortraitFile(null);setAboutFileInputKey(value=>value+1);}}>Use default image</button>}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="admin-about-section">
+                  <div className="admin-about-section-heading">
+                    <span>03 / VALUES</span>
+                    <div><h3>What matters in the work</h3><p>These three points are displayed below the founder story.</p></div>
+                  </div>
+                  <div className="admin-about-fields">
+                    <label className="admin-about-field wide">Section heading
+                      <small>The heading above the three value cards.</small>
+                      <textarea rows={2} value={aboutForm.values_heading} onChange={event=>setAboutForm({...aboutForm,values_heading:event.target.value})}/>
+                    </label>
+                    <div className="admin-about-values-grid">
+                      {aboutForm.values.slice(0,3).map((item,index)=><div className="admin-about-value-card" key={index}>
+                        <span>POINT 0{index+1}</span>
+                        <label>Title<input value={item.title} onChange={event=>setAboutForm({...aboutForm,values:aboutForm.values.map((value,position)=>position===index?{...value,title:event.target.value}:value)})}/></label>
+                        <label>Description<textarea rows={3} value={item.body} onChange={event=>setAboutForm({...aboutForm,values:aboutForm.values.map((value,position)=>position===index?{...value,body:event.target.value}:value)})}/></label>
+                      </div>)}
+                    </div>
+                  </div>
+                </section>
+
+                <section className="admin-about-section admin-about-pdf-section">
+                  <div className="admin-about-section-heading">
+                    <span>04 / DOWNLOAD</span>
+                    <div><h3>About PDF</h3><p>Manage the optional document visitors can open or download from the founder section.</p></div>
+                  </div>
+                  <div className="admin-about-fields">
+                    <label className="admin-about-field">Download link title
+                      <small>The text used on the public download link.</small>
+                      <input value={aboutForm.pdf_title} onChange={event=>setAboutForm({...aboutForm,pdf_title:event.target.value})} placeholder="Download the About PDF"/>
+                    </label>
+                    <label className="admin-about-field">Short description
+                      <small>A sentence explaining what the PDF contains.</small>
+                      <input value={aboutForm.pdf_description} onChange={event=>setAboutForm({...aboutForm,pdf_description:event.target.value})} placeholder="A printable introduction to the work."/>
+                    </label>
+                    <div className="admin-about-pdf-upload">
+                      <div className="admin-about-pdf-icon"><FileText size={24}/></div>
+                      <div className="admin-about-pdf-copy">
+                        <b>{aboutPdfFile?aboutPdfFile.name:aboutForm.pdf_name||"No PDF selected"}</b>
+                        <small>{aboutPdfFile?"Selected · "+formatFileSize(aboutPdfFile.size)+" · Uploads when you save":aboutForm.pdf_url?"Currently published on the About page":"No download link is currently shown on the public page."}</small>
+                      </div>
+                      <label className="admin-file-control"><Upload size={16}/>{aboutPdfFile?"Choose another PDF":"Choose PDF"}<input key={"pdf-"+aboutFileInputKey} type="file" accept=".pdf,application/pdf" onChange={event=>{const file=event.target.files?.[0]||null;try{if(file)validateMediaFile(file);setAboutPdfFile(file);setError("");}catch(caught){setAboutPdfFile(null);setAboutFileInputKey(value=>value+1);setError(caught instanceof Error?caught.message:"Choose a valid PDF.");}}}/></label>
+                      {aboutPdfFile&&<button type="button" className="admin-about-remove-file" onClick={()=>{setAboutPdfFile(null);setAboutFileInputKey(value=>value+1);}}>Clear selection</button>}
+                      {!aboutPdfFile&&aboutForm.pdf_url&&<a className="admin-about-pdf-open" href={aboutForm.pdf_url} target="_blank" rel="noreferrer">Open current PDF <ArrowUpRight size={13}/></a>}
+                      {aboutForm.pdf_url&&<button type="button" className="admin-about-remove-file" onClick={()=>{setAboutForm({...aboutForm,pdf_url:"",pdf_name:""});setAboutPdfFile(null);setAboutFileInputKey(value=>value+1);}}>Remove from page</button>}
+                    </div>
+                  </div>
+                </section>
+
+                <div className="admin-about-savebar">
+                  <div><span className={"admin-about-save-state"+(aboutHasChanges?" is-dirty":"")}><i aria-hidden="true"/>{aboutHasChanges?"You have unsaved changes":"Your page is up to date"}</span><small>Save to publish your updates to the public About page.</small></div>
+                  <div className="admin-about-save-actions">
+                    <button type="button" className="admin-outline-action" onClick={discardAboutChanges} disabled={busy||!aboutHasChanges}>Discard</button>
+                    <button type="submit" className="admin-primary" disabled={busy||!aboutHasChanges}>{busy?"Saving page…":"Save About page"} <Check size={16}/></button>
+                  </div>
+                </div>
+              </form>
+            }
           </>}
           {dataLoading&&<div className="admin-loading-inline">Updating your website information…</div>}
         </div>
