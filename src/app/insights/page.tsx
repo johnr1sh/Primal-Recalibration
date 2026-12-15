@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function InsightsPage() {
-  const entries = await getEntries('article', 100);
+  const entries = await getEntries('article', 100, true);
   return (
     <main className="editorial-page">
       <PageHero
