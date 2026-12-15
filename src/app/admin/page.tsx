@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, FilePlus2, FileText, Gift, ImagePlus, Inbox, LayoutDashboard, LogOut, Mail, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, FilePlus2, FileText, Gift, ImagePlus, Inbox, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 type Kind = "event" | "special" | "article";
@@ -103,6 +103,7 @@ export default function AdminPage(){
   const [authorized,setAuthorized]=useState<boolean|null>(null);
   const [checking,setChecking]=useState(true);
   const [view,setView]=useState<View>("overview");
+  const [mobileNavOpen,setMobileNavOpen]=useState(false);
   const [contentKind,setContentKind]=useState<Kind>("event");
   const [entries,setEntries]=useState<Entry[]>([]);
   const [enquiries,setEnquiries]=useState<Enquiry[]>([]);
@@ -272,9 +273,16 @@ export default function AdminPage(){
     document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);setNotice("Downloaded "+filteredMessages.length+" message(s).");
   }
   function changeView(next:View){
-    setView(next);setSearch("");setNotice("");setError("");setEntryFormOpen(false);setDeleteEntryId(null);
+    setView(next);setMobileNavOpen(false);setSearch("");setNotice("");setError("");setEntryFormOpen(false);setDeleteEntryId(null);
     if(next!=="bookings")setBookingFilter("all");if(next!=="messages")setMessageFilter("all");
   }
+
+  useEffect(()=>{
+    if(!mobileNavOpen)return;
+    const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==="Escape")setMobileNavOpen(false);};
+    window.addEventListener("keydown",closeOnEscape);
+    return()=>window.removeEventListener("keydown",closeOnEscape);
+  },[mobileNavOpen]);
 
   if(checking)return <main className="admin-screen"><div className="admin-loading">Opening your website workspace…</div></main>;
   if(!supabaseBrowser)return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured. Please contact your website administrator.</p></div></main>;
@@ -296,22 +304,32 @@ export default function AdminPage(){
 
   return <main className="admin-screen admin-workspace">
     <div className="admin-app-shell">
-      <aside className="admin-sidebar">
-        <div className="admin-brand"><span className="admin-brand-mark">PR</span><div><b>The Primal Recalibration</b><small>Website workspace</small></div></div>
+      {mobileNavOpen&&<button type="button" className="admin-mobile-backdrop" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)} />}
+      <aside className={"admin-sidebar"+(mobileNavOpen?" is-open":"")} id="admin-navigation">
+        <div className="admin-brand">
+          <span className="admin-brand-mark">PR</span>
+          <div><b>The Primal Recalibration</b><small>Website workspace</small></div>
+          <button type="button" className="admin-drawer-close" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}><X size={19}/></button>
+        </div>
         <nav className="admin-navigation" aria-label="Website management">
           {navItems.map(item=>{const Icon=item.icon;return <button key={item.id} type="button" className={view===item.id?"active":""} onClick={()=>changeView(item.id)} aria-current={view===item.id?"page":undefined}><Icon size={18}/><span>{item.label}</span>{item.count!==undefined&&item.count>0&&<i>{item.count}</i>}</button>;})}
         </nav>
-        
       </aside>
       <section className="admin-main-panel">
-        <header className="admin-topbar"><div><h1>{pageTitles[view]}</h1></div><div className="admin-topbar-actions"><a href="/" className="admin-signout" aria-label="Home" title="Home"><LayoutDashboard size={17}/></a><button type="button" className="admin-signout" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button></div></header>
+        <header className="admin-topbar">
+          <div className="admin-topbar-title">
+            <button type="button" className="admin-mobile-menu-toggle" aria-label="Open navigation" aria-controls="admin-navigation" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(true)}><Menu size={19}/></button>
+            <div><h1>{pageTitles[view]}</h1>{view==="overview"&&<p>Your website at a glance.</p>}</div>
+          </div>
+          <div className="admin-topbar-actions"><a href="/" className="admin-signout" aria-label="Home" title="Home"><LayoutDashboard size={17}/></a><button type="button" className="admin-signout" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button></div>
+        </header>
         {(notice||error||dataError)&&<div className="admin-alert-stack">
           {notice&&<div className="admin-alert success" role="status"><CheckCircle2 size={17}/>{notice}<button type="button" onClick={()=>setNotice("")} aria-label="Dismiss message"><X size={15}/></button></div>}
           {(error||dataError)&&<div className="admin-alert error" role="alert">{error||dataError}<button type="button" onClick={()=>{setError("");setDataError("");}} aria-label="Dismiss error"><X size={15}/></button></div>}
         </div>}
         <div className="admin-workspace-body">
           {view==="overview"&&<>
-            <div className="admin-welcome"><div><h2>Welcome to your website.</h2><p>Everything you need to keep things up to date is here.</p></div><button type="button" className="admin-primary" onClick={()=>{setView("content");newEntry();}}><Plus size={17}/> Add a post</button></div>
+            <div className="admin-overview-actions"><button type="button" className="admin-primary" onClick={()=>{changeView("content");newEntry();}}><Plus size={17}/> Add a post</button></div>
             <div className="admin-stat-grid">
               <button type="button" className="admin-stat-card" onClick={()=>changeView("bookings")}><span>Bookings to review</span><b>{pending.length}</b><small>Requests waiting for a response <ArrowUpRight size={13}/></small></button>
               <button type="button" className="admin-stat-card" onClick={()=>changeView("messages")}><span>New messages</span><b>{messages.filter(item=>item.status==="new").length}</b><small>Visitor enquiries to read <ArrowUpRight size={13}/></small></button>
