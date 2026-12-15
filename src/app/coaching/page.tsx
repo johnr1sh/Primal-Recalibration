@@ -29,6 +29,19 @@ export default function CoachingPage() {
           <Link className="reference-button reference-button-dark" href="/contact#booking">Enquire about coaching <ArrowUpRight size={16} /></Link>
         </div>
       </section>
+      <section className="coaching-process">
+        <div className="coaching-process-inner">
+          <div className="coaching-process-heading">
+            <h2>What happens after<br/><em>you reach out.</em></h2>
+            <p>There is no need to arrive with a complete plan. The first step is simply a conversation about where you are and what you would like to explore.</p>
+          </div>
+          <div className="coaching-process-grid">
+            <article><span>01</span><h3>Start with a conversation.</h3><p>Share what has brought you here, ask questions and get a clearer sense of whether coaching feels like a useful fit.</p></article>
+            <article><span>02</span><h3>Make space to understand.</h3><p>If you decide to continue, explore the patterns, responsibilities and priorities shaping your current situation.</p></article>
+            <article><span>03</span><h3>Choose a next step.</h3><p>Identify a practical direction to work towards. The format and focus can be discussed with John based on your circumstances.</p></article>
+          </div>
+        </div>
+      </section>
       <section className="coaching-principles">
         <div className="coaching-principles-inner">
           <h2>A useful place<br /><em>to begin.</em></h2>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownToLine, ArrowUpRight } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, FileText } from "lucide-react";
 import { PageHero, EditorialCTA } from "@/components/editorial";
 import { getSitePageContent } from "@/lib/content";
 
@@ -43,8 +43,25 @@ export default async function AboutPage(){
         <h2>{heading(page.founder_heading)}</h2>
         {page.founder_paragraphs.map((paragraph,index)=><p key={index}>{paragraph}</p>)}
         <Link className="reference-button reference-button-dark" href="/contact#booking">Talk with John <ArrowUpRight size={16}/></Link>
-        {page.pdf_url&&<a className="reference-button reference-button-light about-pdf-link" href={page.pdf_url} target="_blank" rel="noreferrer"><ArrowDownToLine size={16}/>{page.pdf_title||"Download the About PDF"}</a>}
-        {page.pdf_url&&page.pdf_description&&<small className="about-pdf-description">{page.pdf_description}</small>}
+        {page.pdf_url&&(()=>{
+          const downloadUrl=page.pdf_url+(page.pdf_url.includes("?")?"&":"?")+"download="+encodeURIComponent(page.pdf_name||"about-the-primal-recalibration.pdf");
+          return <aside className="about-pdf-resource" aria-label="Downloadable introduction">
+            <div className="about-pdf-resource-icon"><FileText size={25}/></div>
+            <div className="about-pdf-resource-copy">
+              <h3>{page.pdf_title||"A personal introduction"}</h3>
+              <p>{page.pdf_description||"Read or save this introduction to The Primal Recalibration."}</p>
+              <div className="about-pdf-resource-actions">
+                <a className="reference-button reference-button-dark" href={page.pdf_url} target="_blank" rel="noreferrer">Read PDF <ArrowUpRight size={15}/></a>
+                <a className="about-pdf-download" href={downloadUrl}>Download <ArrowDownToLine size={15}/></a>
+              </div>
+            </div>
+            <details className="about-pdf-preview">
+              <summary>Preview document</summary>
+              <iframe src={page.pdf_url} title={page.pdf_title||"The Primal Recalibration PDF"} loading="lazy"/>
+              <a href={page.pdf_url} target="_blank" rel="noreferrer">Open the PDF in a new tab <ArrowUpRight size={13}/></a>
+            </details>
+          </aside>;
+        })()}
       </div>
     </section>
     <section className="editorial-values"><div className="editorial-values-inner">

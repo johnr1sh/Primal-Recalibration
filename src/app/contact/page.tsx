@@ -9,6 +9,7 @@ const bookingFaqs = [
   { question: 'Is my selected time automatically confirmed?', answer: 'No. This form sends a booking request. John will review your preferred date and time and contact you directly to confirm the conversation.' },
   { question: 'Can I request an online conversation?', answer: 'Yes. Online conversations are available across Australia. You can mention your preference in the form.' },
   { question: 'What should I include in my message?', answer: 'A short note about what you would like to discuss is enough. You do not need to have everything figured out before getting in touch.' },
+  { question: 'What if I am not ready to book?', answer: 'Choose Ask a question in the form instead. You can send a general enquiry without selecting a date or time.' },
   { question: 'Which time zone should I use?', answer: 'Please select your preferred time in Queensland local time (AEST, UTC+10). Queensland does not change clocks for daylight saving.' },
 ];
 
