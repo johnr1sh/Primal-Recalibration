@@ -41,8 +41,8 @@ function renderMessageText(value: string, onNavigate: () => void) {
   const pathPattern = /(\/contact#booking|\/coaching|\/about)/g;
   return value.split(pathPattern).map((part, index) => {
     if (part === '/coaching') return <Link key={index} href="/coaching" onClick={onNavigate}>coaching page</Link>;
-    if (part === '/about') return <Link key={index} href="/about" onClick={() => setOpen(false)}>about page</Link>;
-    if (part === '/contact#booking') return <Link key={index} href="/contact#booking" onClick={() => setOpen(false)}>booking form</Link>;
+    if (part === '/about') return <Link key={index} href="/about" onClick={onNavigate}>about page</Link>;
+    if (part === '/contact#booking') return <Link key={index} href="/contact#booking" onClick={onNavigate}>booking form</Link>;
     return part;
   });
 }
@@ -318,8 +318,8 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
                 {statusChecked ? (ready ? 'AI assistant available' : 'Assistant temporarily offline') : 'Connecting…'}
               </small>
             </div>
-            <Link className="pc-book" href="/contact#booking" onClick={() => setOpen(false)}>Book</Link>
-            <button className="pc-close" id="pc-close" type="button" aria-label="Close chat" onClick={() => setOpen(false)}>
+            <Link className="pc-book" href="/contact#booking" onClick={onNavigate}>Book</Link>
+            <button className="pc-close" id="pc-close" type="button" aria-label="Close chat" onClick={onNavigate}>
               <X size={20} strokeWidth={1.8} />
             </button>
           </header>
