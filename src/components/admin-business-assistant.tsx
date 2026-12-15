@@ -27,7 +27,7 @@ export function BusinessAssistant() {
     setLoading(true); setError('');
     try {
       const response = await fetch('/api/admin/business-assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      const payload = await response.json() as { report?: string; generatedAt?: string; error?: string };
+      const payload = await response.json().catch(() => ({})) as { report?: string; generatedAt?: string; error?: string };
       if (!response.ok || !payload.report) throw new Error(payload.error || 'The business review could not be completed. Please try again.');
       setReport(payload.report); setGeneratedAt(payload.generatedAt || new Date().toISOString());
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'The business review could not be completed.'); }
@@ -37,6 +37,6 @@ export function BusinessAssistant() {
     <div className="admin-panel-heading admin-business-heading"><div><h3>Business Assistant</h3></div></div>
     <div className="admin-business-action-row"><button type="button" className="admin-primary" onClick={() => void reviewBusiness()} disabled={loading}>{loading && <RefreshCw size={15} className="admin-business-spin" />}{loading ? 'Reviewing…' : report ? 'Refresh review' : 'Review business'}</button></div>
     {error && <p className="admin-business-error" role="alert">{error}</p>}
-    {report ? <div className="admin-business-report" aria-live="polite"><div className="admin-business-report-top"><b>Your business check-in</b><small>Generated {new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Australia/Brisbane' }).format(new Date(generatedAt))} AEST · Based on available records</small></div><div className="admin-business-report-copy">{report.split(/\n+/).filter(Boolean).map((line, index) => <p className={/^(BUSINESS PICTURE|WHAT THE DATA SUGGESTS|PRIORITIES FOR THE NEXT 7 DAYS|HOW THE DEVELOPER CAN HELP|WHAT TO MEASURE NEXT)/i.test(line) ? 'is-heading' : undefined} key={index}>{line}</p>)}</div><a className="admin-business-developer-link" href="/admin?view=developer"><Code2 size={16} /><span><b>Need help putting a recommendation into action?</b><small>See how your developer can support the next improvement.</small></span><ArrowUpRight size={15} /></a></div> : null}
+    {report ? <div className="admin-business-report" aria-live="polite"><div className="admin-business-report-top"><b>Your business check-in</b><small>Generated {new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Australia/Brisbane' }).format(new Date(generatedAt))} AEST · Based on available records</small></div><div className="admin-business-report-copy">{report.split(/\n+/).filter(Boolean).map((line, index) => <p className={/^(BUSINESS PICTURE|WHAT THE DATA SUGGESTS|NEXT STEPS|PRIORITIES FOR THE NEXT 7 DAYS|HOW THE DEVELOPER CAN HELP|WHAT TO MEASURE NEXT)/i.test(line) ? 'is-heading' : undefined} key={index}>{line}</p>)}</div><a className="admin-business-developer-link" href="/admin?view=developer"><Code2 size={16} /><span><b>Need help putting a recommendation into action?</b><small>See how your developer can support the next improvement.</small></span><ArrowUpRight size={15} /></a></div> : null}
   </section>;
 }

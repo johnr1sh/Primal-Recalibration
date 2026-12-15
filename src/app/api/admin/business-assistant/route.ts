@@ -60,7 +60,8 @@ export async function POST(request: Request) {
       bookingFormStarts: unique(events.filter((event) => event.event_name === 'booking_request_started').map((event) => event.session_id)),
     };
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+    // Pin the current stable model so an old GEMINI_MODEL deployment setting cannot select a retired model.
+    const model = 'gemini-3.8-flash';
     const response = await ai.models.generateContent({
       model,
       contents: [{ role: 'user', parts: [{ text: 'Review this business snapshot and give the owner a useful, honest check-in.\n\n' + JSON.stringify(metrics) }] }],
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
       : /quota|resource_exhausted|rate.?limit|429/.test(lower)
         ? 'The AI service has reached its current usage limit. Please try again later or ask the developer to check the API quota.'
         : /model|not found|404/.test(lower)
-          ? 'The selected AI model is unavailable. Ask the developer to check the GEMINI_MODEL setting.'
+          ? 'The AI model is unavailable for this API key or project. Ask the developer to check Gemini API access.'
           : /invalid argument|unsupported|400/.test(lower)
             ? 'The AI request settings need an update. Ask the developer to check the Gemini configuration.'
             : 'The business review could not be completed. Please try again. If it keeps failing, ask the developer to check the AI service logs.';
