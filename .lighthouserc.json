@@ -1,0 +1,28 @@
+{
+  "ci": {
+    "collect": {
+      "url": [
+        "http://127.0.0.1:3000/",
+        "http://127.0.0.1:3000/about",
+        "http://127.0.0.1:3000/coaching",
+        "http://127.0.0.1:3000/events",
+        "http://127.0.0.1:3000/specials",
+        "http://127.0.0.1:3000/insights",
+        "http://127.0.0.1:3000/contact"
+      ],
+      "startServerCommand": "npm run start -- --hostname 127.0.0.1",
+      "startServerReadyPattern": "Ready in",
+      "startServerTimeout": 30000,
+      "numberOfRuns": 1,
+      "settings": {
+        "formFactor": "mobile",
+        "throttlingMethod": "simulate",
+        "chromeFlags": "--no-sandbox --headless"
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": "./.lighthouseci"
+    }
+  }
+}
