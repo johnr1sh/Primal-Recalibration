@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { SiteHeader, SiteFooter } from '@/components/site-shell';
 import { DeferredEnhancements } from '@/components/deferred-enhancements';
+import { CookieAnalytics } from '@/components/cookie-analytics';
 import './globals.css';
 import './reference-ui.css';
 import './chatbot.css';
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div id="main-content" tabIndex={-1}>{children}</div>
         <SiteFooter />
         <DeferredEnhancements />
+        <CookieAnalytics />
       </body>
     </html>
   );

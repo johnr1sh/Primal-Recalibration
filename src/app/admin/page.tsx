@@ -1,11 +1,12 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X, ChartNoAxesCombined } from "lucide-react";
+import { AnalyticsPanel } from '@/components/analytics-panel';
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { assertMaxLength, cleanMultilineText, cleanText, cleanUrl } from "@/lib/input";
 
 type Kind = "event" | "special" | "article";
-type View = "overview" | "bookings" | "messages" | "content" | "about" | "developer";
+type View = "overview" | "analytics" | "bookings" | "messages" | "content" | "about" | "developer";
 type BookingStatus = "pending" | "confirmed" | "declined" | "completed";
 type MessageStatus = "new" | "in_progress" | "closed";
 type Entry = {
@@ -474,7 +475,7 @@ export default function AdminPage(){
   }
 
   useEffect(()=>{
-    const validViews:View[]=["overview","bookings","messages","content","about","developer"];
+    const validViews:View[]=["overview","analytics","bookings","messages","content","about","developer"];
     const syncViewFromUrl=()=>{
       const requested=new URLSearchParams(window.location.search).get("view") as View|null;
       setView(requested&&validViews.includes(requested) ? requested : "overview");
@@ -501,9 +502,10 @@ export default function AdminPage(){
     <button type="submit" className="button button-dark" disabled={busy}>{busy?"Signing in…":"Sign in"} <ArrowUpRight size={15}/></button></form></main>;
   if(!authorized)return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website.</p><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div></main>;
 
-  const pageTitles:Record<View,string>={overview:"Overview",bookings:"Bookings",messages:"Messages",content:"Posts",about:"About",developer:"Developer"};
+  const pageTitles:Record<View,string>={overview:"Overview",analytics:"Analytics",bookings:"Bookings",messages:"Messages",content:"Posts",about:"About",developer:"Developer"};
   const navItems:{id:View;label:string;icon:typeof LayoutDashboard;count?:number}[]=[
     {id:"overview",label:"Overview",icon:LayoutDashboard},
+    {id:"analytics",label:"Analytics",icon:ChartNoAxesCombined},
     {id:"bookings",label:"Bookings",icon:CalendarDays,count:pending.length},
     {id:"messages",label:"Messages",icon:Inbox,count:messages.filter(item=>item.status==="new").length},
     {id:"content",label:"Posts",icon:BookOpen},
@@ -555,6 +557,7 @@ export default function AdminPage(){
               </section>
             </div>
           </>}
+          {view==="analytics"&&<AnalyticsPanel />}
           {view==="bookings"&&<>
             <div className="admin-list-controls"><label className="admin-searchbox"><Search size={17}/><input value={search} onChange={event=>{setSearch(event.target.value);setEntryPage(1);setBookingPage(1);setMessagePage(1);}} placeholder="Search a name, email or message"/></label><select value={bookingFilter} onChange={event=>{setBookingFilter(event.target.value as typeof bookingFilter);setBookingPage(1);}} aria-label="Filter bookings"><option value="all">All bookings</option><option value="pending">Awaiting review</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="completed">Completed</option></select></div>
             <div className="admin-record-list">{dataLoading&&!bookings.length?<AdminListSkeleton/>:filteredBookings.length?visibleBookings.map(item=>{
