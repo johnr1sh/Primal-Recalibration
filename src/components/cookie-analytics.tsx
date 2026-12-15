@@ -127,11 +127,11 @@ export function CookieAnalytics() {
 
     const engagementSent = new Set<number>();
     let activeSeconds = 0;
-    let lastActivity = Date.now();
+    let lastActivity = 0;
     const markActivity = () => { lastActivity = Date.now(); };
     ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((name) => window.addEventListener(name, markActivity, { passive: true }));
     const engagementTimer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible' || Date.now() - lastActivity > 30000) return;
+      if (document.visibilityState !== 'visible' || !lastActivity || Date.now() - lastActivity > 30000) return;
       activeSeconds += 1;
       [10, 30, 60, 120].forEach((threshold) => {
         if (activeSeconds >= threshold && !engagementSent.has(threshold)) {
@@ -164,7 +164,7 @@ export function CookieAnalytics() {
         return;
       }
       if (!href.startsWith('/') || href.startsWith('//')) return;
-      if (href.startsWith('/contact') || href.includes('#booking')) {
+      if (href.includes('#booking') || (href.startsWith('/contact') && /book|booking|conversation|request/i.test(label || ''))) {
         send('booking_cta_click', { element_label: label });
       } else if (/^\/(insights|specials|events)(\/|$)/.test(href)) {
         send('content_cta_click', { element_label: label, content_slug: contentSlug(href.split('?')[0]) });
