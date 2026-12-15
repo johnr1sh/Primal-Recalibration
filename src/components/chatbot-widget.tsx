@@ -247,6 +247,8 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
     }
   }
 
+  const hasConversation = messages.some((message) => message.role === 'user') || Boolean(input.trim()) || busy;
+
   return (
     <div className={`primal-assistant${open ? ' is-open' : ''}`}>
       {open && (
@@ -268,12 +270,13 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
             </button>
           </header>
 
-          <div className="pc-orb-row" aria-hidden="true">
-            <div className="pc-orb"><img src={crest} alt="" /></div>
-            <span>Tap the mic to talk, or type below</span>
-          </div>
+          <div className={`pc-conversation ${hasConversation ? 'pc-conversation-active' : 'pc-conversation-welcome'}`}>
+            <div className="pc-orb-row" aria-hidden="true">
+              <div className="pc-orb"><img src={crest} alt="" /></div>
+              <span>Tap the mic to talk, or type below</span>
+            </div>
 
-          <div className={`pc-log${messages.length === 1 ? ' pc-log-welcome' : ''}`} ref={logRef} aria-live="polite" aria-relevant="additions text">
+            <div className={`pc-log${!hasConversation ? ' pc-log-welcome' : ''}`} ref={logRef} aria-live="polite" aria-relevant="additions text">
             {messages.map((message) => (
               <div className={'pc-row ' + (message.role === 'user' ? 'pc-user' : 'pc-bot')} key={message.id}>
                 {message.role === 'model' && (
@@ -288,10 +291,11 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
                 <div className="pc-typing"><i /><i /><i /></div>
               </div>
             )}
-            <div className="pc-log-end" />
+              <div className="pc-log-end" />
+            </div>
           </div>
 
-          {messages.length === 1 && (
+          {!hasConversation && (
             <>
               <div className="pc-chips" aria-label="Suggested questions">
                 {starters.map((starter) => (
@@ -300,7 +304,6 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
                   </button>
                 ))}
               </div>
-              <div className="pc-welcome-spacer" aria-hidden="true" />
             </>
           )}
 
