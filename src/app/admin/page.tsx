@@ -58,25 +58,6 @@ function AdminPagination({page,pageCount,totalItems,onChange,label}:{page:number
     <div><button type="button" className="admin-secondary-action" onClick={()=>onChange(Math.max(1,page-1))} disabled={page<=1}>Previous</button><span className="admin-pagination-count">Page {page} of {pageCount}</span><button type="button" className="admin-secondary-action" onClick={()=>onChange(Math.min(pageCount,page+1))} disabled={page>=pageCount}>Next</button></div>
   </nav>;
 }
-function ScrambleText({text}:{text:string}){
-  const [display,setDisplay]=useState(text);
-  useEffect(()=>{
-    const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let frame=0;
-    const total=18;
-    const timer=window.setInterval(()=>{
-      frame+=1;
-      const settled=Math.floor((frame/total)*text.length);
-      setDisplay(text.split("").map((character,index)=>{
-        if(character===" "||character==="…"||index<settled)return character;
-        return chars[Math.floor(Math.random()*chars.length)];
-      }).join(""));
-      if(frame>=total){window.clearInterval(timer);setDisplay(text);}
-    },42);
-    return()=>window.clearInterval(timer);
-  },[text]);
-  return <span aria-label={text}>{display}</span>;
-}
 function AdminListSkeleton({rows=3}:{rows?:number}){
   return <div className="admin-skeleton-list" aria-hidden="true">{Array.from({length:rows},(_,index)=><div className="admin-skeleton-card" key={index}><span className="admin-skeleton-avatar"/><div><i/><i/></div><b/></div>)}</div>;
 }
@@ -561,7 +542,7 @@ export default function AdminPage(){
     return()=>window.removeEventListener("keydown",closeOnEscape);
   },[mobileNavOpen]);
 
-  if(checking)return <main className="admin-screen"><div className="admin-loading" role="status" aria-live="polite"><img src="/loading.svg" alt="" className="admin-loading-gif"/><ScrambleText text="Opening your website workspace…"/></div></main>;
+  if(checking)return <main className="admin-screen"><div className="admin-loading" role="status" aria-label="Loading"><img src="/loading.svg" alt=""/></div></main>;
   if(!supabaseBrowser)return <main className="admin-screen"><div className="admin-login"><h1>Admin setup needed</h1><p>The website connection is not configured. Please contact your website administrator.</p></div></main>;
   if(!session)return <main className="admin-screen"><form className="admin-login" onSubmit={signIn} noValidate><h1>Welcome back</h1><p>Sign in to update your website.</p>
     {authCheckError&&<p className="admin-error" role="alert">{authCheckError}</p>}

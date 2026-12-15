@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
 const media = {
@@ -36,6 +36,27 @@ const journey = [
     copy: 'Reconnect with what matters and turn a clearer sense of direction into deliberate action.',
   },
 ];
+
+function ScrambleText({ text }: { text: string }) {
+  const [display, setDisplay] = useState(text);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const frames = 14;
+    let frame = 0;
+    const timer = window.setInterval(() => {
+      frame += 1;
+      const settled = Math.floor((frame / frames) * text.length);
+      setDisplay(text.split('').map((character, index) => {
+        if (character === ' ' || index < settled) return character;
+        return characters[Math.floor(Math.random() * characters.length)];
+      }).join(''));
+      if (frame >= frames) { window.clearInterval(timer); setDisplay(text); }
+    }, 32);
+    return () => window.clearInterval(timer);
+  }, [text]);
+  return <span aria-hidden="true">{display}</span>;
+}
 
 export function HomeExperience() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -258,7 +279,7 @@ export function HomeExperience() {
           </div>
           <div className="plf-shade" aria-hidden="true" />
           <div className="plf-hero-copy" ref={heroCopyRef}>
-            <h1 id="plf-home-title">Reclaim your<br /><em>fire.</em></h1>
+            <h1 id="plf-home-title" aria-label="Reclaim your fire."><ScrambleText text="Reclaim your" /><br /><em><ScrambleText text="fire." /></em></h1>
             <p>Purposeful coaching conversations for men ready to take an honest look at where they are and decide what comes next.</p>
             <div className="plf-hero-actions">
               <Link className="plf-button" href="/contact#booking">Start a conversation <ArrowUpRight size={18} /></Link>
