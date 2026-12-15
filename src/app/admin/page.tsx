@@ -2,6 +2,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X, BarChart3 } from "lucide-react";
 import { AnalyticsPanel } from '@/components/analytics-panel';
+import { AdminWelcome, BusinessAssistant } from '@/components/admin-business-assistant';
 import { AdminCalendar } from '@/components/admin-calendar';
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { assertMaxLength, cleanMultilineText, cleanText, cleanUrl } from "@/lib/input";
@@ -592,12 +593,14 @@ export default function AdminPage(){
         </div>}
         <div className="admin-workspace-body">
           {view==="overview"&&<>
+            <AdminWelcome />
             <div className="admin-stat-grid">
               <button type="button" className="admin-stat-card" onClick={()=>changeView("bookings")}><span>Bookings to review</span><b>{pending.length}</b><small>Requests waiting for a response <ArrowUpRight size={13}/></small></button>
               <button type="button" className="admin-stat-card" onClick={()=>changeView("messages")}><span>New messages</span><b>{messages.filter(item=>item.status==="new").length}</b><small>Visitor enquiries to read <ArrowUpRight size={13}/></small></button>
               <button type="button" className="admin-stat-card" onClick={()=>changeView("content")}><span>Published posts</span><b>{published}</b><small>Visible on the website <ArrowUpRight size={13}/></small></button>
               <button type="button" className="admin-stat-card" onClick={()=>changeView("content")}><span>Drafts</span><b>{entries.length-published}</b><small>Saved but not published <ArrowUpRight size={13}/></small></button>
             </div>
+            <BusinessAssistant />
             <div className="admin-overview-grid">
               <section className="admin-panel-card"><div className="admin-panel-heading"><div><h3>Booking requests</h3><p>Review the next steps for people who want to talk.</p></div><button type="button" className="admin-text-link" onClick={()=>changeView("bookings")}>View bookings <ArrowUpRight size={14}/></button></div>
                 {pending.length?pending.slice(0,4).map(item=><div className="admin-mini-row" key={item.id}><div><b>{item.name}</b><small>{formatBrisbane(bookingTime(item))}</small></div><span className="admin-pill pending">Awaiting review</span></div>):<div className="admin-blank"><CalendarDays size={20}/><p>No booking requests need attention.</p></div>}
