@@ -108,12 +108,15 @@ function validateMediaFile(file:File){
   const ext=(file.name.split(".").pop()||"").toLowerCase();
   const contentType=ext==="pdf"?"application/pdf":IMAGE_CONTENT_TYPES[ext];
   if(!contentType)throw new Error("Choose a JPG, PNG, WebP image or PDF file.");
-  if(file.type&&file.type!=="application/octet-stream"&&file.type!==contentType){
-    throw new Error("The selected file type does not match its filename. Choose a JPG, PNG, WebP image or PDF.");
+  // Some Android document providers report a generic or non-standard PDF MIME
+  // type. The PDF header is verified before upload, so the extension is enough
+  // to identify a PDF here. Keep strict MIME matching for images.
+  if(contentType!=="application/pdf"&&file.type&&file.type!=="application/octet-stream"&&file.type!==contentType){
+    throw new Error("The selected image type does not match its filename. Choose a JPG, PNG or WebP image.");
   }
   if(file.size<=0)throw new Error("The selected file is empty.");
-  if(contentType==="application/pdf"&&file.size>15*1024*1024)throw new Error("PDF files must be smaller than 15 MB.");
-  if(contentType!=="application/pdf"&&file.size>6*1024*1024)throw new Error("Images must be smaller than 6 MB.");
+  if(contentType==="application/pdf"&&file.size>15*1024*1024)throw new Error("PDF files must be 15 MB or smaller.");
+  if(contentType!=="application/pdf"&&file.size>6*1024*1024)throw new Error("Images must be 6 MB or smaller.");
   return {ext,contentType};
 }
 function formatFileSize(bytes:number){
@@ -156,12 +159,29 @@ async function compressImageFile(file:File):Promise<File>{
 async function uploadMedia(file:File,folder:string){
   if(!supabaseBrowser)throw new Error("The website connection is unavailable.");
   const {ext,contentType}=validateMediaFile(file);
+  if(contentType==="application/pdf"){
+    const header=new TextDecoder().decode(await file.slice(0,1024).arrayBuffer());
+    if(!header.includes("%PDF-"))throw new Error("This file does not appear to be a valid PDF. Re-download the document and choose the .pdf file.");
+  }
   const optimisedFile=contentType==="application/pdf"?file:await compressImageFile(file);
   const finalExtension=optimisedFile===file?ext:"webp";
   const finalContentType=optimisedFile===file?contentType:"image/webp";
   const path=folder+"/"+crypto.randomUUID()+"."+finalExtension;
   const {error}=await supabaseBrowser.storage.from("site-media").upload(path,optimisedFile,{upsert:false,contentType:finalContentType,cacheControl:"3600"});
-  if(error)throw error;
+  if(error){
+    const message=error.message||"Unknown storage error";
+    const status=String(error.statusCode||"");
+    if(status==="413"||/payload too large|file size limit|exceeded.*size/i.test(message)){
+      throw new Error(contentType==="application/pdf"?"The PDF is larger than the storage service allows. Choose a smaller file (maximum 15 MB).":"The image is too large to upload.");
+    }
+    if(/row-level security|not authorized|permission denied/i.test(message)){
+      throw new Error("Storage blocked this upload. Refresh the Admin page and sign in again. If it still fails, the site's storage permission needs attention.");
+    }
+    if(/failed to fetch|network|timeout/i.test(message)){
+      throw new Error("The upload connection was interrupted. Check your connection and try again; your existing About page has not been changed.");
+    }
+    throw new Error("The file could not be uploaded: "+message);
+  }
   return supabaseBrowser.storage.from("site-media").getPublicUrl(path).data.publicUrl;
 }
 
@@ -420,7 +440,12 @@ export default function AdminPage(){
     try{
       if(aboutHeroFile)next.hero_image_url=await uploadMedia(aboutHeroFile,"images/about");
       if(aboutPortraitFile)next.portrait_image_url=await uploadMedia(aboutPortraitFile,"images/about");
-      if(aboutPdfFile){next.pdf_url=await uploadMedia(aboutPdfFile,"documents/about");next.pdf_name=aboutPdfFile.name;}
+      if(aboutPdfFile){
+        setNotice("Uploading your PDF…");
+        next.pdf_url=await uploadMedia(aboutPdfFile,"documents/about");
+        next.pdf_name=aboutPdfFile.name;
+      }
+      setNotice("Publishing the About page…");
       const {data:savedPage,error:saveError}=await supabaseBrowser
         .from("site_pages")
         .upsert({page_key:"about",content:next,published:true},{onConflict:"page_key"})
@@ -756,7 +781,7 @@ export default function AdminPage(){
                       <div className="admin-about-pdf-icon"><FileText size={24}/></div>
                       <div className="admin-about-pdf-copy">
                         <b>{aboutPdfFile?aboutPdfFile.name:aboutForm.pdf_name||"No PDF selected"}</b>
-                        <small>{aboutPdfFile?"Selected · "+formatFileSize(aboutPdfFile.size)+" · Uploads when you save":aboutForm.pdf_url?"Currently published on the About page":"No download link is currently shown on the public page."}</small>
+                        <small>{aboutPdfFile?"Selected · "+formatFileSize(aboutPdfFile.size)+" · Ready to upload when you save":aboutForm.pdf_url?"Currently published on the About page":"Choose a PDF, then save the About page to upload and publish it."}</small>
                       </div>
                       <label className="admin-file-control"><Upload size={16}/>{aboutPdfFile?"Choose another PDF":"Choose PDF"}<input key={"pdf-"+aboutFileInputKey} type="file" accept=".pdf,application/pdf" onChange={event=>{const file=event.target.files?.[0]||null;try{if(file)validateMediaFile(file);setAboutPdfFile(file);setError("");}catch(caught){setAboutPdfFile(null);setAboutFileInputKey(value=>value+1);setError(caught instanceof Error?caught.message:"Choose a valid PDF.");}}}/></label>
                       {aboutPdfFile&&<button type="button" className="admin-about-remove-file" onClick={()=>{setAboutPdfFile(null);setAboutFileInputKey(value=>value+1);}}>Clear selection</button>}
@@ -770,7 +795,7 @@ export default function AdminPage(){
                   <div><span className={"admin-about-save-state"+(aboutHasChanges?" is-dirty":"")}><i aria-hidden="true"/>{aboutHasChanges?"You have unsaved changes":"Your page is up to date"}</span><small>Save to publish your updates to the public About page.</small></div>
                   <div className="admin-about-save-actions">
                     <button type="button" className="admin-outline-action" onClick={discardAboutChanges} disabled={busy||!aboutHasChanges}>Discard</button>
-                    <button type="submit" className="admin-primary" disabled={busy||!aboutHasChanges}>{busy?"Saving page…":"Save About page"} <Check size={16}/></button>
+                    <button type="submit" className="admin-primary" disabled={busy||!aboutHasChanges}>{busy?(aboutPdfFile?"Uploading PDF…":"Saving page…"):"Save About page"} <Check size={16}/></button>
                   </div>
                 </div>
               </form>
