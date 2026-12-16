@@ -26,26 +26,68 @@ export function AdminWelcome({ enquiries, publishedContent }: { enquiries: { cre
   return <section className="admin-welcome" aria-label="Welcome"><div><h2>{greeting}</h2><p>{today ? today + ' · ' : ''}Here is your business at a glance. Let’s make the next move count.</p><div className="admin-welcome-status"><b>Business status: {businessStatus}</b><span>{statusNote}</span><small>Based on recent enquiries and published content, not estimated popularity or revenue.</small></div></div></section>;
 }
 
+const BUSINESS_REVIEW_CACHE_KEY = 'primal-recalibration-business-review-v1';
+const BUSINESS_REVIEW_CACHE_TTL = 24 * 60 * 60 * 1000;
+
+type CachedBusinessReview = { report: string; generatedAt: string; evidence: BusinessEvidence | null; expiresAt: number };
+
 export function BusinessAssistant() {
   const [report, setReport] = useState('');
   const [generatedAt, setGeneratedAt] = useState('');
   const [evidence, setEvidence] = useState<BusinessEvidence | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [cacheReady, setCacheReady] = useState(false);
+  const [reviewExpiresAt, setReviewExpiresAt] = useState(0);
+  const [reviewExpired, setReviewExpired] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(BUSINESS_REVIEW_CACHE_KEY);
+      if (saved) {
+        const cached = JSON.parse(saved) as CachedBusinessReview;
+        if (cached.report && cached.generatedAt && cached.expiresAt > Date.now()) {
+          setReport(cleanDisplayText(cached.report));
+          setGeneratedAt(cached.generatedAt);
+          setEvidence(cached.evidence || null);
+          setReviewExpiresAt(cached.expiresAt);
+          const remaining = cached.expiresAt - Date.now();
+          window.setTimeout(() => setReviewExpired(true), remaining);
+        } else {
+          localStorage.removeItem(BUSINESS_REVIEW_CACHE_KEY);
+          setReviewExpired(true);
+        }
+      }
+    } catch {
+      localStorage.removeItem(BUSINESS_REVIEW_CACHE_KEY);
+    } finally {
+      setCacheReady(true);
+    }
+  }, []);
+
   async function reviewBusiness() {
-    if (loading) return;
+    if (loading || (report && reviewExpiresAt > Date.now())) return;
     setLoading(true); setError('');
     try {
       const response = await fetch('/api/admin/business-assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const payload = await response.json().catch(() => ({})) as { report?: string; generatedAt?: string; evidence?: BusinessEvidence; error?: string };
       if (!response.ok || !payload.report) throw new Error(payload.error || 'The business review could not be completed. Please try again.');
-      setReport(cleanDisplayText(payload.report)); setGeneratedAt(payload.generatedAt || new Date().toISOString()); setEvidence(payload.evidence || null);
+      const cleanReport = cleanDisplayText(payload.report);
+      const timestamp = payload.generatedAt || new Date().toISOString();
+      const expiresAt = Date.now() + BUSINESS_REVIEW_CACHE_TTL;
+      const nextEvidence = payload.evidence || null;
+      setReport(cleanReport); setGeneratedAt(timestamp); setEvidence(nextEvidence);
+      setReviewExpiresAt(expiresAt); setReviewExpired(false);
+      try {
+        localStorage.setItem(BUSINESS_REVIEW_CACHE_KEY, JSON.stringify({ report: cleanReport, generatedAt: timestamp, evidence: nextEvidence, expiresAt } satisfies CachedBusinessReview));
+      } catch { /* The report remains available for this session if local storage is unavailable. */ }
+      window.setTimeout(() => setReviewExpired(true), BUSINESS_REVIEW_CACHE_TTL);
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'The business review could not be completed.'); }
     finally { setLoading(false); }
   }
   return <section className="admin-business-assistant admin-panel-card">
     <div className="admin-panel-heading admin-business-heading"><div><h3>Business Assistant</h3></div></div>
-    <div className="admin-business-action-row"><button type="button" className="admin-primary" onClick={() => void reviewBusiness()} disabled={loading}>{loading && <RefreshCw size={15} className="admin-business-spin" />}{loading ? 'Reviewing…' : report ? 'Refresh review' : 'Review business'}</button></div>
+    <div className="admin-business-action-row"><button type="button" className="admin-primary" onClick={() => void reviewBusiness()} disabled={!cacheReady || loading || (!!report && !reviewExpired)}>{loading && <RefreshCw size={15} className="admin-business-spin" />}{loading ? 'Reviewing…' : report && !reviewExpired ? 'Reviewed for today' : 'Review business'}</button>{report && !reviewExpired && <small className="admin-business-cache-note">Saved on this device for 24 hours.</small>}</div>
     {error && <p className="admin-business-error" role="alert">{error}</p>}
     {report ? <div className="admin-business-report" aria-live="polite"><div className="admin-business-report-top"><b>Your business check-in</b><small>Generated {new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Australia/Brisbane' }).format(new Date(generatedAt))} AEST · Based on available records</small></div><div className="admin-business-report-copy">{cleanDisplayText(report).split(/\n+/).filter(Boolean).map((line, index) => <p className={/^(BUSINESS PICTURE|WHAT THE DATA SUGGESTS|NEXT STEPS|PRIORITIES FOR THE NEXT 7 DAYS|HOW THE DEVELOPER CAN HELP|WHAT TO MEASURE NEXT)/i.test(line) ? 'is-heading' : undefined} key={index}>{line}</p>)}</div>
       {evidence && <details className="admin-business-evidence"><summary>See the records behind this review</summary><p>{evidence.period} · {evidence.analyticsEvents.toLocaleString()} analytics events read</p><dl>
