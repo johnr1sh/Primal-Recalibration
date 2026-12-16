@@ -23,7 +23,7 @@ export function cleanUrl(
   if (!input) return "";
 
   if (options.allowRelative && input.startsWith("/") && !input.startsWith("//")) {
-    if (/[\\\s]/.test(input)) throw new Error("Enter a valid website link.");
+    if (/[\\s]/.test(input)) throw new Error("Enter a valid website link.");
     return input;
   }
 
@@ -58,9 +58,9 @@ export function cleanDisplayText(value: string): string {
     .replace(/^([ \t]*)[*+-][ \t]+/gm, "$1• ")
     .replace(/\*\*(.*?)\*\*/g, "$1")
     .replace(/__(.*?)__/g, "$1")
-    .replace(/(^|[\\s(])\*([^*\\n]+)\*(?=$|[\\s).,!?:;])/g, "$1$2")
-    .replace(/(^|[\\s(])_([^_\\n]+)_(?=$|[\\s).,!?:;])/g, "$1$2")
-    .replace(/`([^`\\n]+)`/g, "$1")
+    .replace(/(^|[\s(])\*([^*\n]+)\*(?=$|[\s).,!?:;])/g, "$1$2")
+    .replace(/(^|[\s(])_([^_\n]+)_(?=$|[\s).,!?:;])/g, "$1$2")
+    .replace(/`([^`\n]+)`/g, "$1")
     .replace(/^[ \t]*[#*]{1,6}[ \t]*$/gm, "")
     .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, "\n\n")
     .trim();
