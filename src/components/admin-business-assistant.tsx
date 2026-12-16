@@ -59,7 +59,7 @@ export function BusinessAssistant() {
         }
       }
     } catch {
-      localStorage.removeItem(BUSINESS_REVIEW_CACHE_KEY);
+      // Continue without a saved review when browser storage is unavailable.
     } finally {
       setCacheReady(true);
     }
