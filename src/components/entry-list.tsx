@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { isOptimizableSiteImage } from '@/lib/image-urls';
+import { cleanDisplayText } from '@/lib/input';
 import { ArrowUpRight, CalendarDays, MapPin } from 'lucide-react';
 import type { ContentListEntry, EntryType } from '@/lib/content';
 
@@ -36,8 +37,8 @@ export function EntryCard({ entry }: { entry: ContentListEntry }) {
             {entry.entry_type === 'event' && entry.location && <span><MapPin size={13} /> {entry.location}</span>}
           </div>
         )}
-        <h3><Link href={href}>{entry.title}</Link></h3>
-        {entry.summary && <p>{entry.summary}</p>}
+        <h3><Link href={href}>{cleanDisplayText(entry.title)}</Link></h3>
+        {entry.summary && <p>{cleanDisplayText(entry.summary)}</p>}
         <Link className="entry-read" href={href}>Explore details <ArrowUpRight size={14} /></Link>
       </div>
     </article>
