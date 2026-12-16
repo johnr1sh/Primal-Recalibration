@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const since = new Date(now.getTime() - 30 * 86400000).toISOString();
     const [analyticsResult, enquiryResult, contentResult] = await Promise.all([
       supabase.from('website_analytics_events').select('event_name,page_path,visitor_id,session_id,device_type,created_at,referrer_domain,utm_source,utm_campaign,scroll_depth,engagement_seconds').gte('created_at', since).order('created_at', { ascending: false }).limit(20000),
-      supabase.from('contact_enquiries').select('enquiry_type,booking_status,status,created_at').gte('created_at', since).limit(5000),
+      supabase.from('contact_enquiries').select('enquiry_type,booking_status,status,created_at,message').gte('created_at', since).limit(5000),
       supabase.from('content_entries').select('entry_type,published,created_at,updated_at').limit(1000),
     ]);
     if (analyticsResult.error || enquiryResult.error || contentResult.error) {
@@ -33,8 +33,9 @@ export async function POST(request: Request) {
     const pageViews = events.filter((event) => event.event_name === 'page_view');
     const unique = (values: (string | null)[]) => new Set(values.filter((value): value is string => Boolean(value))).size;
     const countEvent = (name: string) => events.filter((event) => event.event_name === name).length;
-    const bookings = enquiries.filter((item) => item.enquiry_type === 'booking');
-    const messages = enquiries.filter((item) => item.enquiry_type !== 'booking');
+    const isBookingEnquiry = (item: (typeof enquiries)[number]) => item.enquiry_type === 'booking' || Boolean(item.message?.startsWith('BOOKING REQUEST'));
+    const bookings = enquiries.filter(isBookingEnquiry);
+    const messages = enquiries.filter((item) => !isBookingEnquiry(item));
     const group = (values: string[]) => { const counts = new Map<string, number>(); values.forEach((value) => counts.set(value, (counts.get(value) || 0) + 1)); return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([label, count]) => ({ label, count })); };
     const metrics = {
       period: 'Last 30 days',
