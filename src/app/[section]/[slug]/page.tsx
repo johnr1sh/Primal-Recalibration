@@ -6,6 +6,7 @@ import { isOptimizableSiteImage } from "@/lib/image-urls";
 import { ArrowDownToLine, ArrowLeft, ArrowUpRight, CalendarDays, Clock3, MapPin } from "lucide-react";
 import { getEntry, formatDate, EntryType } from "@/lib/content";
 import { ArticleActions } from "@/components/article-actions";
+import { cleanDisplayText } from "@/lib/input";
 
 const types:Record<string,EntryType>={events:"event",specials:"special",insights:"article"};
 type Props={params:Promise<{section:string;slug:string}>};
@@ -21,14 +22,14 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
 export default async function EntryDetail({params}:Props){
   const {section,slug}=await params;const type=types[section];if(!type)notFound();
   const entry=await getEntry(type,slug);if(!entry)notFound();
-  const paragraphs=(entry.body||"").split("\n").filter(Boolean);
+  const paragraphs=cleanDisplayText(entry.body||"").split("\n").filter(Boolean);
   const wordCount=(entry.body||"").trim().split(/\s+/).filter(Boolean).length;
   const readingMinutes=Math.max(1,Math.ceil(wordCount/220));
   const sectionName=section==="specials"?"Offers":section.charAt(0).toUpperCase()+section.slice(1);
   return <main className="detail-page">
     <nav className="detail-top" aria-label="Breadcrumb"><Link href={"/"+section} className="back-link"><ArrowLeft size={15}/> Back to {sectionName}</Link></nav>
     <article className="detail-article">
-      <h1>{entry.title}</h1>{entry.summary&&<p className="detail-summary">{entry.summary}</p>}
+      <h1>{cleanDisplayText(entry.title)}</h1>{entry.summary&&<p className="detail-summary">{cleanDisplayText(entry.summary)}</p>}
       {type==="article"&&<><div className="article-meta"><span><CalendarDays size={14}/>{entry.published_at?formatDate(entry.published_at):"Insight"}</span><span><Clock3 size={14}/>{readingMinutes} min read</span></div><ArticleActions title={entry.title}/></>}
       {entry.image_url&&(isOptimizableSiteImage(entry.image_url)?<Image className="detail-cover" src={entry.image_url} alt={entry.title} width={1600} height={1000} sizes="(max-width: 768px) 100vw, 1000px" loading="lazy"/>:<img className="detail-cover" src={entry.image_url} alt={entry.title} loading="lazy" decoding="async"/>)}
       {type==="event"&&<div className="detail-facts"><span><CalendarDays size={15}/>{formatDate(entry.starts_at,{weekday:"long",hour:"numeric",minute:"2-digit"})}</span>{entry.location&&<span><MapPin size={15}/>{entry.location}</span>}</div>}
