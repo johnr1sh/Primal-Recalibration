@@ -1,3 +1,4 @@
+import { GoogleGenAI } from '@google/genai';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 export const runtime = 'nodejs';
@@ -71,71 +72,68 @@ export async function POST(request: Request) {
       'Keep the tone hopeful, warm and genuinely encouraging, but never exaggerate. Never call the business popular, successful, growing, or failing unless the supplied evidence supports that exact conclusion. Be honest about small samples, missing consent-based analytics, and uncertainty. Pair concerns with practical next steps. Use everyday language, explain any necessary technical term, and keep the review concise at about 150 to 220 words. Do not expose or repeat raw JSON.',
     ].join('\n');
 
-    // Discover models using the exact production key; do not guess model IDs.
-    const apiKey = process.env.GEMINI_API_KEY!;
-    const apiBase = 'https://generativelanguage.googleapis.com/v1beta';
-    const requestHeaders = { 'Content-Type': 'application/json' };
-    const modelListResponse = await fetch(apiBase + '/models?key=' + encodeURIComponent(apiKey), {
-      method: 'GET',
-      headers: requestHeaders,
-      cache: 'no-store',
-      signal: AbortSignal.timeout(15000),
-    });
-    const modelListPayload = await modelListResponse.json().catch(() => ({})) as {
-      models?: { name?: string; supportedGenerationMethods?: string[] }[];
-      error?: { code?: number; status?: string; message?: string };
-    };
-    if (!modelListResponse.ok) {
-      const detail = modelListPayload.error?.message || ('Model discovery failed (HTTP ' + modelListResponse.status + ').');
-      const discoveryError = new Error(detail) as Error & { status?: number };
-      discoveryError.status = modelListResponse.status;
-      throw discoveryError;
-    }
-
-    const availableModels = (modelListPayload.models || [])
-      .filter((item) => item.name?.startsWith('models/') && item.supportedGenerationMethods?.includes('generateContent'))
-      .map((item) => item.name!.replace(/^models\//, ''));
-    const preferredModels = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-    const model = preferredModels.find((candidate) => availableModels.includes(candidate))
-      || availableModels.find((candidate) => /flash/i.test(candidate));
-    if (!model) {
-      console.error('[business-assistant] No supported Flash generation model was listed.', {
-        listedGenerationModels: availableModels.slice(0, 20),
-      });
-      return json({
-        error: 'Google did not list an available Gemini Flash model for this API key. Check the AI Studio project, model availability and API access.',
-      }, 503);
-    }
-
-    const generationResponse = await fetch(
-      apiBase + '/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey),
-      {
-        method: 'POST',
-        headers: requestHeaders,
-        cache: 'no-store',
-        signal: AbortSignal.timeout(30000),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 850, temperature: 0.4 },
-        }),
+    // Use the same SDK, retry behaviour, and model fallback strategy as the public chatbot.
+    const ai = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: {
+        retryOptions: {
+          attempts: 2,
+          initialDelay: 0.5,
+          maxDelay: 1.5,
+          expBase: 2,
+          jitter: 0.35,
+          httpStatusCodes: [408, 429, 500, 502, 503, 504, 529],
+        },
       },
-    );
-    const generationPayload = await generationResponse.json().catch(() => ({})) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-      error?: { code?: number; status?: string; message?: string };
-    };
-    if (!generationResponse.ok) {
-      const detail = generationPayload.error?.message || ('Gemini generation failed (HTTP ' + generationResponse.status + ').');
-      const generationError = new Error(detail) as Error & { status?: number };
-      generationError.status = generationResponse.status;
-      throw generationError;
+    });
+    const configuredModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+    const fallbackModel = configuredModel === 'gemini-3.5-flash-lite'
+      ? 'gemini-3.8-flash'
+      : 'gemini-3.5-flash-lite';
+    const modelSequence = [...new Set([configuredModel, fallbackModel])];
+    let response: Awaited<ReturnType<typeof ai.models.generateContent>> | null = null;
+    let lastModelError: unknown = null;
+
+    for (const model of modelSequence) {
+      try {
+        response = await ai.models.generateContent({
+          model,
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          config: {
+            systemInstruction,
+            temperature: 0.4,
+            maxOutputTokens: 850,
+            httpOptions: {
+              timeout: 30000,
+              retryOptions: {
+                attempts: 1,
+                initialDelay: 0.25,
+                maxDelay: 0.6,
+                expBase: 2,
+                jitter: 0.25,
+                httpStatusCodes: [408, 429, 500, 502, 503, 504, 529],
+              },
+            },
+          },
+        });
+        if (model !== configuredModel) {
+          console.warn('[business-assistant] Primary Gemini model unavailable; fallback model replied:', model);
+        }
+        break;
+      } catch (modelError) {
+        lastModelError = modelError;
+        const modelDetail = modelError instanceof Error ? modelError.message : String(modelError);
+        const retryableOrUnavailable = /404|NOT_FOUND|not found|unsupported model|429|RESOURCE_EXHAUSTED|408|500|502|503|504|529|UNAVAILABLE/i.test(modelDetail);
+        if (!retryableOrUnavailable) throw modelError;
+        console.warn('[business-assistant] Gemini model attempt failed; checking fallback:', model);
+      }
     }
-    const responseText = generationPayload.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text || '')
-      .join('')
-      .trim();
-    const response = { text: responseText || '' };
+
+    if (!response) {
+      const failureDetail = lastModelError instanceof Error ? lastModelError.message : String(lastModelError);
+      console.error('[business-assistant] All configured Gemini models failed:', failureDetail);
+      throw lastModelError instanceof Error ? lastModelError : new Error('All configured Gemini models failed.');
+    }
     const report = response.text?.trim();
     if (!report) return json({ error: 'The assistant returned an empty review. Please try again.' }, 502);
     return json({ report, generatedAt: now.toISOString() });
