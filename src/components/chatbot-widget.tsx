@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { LoaderCircle, Mic, Send, X } from 'lucide-react';
+import { cleanDisplayText } from '@/lib/input';
 
 type ChatRole = 'user' | 'model';
 type ChatMessage = { id: number; role: ChatRole; text: string };
@@ -39,7 +40,7 @@ const MAX_SAVED_MESSAGES = 30;
 
 function renderMessageText(value: string, onNavigate: () => void) {
   const pathPattern = /(\/contact#booking|\/coaching|\/about)/g;
-  return value.split(pathPattern).map((part, index) => {
+  return cleanDisplayText(value).split(pathPattern).map((part, index) => {
     if (part === '/coaching') return <Link key={index} href="/coaching" onClick={onNavigate}>coaching page</Link>;
     if (part === '/about') return <Link key={index} href="/about" onClick={onNavigate}>about page</Link>;
     if (part === '/contact#booking') return <Link key={index} href="/contact#booking" onClick={onNavigate}>booking form</Link>;
