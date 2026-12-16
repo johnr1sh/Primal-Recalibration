@@ -44,3 +44,24 @@ export function cleanUrl(
 
   return parsed.toString();
 }
+
+
+/**
+ * Removes visible Markdown control characters from text-only presentation while
+ * keeping the author's words, links, hashtags, and list structure readable.
+ */
+export function cleanDisplayText(value: string): string {
+  return value
+    .normalize("NFC")
+    .replace(/\r\n?/g, "\n")
+    .replace(/^([ \t]{0,3})#{1,6}[ \t]+/gm, "$1")
+    .replace(/^([ \t]*)[*+-][ \t]+/gm, "$1• ")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/__(.*?)__/g, "$1")
+    .replace(/(^|[\\s(])\*([^*\\n]+)\*(?=$|[\\s).,!?:;])/g, "$1$2")
+    .replace(/(^|[\\s(])_([^_\\n]+)_(?=$|[\\s).,!?:;])/g, "$1$2")
+    .replace(/`([^`\\n]+)`/g, "$1")
+    .replace(/^[ \t]*[#*]{1,6}[ \t]*$/gm, "")
+    .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, "\n\n")
+    .trim();
+}
