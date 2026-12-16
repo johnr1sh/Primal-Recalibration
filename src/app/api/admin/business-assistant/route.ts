@@ -66,7 +66,8 @@ export async function POST(request: Request) {
       'Use only the supplied metrics and confirmed website context. Do not invent revenue, sales, profit, customer identity, conversion causes, campaign results, capacity, or business outcomes.',
       'The analytics are consent-based and aggregate. Zero analytics may mean visitors did not consent or tracking has not collected enough data; do not claim there were no visitors.',
       'A booking request is an enquiry, not a confirmed appointment. Distinguish requests received from confirmed and completed bookings.',
-      'Clearly label observations supported by the data and hypotheses that need testing. If the sample is small or data is missing, say so plainly.',
+      'Clearly separate measured facts from hypotheses. For every factual number, name its source in plain language: website analytics, booking/enquiry records, or published content records. Never describe a hypothesis as a finding. If the sample is small or data is missing, say so plainly.',
+      'Do not output Markdown syntax or formatting characters such as #, ##, **, *, backticks, or Markdown list markers. Use the exact plain-text section labels requested below, followed by short readable paragraphs. Do not invent source labels, counts, or causes.',
       'Prioritise 3 practical actions for the next 7 days. For each, explain why it matters and what the developer can implement or check. Include one owner action that does not require development when appropriate.',
       'Use these plain-text sections: BUSINESS PICTURE; WHAT THE DATA SUGGESTS; NEXT STEPS; HOW THE DEVELOPER CAN HELP; WHAT TO MEASURE NEXT.',
       'Keep the tone hopeful, warm and genuinely encouraging, but never exaggerate. Never call the business popular, successful, growing, or failing unless the supplied evidence supports that exact conclusion. Be honest about small samples, missing consent-based analytics, and uncertainty. Pair concerns with practical next steps. Use everyday language, explain any necessary technical term, and keep the review concise at about 150 to 220 words. Do not expose or repeat raw JSON.',
@@ -136,7 +137,26 @@ export async function POST(request: Request) {
     }
     const report = response.text?.trim();
     if (!report) return json({ error: 'The assistant returned an empty review. Please try again.' }, 502);
-    return json({ report, generatedAt: now.toISOString() });
+    const evidence = {
+      period: 'Last 30 days',
+      analyticsEvents: events.length,
+      pageViews: metrics.pageViews,
+      uniquePseudonymousVisitors: metrics.uniquePseudonymousVisitors,
+      sessions: metrics.sessions,
+      mobilePageViews: metrics.mobilePageViews,
+      bookingCtaClicks: metrics.bookingCtaClicks,
+      bookingFormStarts: metrics.bookingFormStarts,
+      bookingRequestsSubmitted: metrics.bookingRequestsSubmitted,
+      bookingRequestsReceived: metrics.bookingRequestsReceived,
+      pendingBookings: metrics.pendingBookings,
+      confirmedBookings: metrics.confirmedBookings,
+      completedBookings: metrics.completedBookings,
+      messagesReceived: metrics.messagesReceived,
+      publishedContent: metrics.publishedContent,
+      draftContent: metrics.draftContent,
+      sources: ['website_analytics_events', 'contact_enquiries', 'content_entries'],
+    };
+    return json({ report, generatedAt: now.toISOString(), evidence });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const status = typeof error === 'object' && error !== null && 'status' in error ? String((error as { status?: unknown }).status ?? '') : '';
