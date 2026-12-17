@@ -439,17 +439,23 @@ export async function POST(request:Request){
     }
     if(existingTask.status==='running'&&existingTask.lease_expires_at&&new Date(existingTask.lease_expires_at).getTime()>Date.now())return json({error:'This task still has an active execution lease. Refresh task history before resuming.'},409);
     const {data:previousSteps,error:previousStepsError}=await auth.supabase.from('admin_ai_task_steps')
-      .select('label,status,error,output').eq('task_id',resumeTaskId).eq('user_id',auth.userId).order('step_order',{ascending:true});
+      .select('tool_name,label,input,status,error,output').eq('task_id',resumeTaskId).eq('user_id',auth.userId).order('step_order',{ascending:true});
     if(previousStepsError)return json({error:'The task recovery history could not be loaded.'},500);
     const completed=(previousSteps||[]).filter(step=>step.status==='completed');
     const incomplete=(previousSteps||[]).filter(step=>!['completed','skipped'].includes(step.status));
+    const completedContext=completed.map(step=>JSON.stringify({
+      tool:step.tool_name,label:step.label,input:step.input,authoritativeResult:step.output
+    })).join('\n').slice(0,10000);
+    const unfinishedContext=incomplete.map(step=>JSON.stringify({
+      tool:step.tool_name,label:step.label,input:step.input,status:step.status,error:step.error||null
+    })).join('\n').slice(0,6000);
     recoveryContext=[
       'TASK RECOVERY CONTEXT',
       'Original admin request: '+existingTask.request_text,
-      completed.length?'Completed operations (do not repeat): '+completed.map(step=>step.label).join('; '):'No task operations have been confirmed as completed.',
-      incomplete.length?'Unfinished operations to inspect and continue: '+incomplete.map(step=>step.label+(step.error?' ('+step.error+')':'')).join('; '):'No unfinished tool steps are currently recorded.',
-      'Reuse the existing task step records. Never repeat a completed step. If a prior step has a saved output, treat it as authoritative. Only continue work that is still necessary.'
-    ].join('\n');
+      completed.length?'COMPLETED OPERATIONS — DO NOT EXECUTE AGAIN. Their saved outputs below are authoritative:\n'+completedContext:'No task operations have been confirmed as completed.',
+      incomplete.length?'UNFINISHED OPERATIONS — inspect the existing step records and continue only what is necessary:\n'+unfinishedContext:'No unfinished tool steps are currently recorded.',
+      'Do not reconstruct completed operations with new arguments. If you need a completed result, use the saved result above. Do not repeat a completed write. Reuse the existing step keys for unfinished operations. Never repeat a completed step.'
+    ].join('\n').slice(0,18000);
     operationInstruction=existingTask.request_text;
     const now=new Date().toISOString();
     let resumeClaim=auth.supabase.from('admin_ai_tasks').update({
