@@ -80,7 +80,7 @@ function explicitWrite(
   return false;
 }
 
-async function executeToolCore(db:Db,name:string,args:Record<string,unknown>,userMessage:string,priorMessages:Array<{role:string;content:string}>=[],approved=false){
+async function executeToolCore(db:Db,name:string,args:Record<string,unknown>,userMessage:string,priorMessages:Array<{role:string;content:string}>=[],approved=false,idempotencyStepId?:string){
   const writes=['update_booking_status','update_message_status','create_content_draft','update_content_entry','set_content_visibility'];
   if(writes.includes(name)&&!approved&&!explicitWrite(userMessage,name,args,priorMessages))return{result:{ok:false,message:'I need a clear instruction before making that change. No database changes were made.'},activity:makeActivity('Action held for your instruction','No database changes were made.','failed')};
   try{
@@ -144,9 +144,15 @@ async function executeToolCore(db:Db,name:string,args:Record<string,unknown>,use
       if(!['event','special','article'].includes(kind)||!title)throw new Error('A valid post type and title are required.');
       if(startsAt&&!validIso(startsAt))throw new Error('The date is not a valid ISO timestamp. No draft was created.');
       let slug=slugify(title);if(!slug)throw new Error('The title needs at least one letter or number.');
+      if(idempotencyStepId){
+        const {data:alreadyCreated,error:stepLookupError}=await db.from('content_entries')
+          .select('id,entry_type,title,slug,published,created_at').eq('admin_task_step_id',idempotencyStepId).maybeSingle();
+        if(stepLookupError)throw stepLookupError;
+        if(alreadyCreated)return{result:{created:true,reused:true,post:alreadyCreated},activity:makeActivity('Reused an existing draft','This task step already created the draft; no duplicate was inserted.')};
+      }
       const {data:existing,error:slugError}=await db.from('content_entries').select('id').eq('entry_type',kind).eq('slug',slug).maybeSingle();if(slugError)throw slugError;
       if(existing)slug=`${slug.slice(0,108)}-${Date.now().toString().slice(-8)}`;
-      const {data,error}=await db.from('content_entries').insert({entry_type:kind,title,slug,summary:summary||null,body:body||null,location:location||null,starts_at:startsAt||null,published:false,published_at:null}).select('id,entry_type,title,slug,published,created_at').single();
+      const {data,error}=await db.from('content_entries').insert({entry_type:kind,title,slug,summary:summary||null,body:body||null,location:location||null,starts_at:startsAt||null,published:false,published_at:null,admin_task_step_id:idempotencyStepId||null}).select('id,entry_type,title,slug,published,created_at').single();
       if(error?.code==='23505')throw new Error('A draft with a similar title already exists. Try a slightly different title.');if(error)throw error;
       return{result:{created:true,post:data},activity:makeActivity('Created a content draft',`${data.title} · Saved as a draft; it is not public.`)};
     }
@@ -275,7 +281,7 @@ async function executeTool(
     return {result:{ok:false,message:'This step is already being processed or needs approval.'},activity:makeActivity('Step not started','Another task operation currently owns this step.','failed')};
   }
 
-  const outcome=await executeToolCore(db,name,args,userMessage,priorMessages);
+  const outcome=await executeToolCore(db,name,args,userMessage,priorMessages,false,step.id);
   const finishedAt=new Date().toISOString();
   const status=outcome.activity.status==='failed'?'failed':'completed';
   const {error:saveStepError}=await db.from('admin_ai_task_steps').update({
@@ -284,7 +290,7 @@ async function executeTool(
   }).eq('id',step.id).eq('user_id',task.userId);
   if(saveStepError)throw saveStepError;
   const {error:taskProgressError}=await db.from('admin_ai_tasks').update({
-    completed_step_count:db.rpc?undefined:undefined,updated_at:finishedAt,lease_expires_at:null
+    updated_at:finishedAt,lease_expires_at:null
   }).eq('id',task.id).eq('user_id',task.userId);
   if(taskProgressError)throw taskProgressError;
   return outcome;
