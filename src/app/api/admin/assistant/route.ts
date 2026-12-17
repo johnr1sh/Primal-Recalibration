@@ -207,7 +207,7 @@ export async function POST(request:Request){
     const ai=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY,httpOptions:{retryOptions:{attempts:2,initialDelay:.5,maxDelay:1.5,expBase:2,jitter:.35,httpStatusCodes:[408,429,500,502,503,504,529]}}});
     const configured=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash';
     const fallback=configured==='gemini-3.5-flash-lite'?'gemini-3.8-flash':'gemini-3.5-flash-lite';
-    let answer='';let lastError:unknown=null;
+    let answer='';let lastError:unknown=null;let toolCycleStarted=false;
     for(const model of [...new Set([configured,fallback])]){
       try{
         for(let turn=0;turn<6;turn++){
@@ -215,6 +215,7 @@ export async function POST(request:Request){
           const parts=response.candidates?.[0]?.content?.parts||[];
           const calls=parts.filter(part=>Boolean(part.functionCall));
           if(!calls.length){answer=response.text?.trim()||'I checked the request, but I do not have a clear response yet. Please try asking another way.';break;}
+          toolCycleStarted=true;
           // Gemini 3 requires the original thoughtSignature to accompany functionCall parts.
           // Preserve the complete candidate Content object exactly as the SDK returned it.
           const modelContent=response.candidates?.[0]?.content;
@@ -230,7 +231,7 @@ export async function POST(request:Request){
         }
         if(answer)break;
         answer='I completed the available checks. There are more steps than I can safely run in one request; tell me which part you want me to continue with.';break;
-      }catch(error){lastError=error;const detail=error instanceof Error?error.message:String(error);if(!/404|NOT_FOUND|not found|unsupported model|429|RESOURCE_EXHAUSTED|408|500|502|503|504|529|UNAVAILABLE/i.test(detail))throw error;}
+      }catch(error){lastError=error;const detail=error instanceof Error?error.message:String(error);if(toolCycleStarted||!/404|NOT_FOUND|not found|unsupported model|429|RESOURCE_EXHAUSTED|408|500|502|503|504|529|UNAVAILABLE/i.test(detail))throw error;}
     }
     if(!answer)throw lastError instanceof Error?lastError:new Error('The AI assistant could not complete the request.');
     const {data:savedAssistant,error:assistantError}=await auth.supabase.from('admin_ai_messages').insert({user_id:auth.userId,role:'model',content:answer.slice(0,6000),activity:activities}).select('id,role,content,activity,created_at').single();
@@ -238,11 +239,27 @@ export async function POST(request:Request){
     return json({userMessage:savedUser,assistantMessage:savedAssistant});
   }catch(error){
     const detail=error instanceof Error?error.message:String(error);console.error('[admin-sage] Request failed:',detail.replace(/key=[^&\\s]+/gi,'key=[redacted]'));
-    const fallbackReply=activities.length
-      ? 'I lost the AI connection while finishing this request. Check the activity log below before you retry; it shows which steps completed and which actions failed.'
+    const signatureFailure=/thought.?signature|thoughtSignature/i.test(detail);
+    const completedSteps=activities.filter(item=>item.status==='completed').length;
+    const failureDetail=signatureFailure
+      ? 'The AI provider rejected a tool handoff. This is an internal assistant error, not a problem with your internet connection.'
       : /429|RESOURCE_EXHAUSTED/i.test(detail)
-        ? 'Sage has reached the current AI usage limit. Please try again later.'
-        : 'I could not reach the AI service just now. Your message was saved; please try again in a moment.';
+        ? 'The AI provider reported a temporary usage limit.'
+        : /401|403|API_KEY_INVALID|API key not valid/i.test(detail)
+          ? 'The AI provider rejected its server-side credentials. The website database connection is separate.'
+          : /timeout|ECONNRESET|ECONNREFUSED|ENOTFOUND|fetch failed|network/i.test(detail)
+            ? 'The AI provider connection timed out or was interrupted.'
+            : 'The AI provider could not finish the response.';
+    if(activities.length){
+      activities.push(makeActivity('AI response interrupted',failureDetail,'failed'));
+    }
+    const fallbackReply=completedSteps>0
+      ? 'I completed the admin steps shown below, but could not finish the final explanation. Review the activity log before repeating the request so completed work is not duplicated.'
+      : activities.length
+        ? 'I could not complete the requested admin action. The activity log below explains what was blocked or failed; no successful change is shown.'
+        : /429|RESOURCE_EXHAUSTED/i.test(detail)
+          ? 'Sage has reached the AI provider’s current usage limit. Please try again later.'
+          : 'Sage could not reach the AI provider. This does not necessarily mean your internet connection is down. Your message was saved; please try again in a moment.';
     const {data:savedAssistant}=await auth.supabase.from('admin_ai_messages')
       .insert({user_id:auth.userId,role:'model',content:fallbackReply,activity:activities})
       .select('id,role,content,activity,created_at')
