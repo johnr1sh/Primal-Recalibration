@@ -128,7 +128,7 @@ export async function POST(request:Request){
 
   if(action==='cancel'){
     if(['completed','cancelled'].includes(task.status))return json({taskId,status:task.status});
-    const {data:steps,error:stepError}=await db.from('admin_ai_task_steps').select('id,status').eq('task_id',taskId).eq('user_id',userId);
+    const {data:steps,error:stepError}=await db.from('admin_ai_task_steps').select('id,status,lease_expires_at').eq('task_id',taskId).eq('user_id',userId);
     if(stepError)return json({error:'The task steps could not be loaded.'},500);
     if((steps||[]).some(step=>step.status==='running'&&(!step.lease_expires_at||new Date(step.lease_expires_at).getTime()>Date.now())))return json({error:'A step is currently running. Refresh in a moment before cancelling.'},409);
     const now=new Date().toISOString();
