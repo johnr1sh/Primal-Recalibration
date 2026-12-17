@@ -237,14 +237,7 @@ async function executeTool(
     if(updateTaskError)throw updateTaskError;
   }
 
-  if(step.status==='awaiting_approval'){
-    const {data:approval}=await db.from('admin_ai_task_approvals').select('id,status,action_summary')
-      .eq('step_id',step.id).eq('user_id',task.userId).maybeSingle();
-    return {
-      result:{approvalRequired:true,approvalId:approval?.id,stepId:step.id,status:approval?.status,summary:approval?.action_summary},
-      activity:makeActivity('Waiting for admin approval',approval?.action_summary||'This action has not been executed.')
-    };
-  }
+
 
   if(requiresApproval(name)){
     const summary=approvalSummary(name,args);
@@ -286,15 +279,12 @@ async function executeTool(
         requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
       });
       if(createApprovalError)throw createApprovalError;
-    }else if(priorApproval.status==='pending'){
-      // Pending but expired: expire the old approval and create a new time-limited request.
-      await db.from('admin_ai_task_approvals').update({status:'expired',decided_at:now,decision_note:'Approval window elapsed.'})
-        .eq('id',priorApproval.id).eq('user_id',task.userId).eq('status','pending');
-      const {error:createApprovalError}=await db.from('admin_ai_task_approvals').insert({
-        task_id:task.id,step_id:step.id,user_id:task.userId,action_summary:summary,status:'pending',
-        requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
-      });
-      if(createApprovalError)throw createApprovalError;
+    }else if(priorApproval.status==='pending'&&new Date(priorApproval.expires_at).getTime()<=Date.now()){
+      const {error:renewError}=await db.from('admin_ai_task_approvals').update({
+        action_summary:summary,status:'pending',requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),
+        decided_by:null,decided_at:null,decision_note:null
+      }).eq('id',priorApproval.id).eq('user_id',task.userId).eq('status','pending');
+      if(renewError)throw renewError;
     }
     const {data:activeApproval,error:activeApprovalError}=await db.from('admin_ai_task_approvals')
       .select('*').eq('step_id',step.id).eq('user_id',task.userId).eq('status','pending').maybeSingle();
@@ -398,7 +388,13 @@ export async function POST(request:Request){
     if(resumeReadError)return json({error:'The interrupted task could not be loaded.'},500);
     if(!existingTask)return json({error:'That task was not found in this admin account.'},404);
     if(['completed','cancelled'].includes(existingTask.status))return json({error:'Completed or cancelled tasks cannot be resumed.'},409);
-    if(existingTask.status==='awaiting_approval')return json({error:'This task is waiting for an approval decision. Approve or reject the pending action in task history first.'},409);
+    if(existingTask.status==='awaiting_approval'){
+      const {data:approvals,error:approvalReadError}=await auth.supabase.from('admin_ai_task_approvals')
+        .select('status,expires_at').eq('task_id',resumeTaskId).eq('user_id',auth.userId);
+      if(approvalReadError)return json({error:'Approval state could not be checked before recovery.'},500);
+      const livePending=(approvals||[]).some(item=>item.status==='pending'&&new Date(item.expires_at).getTime()>Date.now());
+      if(livePending)return json({error:'This task is waiting for an approval decision. Approve or reject the pending action in task history first.'},409);
+    }
     if(existingTask.status==='running'&&existingTask.lease_expires_at&&new Date(existingTask.lease_expires_at).getTime()>Date.now())return json({error:'This task still has an active execution lease. Refresh task history before resuming.'},409);
     const {data:previousSteps,error:previousStepsError}=await auth.supabase.from('admin_ai_task_steps')
       .select('label,status,error,output').eq('task_id',resumeTaskId).eq('user_id',auth.userId).order('step_order',{ascending:true});
@@ -451,7 +447,7 @@ export async function POST(request:Request){
     }).filter(row=>row.content.length>0).reverse();
     const contents:any[]=boundedHistory.map((row,index)=>({
       role:row.role==='model'?'model':'user',
-      parts:[{text:index===boundedHistory.length-1&&recoveryContext?row.content+'\\n\\n'+recoveryContext:row.content}]
+      parts:[{text:index===boundedHistory.length-1&&recoveryContext?row.content+'\n\n'+recoveryContext:row.content}]
     }));
     const priorConversation=boundedHistory.slice(0,-1).slice(-12).map(row=>({role:row.role,content:row.content}));
     const ai=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY,httpOptions:{retryOptions:{attempts:2,initialDelay:.5,maxDelay:1.5,expBase:2,jitter:.35,httpStatusCodes:[408,429,500,502,503,504,529]}}});

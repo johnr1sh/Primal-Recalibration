@@ -24,7 +24,7 @@ async function requireAdmin():Promise<{db:Db;userId:string}|NextResponse>{
 async function updateTaskSummary(db:Db,taskId:string,userId:string){
   const [{data:steps,error:stepsError},{count:pendingApprovals,error:approvalError}]=await Promise.all([
     db.from('admin_ai_task_steps').select('id,status').eq('task_id',taskId).eq('user_id',userId),
-    db.from('admin_ai_task_approvals').select('id',{count:'exact',head:true}).eq('task_id',taskId).eq('user_id',userId).eq('status','pending')
+    db.from('admin_ai_task_approvals').select('id',{count:'exact',head:true}).eq('task_id',taskId).eq('user_id',userId).eq('status','pending').gte('expires_at',new Date().toISOString())
   ]);
   if(stepsError||approvalError)throw stepsError||approvalError;
   const rows=steps||[];
@@ -199,9 +199,13 @@ export async function POST(request:Request){
           if(outcome&&!(outcome as any).error)resumed+=1;
           continue;
         }
-        if(existingApproval?.status==='pending'&&new Date(existingApproval.expires_at).getTime()>Date.now()){awaitingApproval+=1;continue;}
-        if(existingApproval?.status==='rejected')continue;
-        if(existingApproval?.status==='expired'){
+        if(existingApproval?.status==='pending'){
+          if(new Date(existingApproval.expires_at).getTime()>Date.now()){awaitingApproval+=1;continue;}
+          await db.from('admin_ai_task_approvals').update({
+            requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
+          }).eq('id',existingApproval.id).eq('user_id',userId).eq('status','pending');
+        }else if(existingApproval?.status==='rejected')continue;
+        else if(existingApproval?.status==='expired'){
           await db.from('admin_ai_task_approvals').update({status:'pending',requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),decided_at:null,decided_by:null,decision_note:null})
             .eq('id',existingApproval.id).eq('user_id',userId).eq('status','expired');
         }else if(!existingApproval){
