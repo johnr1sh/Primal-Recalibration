@@ -221,13 +221,20 @@ export async function POST(request:Request){
   try{
     const {data:history,error:historyError}=await auth.supabase.from('admin_ai_messages').select('role,content').eq('user_id',auth.userId).order('created_at',{ascending:false}).limit(24);
     if(historyError)throw historyError;
-    const orderedHistory=(history||[]).reverse();
-    const contents:any[]=orderedHistory.map(row=>({role:row.role==='model'?'model':'user',parts:[{text:row.content}]}));
-    const priorConversation=orderedHistory.slice(0,-1).slice(-12).map(row=>({role:row.role,content:row.content}));
+    const orderedHistory=(history||[]).reverse().slice(-16);
+    // Keep the newest context while bounding prompt size; older messages remain saved in the database.
+    let historyBudget=24000;
+    const boundedHistory=orderedHistory.slice().reverse().map(row=>{
+      const content=str(row.content,Math.min(6000,historyBudget));
+      historyBudget=Math.max(0,historyBudget-content.length);
+      return {...row,content};
+    }).filter(row=>row.content.length>0).reverse();
+    const contents:any[]=boundedHistory.map(row=>({role:row.role==='model'?'model':'user',parts:[{text:row.content}]}));
+    const priorConversation=boundedHistory.slice(0,-1).slice(-12).map(row=>({role:row.role,content:row.content}));
     const ai=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY,httpOptions:{retryOptions:{attempts:2,initialDelay:.5,maxDelay:1.5,expBase:2,jitter:.35,httpStatusCodes:[408,429,500,502,503,504,529]}}});
     const configured=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash';
     const fallback=configured==='gemini-3.5-flash-lite'?'gemini-3.8-flash':'gemini-3.5-flash-lite';
-    let answer='';let lastError:unknown=null;let toolCycleStarted=false;
+    let answer='';let lastError:unknown=null;let toolCycleStarted=false;let executedToolCalls=0;
     for(const model of [...new Set([configured,fallback])]){
       try{
         for(let turn=0;turn<6;turn++){
@@ -244,8 +251,11 @@ export async function POST(request:Request){
           const results=[];
           for(const callPart of calls){
             const call=callPart.functionCall,name=call?.name||'',args=record(call?.args)?call.args:{};
+            if(!name)throw new Error('Gemini returned a tool call without a function name.');
+            if(++executedToolCalls>8)throw new Error('Sage reached the safe limit of eight admin operations for one request. Ask it to continue with the remaining work.');
             const outcome=await executeTool(auth.supabase,name,args,userMessage,priorConversation);
-            activities.push(outcome.activity);results.push({functionResponse:{name,response:{result:outcome.result}}});
+            activities.push(outcome.activity);
+            results.push({functionResponse:{name,response:{result:outcome.result},...(call?.id?{id:call.id}:{})}});
           }
           contents.push({role:'user',parts:results});
         }
