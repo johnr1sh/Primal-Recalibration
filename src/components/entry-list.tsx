@@ -63,7 +63,7 @@ export function EntryGrid({ entries, type }: { entries: ContentListEntry[]; type
                   <stop offset="1" stopColor="#ead09b" />
                 </linearGradient>
               </defs>
-              <path className="offer-dash" d="M42 177C86 177 90 55 151 55s67 120 125 120h42" fill="none" stroke="url(#offer-path)" strokeWidth="1.5" strokeDasharray="4 7" strokeLinecap="round" opacity=".8">
+              <path className="offer-dash" d="M42 177C86 177 90 55 151 55s67 120 125 120h42" fill="none" stroke="url(#offer-path)" strokeWidth="1.5" strokeDasharray="4 7" strokeLinecap="round" opacity=".8" />
               <circle cx="151" cy="55" r="38" fill="#c6ae7b" opacity=".1" />
               <circle cx="151" cy="55" r="25" fill="none" stroke="#ead09b" strokeWidth="1.2" />
               <path d="M151 39v32m-16-16h32" stroke="#ead09b" strokeWidth="1.5" strokeLinecap="round" />
@@ -71,7 +71,7 @@ export function EntryGrid({ entries, type }: { entries: ContentListEntry[]; type
               <circle cx="276" cy="175" r="5" fill="#ead09b" />
               <circle cx="318" cy="177" r="3" fill="#ead09b" opacity=".65" />
               <path d="M72 102l5-10 5 10-5 10zM245 76l4-8 4 8-4 8z" fill="#ead09b" opacity=".8" />
-              <circle className="offer-rotate" cx="151" cy="55" r="46" fill="none" stroke="#ead09b" strokeWidth=".8" strokeDasharray="2 7" opacity=".6">
+              <circle className="offer-rotate" cx="151" cy="55" r="46" fill="none" stroke="#ead09b" strokeWidth=".8" strokeDasharray="2 7" opacity=".6" />
             </svg>
           </div>
           <div className="offer-empty-copy">
@@ -94,7 +94,7 @@ export function EntryGrid({ entries, type }: { entries: ContentListEntry[]; type
                   <stop offset="1" stopColor="#64775f" />
                 </linearGradient>
               </defs>
-              <ellipse className="event-orbit-rotate" cx="180" cy="116" rx="132" ry="72" fill="none" stroke="url(#event-orbit)" strokeWidth="1.2" strokeDasharray="3 8" opacity=".7">
+              <ellipse className="event-orbit-rotate" cx="180" cy="116" rx="132" ry="72" fill="none" stroke="url(#event-orbit)" strokeWidth="1.2" strokeDasharray="3 8" opacity=".7" />
               <ellipse cx="180" cy="116" rx="93" ry="48" fill="none" stroke="#ead09b" strokeWidth="1" opacity=".35" />
               <circle cx="180" cy="116" r="35" fill="#c6ae7b" opacity=".12" />
               <rect x="151" y="82" width="58" height="68" rx="8" fill="#102536" stroke="#ead09b" strokeWidth="1.4" />
