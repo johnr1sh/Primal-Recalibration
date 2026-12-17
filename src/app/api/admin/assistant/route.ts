@@ -1,4 +1,5 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, Type, FunctionCallingConfigMode } from '@google/genai';
+import type { FunctionDeclaration } from '@google/genai';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -134,7 +135,7 @@ async function executeTool(db:Db,name:string,args:Record<string,unknown>,userMes
   }catch(error){const detail=error instanceof Error?error.message:'The action could not be completed.';return{result:{ok:false,message:detail},activity:makeActivity('Could not complete the action',detail,'failed')};}
 }
 
-const declarations=[
+const declarations:FunctionDeclaration[]=[
 {name:'get_dashboard_overview',description:'Read current counts for booking requests, confirmed bookings, new messages, posts and consent-based website analytics.',parameters:{type:Type.OBJECT,properties:{}}},
 {name:'list_bookings',description:'Find and inspect booking requests. Use this before making a change so you know the exact booking ID.',parameters:{type:Type.OBJECT,properties:{status:{type:Type.STRING,enum:['all','pending','confirmed','declined','completed']},query:{type:Type.STRING,description:'Optional name, email or keyword.'}}}},
 {name:'update_booking_status',description:'Change a booking status only when the admin clearly asks you to confirm, decline, complete or move that booking. First locate its exact ID with list_bookings.',parameters:{type:Type.OBJECT,properties:{booking_id:{type:Type.STRING},status:{type:Type.STRING,enum:['pending','confirmed','declined','completed']}},required:['booking_id','status']}},
@@ -191,7 +192,7 @@ export async function POST(request:Request){
     for(const model of [...new Set([configured,fallback])]){
       try{
         for(let turn=0;turn<6;turn++){
-          const response=await ai.models.generateContent({model,contents,config:{systemInstruction,temperature:.3,maxOutputTokens:1000,tools:[{functionDeclarations:declarations}],toolConfig:{functionCallingConfig:{mode:'AUTO'}},httpOptions:{timeout:25000,retryOptions:{attempts:1,initialDelay:.25,maxDelay:.6,expBase:2,jitter:.25,httpStatusCodes:[408,429,500,502,503,504,529]}}}});
+          const response=await ai.models.generateContent({model,contents,config:{systemInstruction,temperature:.3,maxOutputTokens:1000,tools:[{functionDeclarations:declarations}],toolConfig:{functionCallingConfig:{mode:FunctionCallingConfigMode.AUTO}},httpOptions:{timeout:25000,retryOptions:{attempts:1,initialDelay:.25,maxDelay:.6,expBase:2,jitter:.25,httpStatusCodes:[408,429,500,502,503,504,529]}}}});
           const parts=response.candidates?.[0]?.content?.parts||[];
           const calls=parts.filter(part=>Boolean(part.functionCall));
           if(!calls.length){answer=response.text?.trim()||'I checked the request, but I do not have a clear response yet. Please try asking another way.';break;}
