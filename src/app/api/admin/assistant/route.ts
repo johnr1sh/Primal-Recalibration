@@ -31,30 +31,30 @@ function explicitWrite(
   priorMessages:Array<{role:string;content:string}>=[]
 ){
   const m=message.toLowerCase();
-  const cancelled=/\\b(no|cancel|stop|never mind|nevermind|forget it|don't|do not|not anymore|leave it)\\b/.test(m);
+  const cancelled=/\b(no|cancel|stop|never mind|nevermind|forget it|don't|do not|not anymore|leave it)\b/.test(m);
   if(tool==='update_booking_status'){
-    const status=str(args.status,24),verb=/\\b(confirm|decline|reject|complete|mark|set|update|change)\\b/.test(m);
-    const statusWord=status==='confirmed'?/\\b(confirm|confirmed)\\b/.test(m):status==='declined'?/\\b(decline|declined|reject|rejected)\\b/.test(m):status==='completed'?/\\b(complete|completed|finish|finished)\\b/.test(m):/\\b(pending|awaiting review)\\b/.test(m);
-    return /\\b(bookings?|appointments?|requests?)\\b/.test(m)&&verb&&statusWord;
+    const status=str(args.status,24),verb=/\b(confirm|decline|reject|complete|mark|set|update|change)\b/.test(m);
+    const statusWord=status==='confirmed'?/\b(confirm|confirmed)\b/.test(m):status==='declined'?/\b(decline|declined|reject|rejected)\b/.test(m):status==='completed'?/\b(complete|completed|finish|finished)\b/.test(m):/\b(pending|awaiting review)\b/.test(m);
+    return /\b(bookings?|appointments?|requests?)\b/.test(m)&&verb&&statusWord;
   }
   if(tool==='update_message_status'){
-    const status=str(args.status,24),verb=/\\b(mark|set|update|change|close|reopen|move)\\b/.test(m);
-    const statusWord=status==='closed'?/\\b(close|closed|resolve|resolved)\\b/.test(m):status==='in_progress'?/\\b(in progress|in_progress|working on)\\b/.test(m):/\\b(new|unread|reopen)\\b/.test(m);
-    return /\\b(messages?|enquiries)\\b/.test(m)&&verb&&statusWord;
+    const status=str(args.status,24),verb=/\b(mark|set|update|change|close|reopen|move)\b/.test(m);
+    const statusWord=status==='closed'?/\b(close|closed|resolve|resolved)\b/.test(m):status==='in_progress'?/\b(in progress|in_progress|working on)\b/.test(m):/\b(new|unread|reopen)\b/.test(m);
+    return /\b(messages?|enquiries)\b/.test(m)&&verb&&statusWord;
   }
   if(tool==='create_content_draft'){
     if(cancelled)return false;
-    const direct=/\\b(create|write|prepare|draft|make)\\b/.test(m)&&/\\b(post|article|insight|event|offer|special|content)\\b/.test(m);
+    const direct=/\b(create|write|prepare|draft|make)\b/.test(m)&&/\b(post|article|insight|event|offer|special|content)\b/.test(m);
     const earlierRequest=priorMessages.filter(item=>item.role==='user').slice(-6)
-      .some(item=>/\\b(create|write|prepare|draft|make)\\b/i.test(item.content)&&/\\b(post|article|insight|event|offer|special|content)\\b/i.test(item.content));
+      .some(item=>/\b(create|write|prepare|draft|make)\b/i.test(item.content)&&/\b(post|article|insight|event|offer|special|content)\b/i.test(item.content));
     const assistantWasClarifying=priorMessages.filter(item=>item.role==='model').slice(-4)
       .some(item=>/type of entry|short summary|body text|title/i.test(item.content));
-    const delegated=/\\b(anything|whatever|you choose|choose for me|your choice|surprise me|go ahead|make one|pick one)\\b/.test(m)
-      &&/\\b(relevant|business|suitable|appropriate|choose|choice|trust you|go ahead|anything)\\b/.test(m);
+    const delegated=/\b(anything|whatever|you choose|choose for me|your choice|surprise me|go ahead|make one|pick one)\b/.test(m)
+      &&/\b(relevant|business|suitable|appropriate|choose|choice|trust you|go ahead|anything)\b/.test(m);
     return direct||(earlierRequest&&assistantWasClarifying&&delegated);
   }
-  if(tool==='update_content_entry')return /\\b(edit|update|rewrite|change|revise)\\b/.test(m)&&/\\b(post|article|insight|event|offer|content)\\b/.test(m);
-  if(tool==='set_content_visibility')return args.published===true?/\\b(publish|put live|make live|go live)\\b/.test(m)&&/\\b(post|article|insight|event|offer|content)\\b/.test(m):/\\b(unpublish|hide|move back to draft|move to draft|save as draft)\\b/.test(m)&&/\\b(post|article|insight|event|offer|content)\\b/.test(m);
+  if(tool==='update_content_entry')return /\b(edit|update|rewrite|change|revise)\b/.test(m)&&/\b(post|article|insight|event|offer|content)\b/.test(m);
+  if(tool==='set_content_visibility')return args.published===true?/\b(publish|put live|make live|go live)\b/.test(m)&&/\b(post|article|insight|event|offer|content)\b/.test(m):/\b(unpublish|hide|move back to draft|move to draft|save as draft)\b/.test(m)&&/\b(post|article|insight|event|offer|content)\b/.test(m);
   return false;
 }
 
