@@ -5,7 +5,7 @@ import { cleanDisplayText } from '@/lib/input';
 
 type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'};
 type ChatMessage={id:string;role:'user'|'model';content:string;activity:Activity[];created_at:string};
-type TaskStep={id:string;task_id:string;step_order:number;tool_name:string;label:string;status:string;requires_approval:boolean;error?:string|null;created_at:string;updated_at:string;finished_at?:string|null};
+type TaskStep={id:string;task_id:string;step_order:number;tool_name:string;label:string;status:string;requires_approval:boolean;error?:string|null;result_summary?:string|null;created_at:string;updated_at:string;finished_at?:string|null};
 type TaskApproval={id:string;task_id:string;step_id:string;action_summary:string;status:string;requested_at:string;expires_at:string;decided_at?:string|null};
 type AdminTask={id:string;title:string;request_text:string;status:string;result_text?:string|null;last_error?:string|null;step_count:number;completed_step_count:number;created_at:string;updated_at:string;finished_at?:string|null;steps:TaskStep[];approvals:TaskApproval[]};
 const CHAT_STATE_KEY='primal-admin-sage-window-v1';
@@ -125,7 +125,7 @@ export function AdminAiChatbot(){
             {!tasks.length&&<p className="admin-sage-task-empty">Administrative tasks will appear here as Sage works.</p>}
             {tasks.map(task=>{
               const pending=task.approvals.filter(approval=>approval.status==='pending'&&new Date(approval.expires_at).getTime()>Date.now());
-              const canResume=['failed','paused'].includes(task.status)||(task.status==='running'&&Boolean(task.lease_expires_at)&&new Date(task.lease_expires_at!).getTime()<=Date.now())||(task.status==='awaiting_approval'&&task.approvals.some(approval=>approval.status==='approved'));
+              const canResume=['failed','paused'].includes(task.status)||(task.status==='running'&&Boolean(task.lease_expires_at)&&new Date(task.lease_expires_at!).getTime()<=Date.now())||(task.status==='awaiting_approval'&&task.approvals.some(approval=>approval.status==='approved'||(approval.status==='pending'&&new Date(approval.expires_at).getTime()<=Date.now())));
               const busy=taskBusy.startsWith(task.id+':');
               return <article className="admin-sage-task-card" key={task.id}>
                 <div className="admin-sage-task-head">
@@ -135,7 +135,7 @@ export function AdminAiChatbot(){
                 {task.steps.length>0&&<ol className="admin-sage-step-list">
                   {task.steps.map(step=><li key={step.id} className={'admin-sage-step '+step.status}>
                     <span className="admin-sage-step-icon">{step.status==='completed'?<CheckCircle2 size={13}/>:step.status==='failed'?<AlertCircle size={13}/>:step.status==='awaiting_approval'?<ShieldCheck size={13}/>:step.status==='running'?<LoaderCircle size={13} className="admin-sage-spin"/>:<span>{step.step_order}</span>}</span>
-                    <span><b>{step.label}</b>{step.error&&<small>{step.error}</small>}</span>
+                    <span><b>{step.label}</b>{step.result_summary&&<small>{step.result_summary}</small>}{step.error&&<small>{step.error}</small>}</span>
                     <small>{step.status.replaceAll('_',' ')}</small>
                   </li>)}
                 </ol>}

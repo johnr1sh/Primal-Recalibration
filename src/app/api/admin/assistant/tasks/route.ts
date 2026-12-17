@@ -21,6 +21,20 @@ async function requireAdmin():Promise<{db:Db;userId:string}|NextResponse>{
   return {db,userId:data.user.id};
 }
 
+function summarizeStepOutput(value:unknown):string|null{
+  if(!value||typeof value!=='object')return null;
+  const output=value as Record<string,any>;
+  if(output.post?.title)return (output.post.published?'Published':'Saved')+' “'+String(output.post.title).slice(0,100)+'”';
+  if(output.booking?.name)return 'Booking '+output.booking.name+' · '+String(output.booking.booking_status||'updated');
+  if(output.message?.name)return 'Enquiry '+output.message.name+' · '+String(output.message.status||'updated');
+  if(output.updated===true)return 'Record updated successfully.';
+  if(output.created===true)return 'Draft created successfully.';
+  if(Array.isArray(value))return value.length+' matching record(s) returned.';
+  if(typeof output.bookingsAwaitingReview==='number')return output.bookingsAwaitingReview+' pending booking(s), '+output.newMessages+' new message(s), '+output.drafts+' draft(s).';
+  const keys=Object.keys(output).slice(0,4);
+  return keys.length?keys.map(key=>key.replaceAll('_',' ')).join(', ')+' checked.':null;
+}
+
 async function updateTaskSummary(db:Db,taskId:string,userId:string){
   const [{data:steps,error:stepsError},{count:pendingApprovals,error:approvalError}]=await Promise.all([
     db.from('admin_ai_task_steps').select('id,status').eq('task_id',taskId).eq('user_id',userId),
@@ -82,7 +96,7 @@ export async function GET(){
   const ids=(tasks||[]).map(task=>task.id);
   if(!ids.length)return json({tasks:[]});
   const [{data:steps,error:stepError},{data:approvals,error:approvalError}]=await Promise.all([
-    db.from('admin_ai_task_steps').select('id,task_id,step_order,tool_name,label,status,requires_approval,error,created_at,updated_at,finished_at')
+    db.from('admin_ai_task_steps').select('id,task_id,step_order,tool_name,label,status,requires_approval,error,output,created_at,updated_at,finished_at')
       .eq('user_id',userId).in('task_id',ids).order('step_order',{ascending:true}),
     db.from('admin_ai_task_approvals').select('id,task_id,step_id,action_summary,status,requested_at,expires_at,decided_at,decision_note')
       .eq('user_id',userId).in('task_id',ids).order('requested_at',{ascending:false})
@@ -90,7 +104,7 @@ export async function GET(){
   if(stepError||approvalError)return json({error:'Task steps or approval history could not be loaded.'},500);
   return json({tasks:(tasks||[]).map(task=>({
     ...task,
-    steps:(steps||[]).filter(step=>step.task_id===task.id),
+    steps:(steps||[]).filter(step=>step.task_id===task.id).map(step=>({...step,result_summary:summarizeStepOutput(step.output)})),
     approvals:(approvals||[]).filter(approval=>approval.task_id===task.id)
   }))});
 }

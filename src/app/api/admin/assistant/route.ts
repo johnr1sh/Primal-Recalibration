@@ -190,13 +190,42 @@ function requiresApproval(tool:string){
   return ['update_booking_status','update_message_status','update_content_entry','set_content_visibility'].includes(tool);
 }
 
-function approvalSummary(tool:string,args:Record<string,unknown>){
-  const target=str(args.booking_id||args.message_id||args.entry_id||args.title,140)||'selected record';
-  const action=tool==='update_booking_status'?'Change booking status to '+str(args.status,24)
-    :tool==='update_message_status'?'Change enquiry status to '+str(args.status,24)
-    :tool==='update_content_entry'?'Edit an existing website post'
-    :args.published===true?'Publish website content':'Move website content back to drafts';
-  return action+' · '+target;
+async function approvalSummary(db:Db,tool:string,args:Record<string,unknown>){
+  if(tool==='update_booking_status'){
+    const id=str(args.booking_id,80);
+    const {data,error}=await db.from('contact_enquiries').select('name,preferred_at,booking_status')
+      .eq('id',id).maybeSingle();
+    if(error)throw error;
+    return 'Booking: '+(data?.name||'record '+id)+' · '+str(args.status,24)
+      +(data?.preferred_at?' · Preferred time '+data.preferred_at:'')
+      +(data?.booking_status?' · Current status '+data.booking_status:'');
+  }
+  if(tool==='update_message_status'){
+    const id=str(args.message_id,80);
+    const {data,error}=await db.from('contact_enquiries').select('name,message,status')
+      .eq('id',id).maybeSingle();
+    if(error)throw error;
+    const excerpt=str(data?.message,120);
+    return 'Enquiry: '+(data?.name||'record '+id)+' · '+str(args.status,24)
+      +(data?.status?' · Current status '+data.status:'')
+      +(excerpt?' · “'+excerpt+'”':'');
+  }
+  if(tool==='update_content_entry'){
+    const id=str(args.entry_id,80);
+    const {data,error}=await db.from('content_entries').select('title,published')
+      .eq('id',id).maybeSingle();
+    if(error)throw error;
+    const fields=Object.keys(args).filter(key=>!['entry_id'].includes(key)).join(', ');
+    return 'Edit post: '+(data?.title||'record '+id)+' · Fields: '+(fields||'content')
+      +' · '+(data?.published?'currently published':'currently a draft');
+  }
+  const id=str(args.entry_id,80),title=str(args.title,160);
+  let query=db.from('content_entries').select('title,published').limit(1);
+  query=id?query.eq('id',id):query.eq('title',title);
+  const {data,error}=await query.maybeSingle();
+  if(error)throw error;
+  return (args.published===true?'Publish post: ':'Move post to drafts: ')
+    +(data?.title||title||'record '+id);
 }
 
 async function executeTool(
@@ -240,7 +269,7 @@ async function executeTool(
 
 
   if(requiresApproval(name)){
-    const summary=approvalSummary(name,args);
+    const summary=await approvalSummary(db,name,args);
     const now=new Date().toISOString();
     const {data:priorApproval,error:priorApprovalError}=await db.from('admin_ai_task_approvals')
       .select('*').eq('step_id',step.id).eq('user_id',task.userId).maybeSingle();
