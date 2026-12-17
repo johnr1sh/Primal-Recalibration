@@ -44,11 +44,15 @@ async function updateTaskSummary(db:Db,taskId:string,userId:string){
 }
 
 async function executeApprovedStep(db:Db,step:any,userId:string){
+  if(step.status==='completed')return {reused:true,output:step.output};
   const now=new Date().toISOString();
-  const {data:claimed,error:claimError}=await db.from('admin_ai_task_steps').update({
+  let claimQuery=db.from('admin_ai_task_steps').update({
     status:'running',attempt_count:(step.attempt_count||0)+1,started_at:now,updated_at:now,
     lease_expires_at:new Date(Date.now()+90_000).toISOString(),approved_by:userId,approved_at:step.approved_at||now,error:null
-  }).eq('id',step.id).eq('user_id',userId).in('status',['awaiting_approval','failed','planned','running']).select('*').maybeSingle();
+  }).eq('id',step.id).eq('user_id',userId);
+  if(step.status==='running')claimQuery=claimQuery.eq('status','running').or('lease_expires_at.is.null,lease_expires_at.lt.'+now);
+  else claimQuery=claimQuery.in('status',['awaiting_approval','failed','planned']);
+  const {data:claimed,error:claimError}=await claimQuery.select('*').maybeSingle();
   if(claimError)throw claimError;
   if(!claimed){
     const {data:latest,error}=await db.from('admin_ai_task_steps').select('status,output').eq('id',step.id).eq('user_id',userId).maybeSingle();

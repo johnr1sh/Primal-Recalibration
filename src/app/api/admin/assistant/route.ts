@@ -256,11 +256,18 @@ async function executeTool(
     }
     if(priorApproval?.status==='approved'){
       // Approval is durable. Resume the same idempotent step instead of asking twice.
-      const {data:claimed,error:claimError}=await db.from('admin_ai_task_steps').update({
+      if(step.status==='completed')return {result:step.output??{ok:true},activity:makeActivity('Reused completed task step','This approved operation was already completed.')};
+      if(step.status==='running'&&step.lease_expires_at&&new Date(step.lease_expires_at).getTime()>Date.now()){
+        return {result:{ok:false,message:'This approved step is already running.'},activity:makeActivity('Approved step already running','No duplicate operation was started.')};
+      }
+      let claimQuery=db.from('admin_ai_task_steps').update({
         status:'running',attempt_count:(step.attempt_count||0)+1,started_at:now,updated_at:now,
         lease_expires_at:new Date(Date.now()+90*1000).toISOString(),approved_by:priorApproval.decided_by,
         approved_at:priorApproval.decided_at,error:null
-      }).eq('id',step.id).eq('user_id',task.userId).in('status',['awaiting_approval','failed','planned','running']).select('*').maybeSingle();
+      }).eq('id',step.id).eq('user_id',task.userId);
+      if(step.status==='running')claimQuery=claimQuery.eq('status','running').or('lease_expires_at.is.null,lease_expires_at.lt.'+now);
+      else claimQuery=claimQuery.in('status',['awaiting_approval','failed','planned']);
+      const {data:claimed,error:claimError}=await claimQuery.select('*').maybeSingle();
       if(claimError)throw claimError;
       if(!claimed)return {result:{ok:false,message:'This approved step is already running.'},activity:makeActivity('Approved step already running','No duplicate operation was started.')};
       const outcome=await executeToolCore(db,name,args,userMessage,priorMessages,true,step.id);
@@ -305,10 +312,16 @@ async function executeTool(
   }
 
   const now=new Date().toISOString();
-  const {data:claimed,error:claimError}=await db.from('admin_ai_task_steps').update({
+  if(step.status==='running'&&step.lease_expires_at&&new Date(step.lease_expires_at).getTime()>Date.now()){
+    return {result:{ok:false,message:'This task step is already running.'},activity:makeActivity('Step already running','No duplicate operation was started.')};
+  }
+  let claimQuery=db.from('admin_ai_task_steps').update({
     status:'running',attempt_count:(step.attempt_count||0)+1,started_at:now,updated_at:now,
     lease_expires_at:new Date(Date.now()+90*1000).toISOString(),error:null
-  }).eq('id',step.id).eq('user_id',task.userId).in('status',['planned','failed','running']).select('*').maybeSingle();
+  }).eq('id',step.id).eq('user_id',task.userId);
+  if(step.status==='running')claimQuery=claimQuery.eq('status','running').or('lease_expires_at.is.null,lease_expires_at.lt.'+now);
+  else claimQuery=claimQuery.in('status',['planned','failed']);
+  const {data:claimed,error:claimError}=await claimQuery.select('*').maybeSingle();
   if(claimError)throw claimError;
   if(!claimed){
     const {data:latest}=await db.from('admin_ai_task_steps').select('status,output')
