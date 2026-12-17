@@ -963,3 +963,49 @@
   .admin-sage-log{padding:13px 10px}
 }
 @media(prefers-reduced-motion:reduce){.admin-sage-panel,.admin-sage-message{animation:none}.admin-sage-spin{animation:none}}
+
+
+/* Sage task execution, approvals and recovery */
+.admin-sage-task-history{display:grid;gap:8px;padding:0 0 10px;border-bottom:1px solid rgba(16,37,54,.1)}
+.admin-sage-task-toggle{display:flex;align-items:center;justify-content:space-between;min-height:35px;padding:4px 3px;border:0;background:transparent;color:#263d45;font-size:10px;font-weight:700;cursor:pointer}
+.admin-sage-task-toggle>span{display:flex;align-items:center;gap:7px}
+.admin-sage-task-toggle small{display:grid;min-width:18px;height:18px;place-items:center;border-radius:10px;background:#e8e0d2;color:#675d49;font-size:9px}
+.admin-sage-task-toggle>svg{transition:transform .18s ease}
+.admin-sage-task-toggle>svg.is-expanded{transform:rotate(180deg)}
+.admin-sage-task-list{display:grid;gap:8px}
+.admin-sage-task-empty{margin:0;padding:10px 8px;color:rgba(16,37,54,.53);font-size:10px;line-height:1.6}
+.admin-sage-task-card{display:grid;gap:8px;padding:10px;border:1px solid rgba(16,37,54,.12);border-radius:9px;background:rgba(255,255,255,.58)}
+.admin-sage-task-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.admin-sage-task-head>div{display:grid;gap:3px;min-width:0}
+.admin-sage-task-head b{color:#203943;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.admin-sage-task-head small{color:rgba(16,37,54,.53);font-size:9px}
+.admin-sage-task-status{flex:0 0 auto;padding:3px 6px;border-radius:20px;background:#ebe6db;color:#766b58;font-size:8px;text-transform:capitalize}
+.admin-sage-task-status.completed{background:#e5ecdf;color:#526b4d}
+.admin-sage-task-status.awaiting_approval{background:#f4ead7;color:#8b6a35}
+.admin-sage-task-status.failed{background:#f2e2dc;color:#934f40}
+.admin-sage-task-status.running{background:#e0eaf0;color:#456678}
+.admin-sage-step-list{display:grid;gap:7px;margin:0;padding:8px 0 0;border-top:1px solid rgba(16,37,54,.08);list-style:none}
+.admin-sage-step{display:grid;grid-template-columns:17px minmax(0,1fr) auto;align-items:start;gap:6px;color:rgba(16,37,54,.58)}
+.admin-sage-step-icon{display:grid;width:16px;height:16px;place-items:center;color:#8a795a;font-size:9px}
+.admin-sage-step.completed .admin-sage-step-icon{color:#5e7954}
+.admin-sage-step.failed .admin-sage-step-icon{color:#a45343}
+.admin-sage-step.awaiting_approval .admin-sage-step-icon{color:#9a7b47}
+.admin-sage-step>span:nth-child(2){display:grid;gap:2px;min-width:0}
+.admin-sage-step>span:nth-child(2)>b{color:#344951;font-size:9px;font-weight:600;text-transform:capitalize;overflow-wrap:anywhere}
+.admin-sage-step>span:nth-child(2)>small{color:#9a4e3e;font-size:8px;line-height:1.45}
+.admin-sage-step>small{font-size:8px;text-transform:capitalize;white-space:nowrap}
+.admin-sage-approval{display:grid;gap:8px;padding:9px;border:1px solid rgba(154,123,71,.3);border-radius:8px;background:rgba(154,123,71,.07)}
+.admin-sage-approval>div:first-child{display:flex;align-items:flex-start;gap:7px;color:#92713c}
+.admin-sage-approval>div:first-child>span{display:grid;gap:3px;min-width:0}
+.admin-sage-approval b{color:#4a4437;font-size:9px}
+.admin-sage-approval small{color:#76694f;font-size:9px;line-height:1.45}
+.admin-sage-approval-actions{display:flex;gap:6px;flex-wrap:wrap}
+.admin-sage-approval-actions button,.admin-sage-task-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:29px;padding:5px 8px;border:1px solid rgba(16,37,54,.13);border-radius:6px;background:#fff;color:#334953;font-size:9px;font-weight:600;cursor:pointer}
+.admin-sage-approval-actions button:first-child{border-color:#173443;background:#173443;color:#fff}
+.admin-sage-approval-actions button:last-child{color:#914f43}
+.admin-sage-approval-actions button:disabled,.admin-sage-task-actions button:disabled{opacity:.45;cursor:not-allowed}
+.admin-sage-task-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-sage-task-actions button{min-height:25px;background:transparent}
+.admin-sage-task-actions small{color:rgba(16,37,54,.5);font-size:8px}
+.admin-sage-task-error{margin:0;color:#934f40;font-size:9px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.admin-sage-task-toggle>svg{transition:none}}

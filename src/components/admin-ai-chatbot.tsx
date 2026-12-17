@@ -1,10 +1,13 @@
 'use client';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronDown, LoaderCircle, Minimize2, Trash2, Send, Sparkles } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, LoaderCircle, Minimize2, Trash2, Send, Sparkles, ListTodo, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
 import { cleanDisplayText } from '@/lib/input';
 
 type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'};
 type ChatMessage={id:string;role:'user'|'model';content:string;activity:Activity[];created_at:string};
+type TaskStep={id:string;task_id:string;step_order:number;tool_name:string;label:string;status:string;requires_approval:boolean;error?:string|null;created_at:string;updated_at:string;finished_at?:string|null};
+type TaskApproval={id:string;task_id:string;step_id:string;action_summary:string;status:string;requested_at:string;expires_at:string;decided_at?:string|null};
+type AdminTask={id:string;title:string;request_text:string;status:string;result_text?:string|null;last_error?:string|null;step_count:number;completed_step_count:number;created_at:string;updated_at:string;finished_at?:string|null;steps:TaskStep[];approvals:TaskApproval[]};
 const CHAT_STATE_KEY='primal-admin-sage-window-v1';
 const suggestions=['Show me the bookings that need attention.','Give me a quick overview of the website.','Prepare a draft insight article for the website.'];
 
@@ -16,6 +19,7 @@ export function AdminAiChatbot(){
   const [messages,setMessages]=useState<ChatMessage[]>([]),[input,setInput]=useState('');
   const [loading,setLoading]=useState(false),[loadingHistory,setLoadingHistory]=useState(true);
   const [notice,setNotice]=useState(''),[activeTask,setActiveTask]=useState('');
+  const [tasks,setTasks]=useState<AdminTask[]>([]),[tasksExpanded,setTasksExpanded]=useState(false),[taskBusy,setTaskBusy]=useState('');
   const inputRef=useRef<HTMLTextAreaElement>(null),logRef=useRef<HTMLDivElement>(null),counterRef=useRef(0),requestInFlight=useRef(false);
 
   useEffect(()=>{
@@ -26,11 +30,41 @@ export function AdminAiChatbot(){
       .then(async response=>{const payload=await response.json().catch(()=>({})) as {messages?:ChatMessage[];error?:string};if(!response.ok)throw new Error(payload.error||'The admin assistant could not connect.');if(active)setMessages(Array.isArray(payload.messages)?payload.messages:[]);})
       .catch(error=>{if(active)setNotice(error instanceof Error?error.message:'The admin assistant could not connect.');})
       .finally(()=>{if(active)setLoadingHistory(false);});
+    fetch('/api/admin/assistant/tasks',{method:'GET',cache:'no-store'})
+      .then(async response=>{const payload=await response.json().catch(()=>({})) as {tasks?:AdminTask[]};if(response.ok&&active)setTasks(Array.isArray(payload.tasks)?payload.tasks:[]);})
+      .catch(()=>{if(active)setNotice(current=>current||'Task history is temporarily unavailable. Your chat history is still saved.');});
     return()=>{active=false;};
   },[]);
   useEffect(()=>{if(!hydrated)return;try{window.localStorage.setItem(CHAT_STATE_KEY,open?'open':'minimized');}catch{/* Local state is optional. */}},[open,hydrated]);
   useEffect(()=>{if(open)logRef.current?.scrollTo({top:logRef.current.scrollHeight,behavior:'smooth'});},[messages,loading,open]);
   useEffect(()=>{if(!open)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[open]);
+
+  async function refreshTasks(){
+    const response=await fetch('/api/admin/assistant/tasks',{method:'GET',cache:'no-store'});
+    const payload=await response.json().catch(()=>({})) as {tasks?:AdminTask[];error?:string};
+    if(!response.ok)throw new Error(payload.error||'Task history could not be refreshed.');
+    setTasks(Array.isArray(payload.tasks)?payload.tasks:[]);
+  }
+
+  async function performTaskAction(task:AdminTask,action:'approve'|'reject'|'resume'|'cancel',approvalId?:string){
+    const key=task.id+':'+action+(approvalId||'');
+    if(taskBusy)return;
+    if(action==='cancel'&&!window.confirm('Cancel this task? Completed operations will remain completed.'))return;
+    if(action==='reject'&&!window.confirm('Reject this action? Sage will not execute it.'))return;
+    setTaskBusy(key);setNotice('');
+    try{
+      const response=await fetch('/api/admin/assistant/tasks',{
+        method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+        body:JSON.stringify({taskId:task.id,action,approvalId})
+      });
+      const payload=await response.json().catch(()=>({})) as {error?:string;message?:string;resumed?:number;skipped?:number;awaitingApproval?:number};
+      if(!response.ok)throw new Error(payload.error||'The task action could not be completed.');
+      await refreshTasks();
+      const detail=action==='approve'?'Approved action executed.':action==='reject'?'Action rejected.':action==='resume'?('Recovery finished. '+(payload.resumed??0)+' step(s) resumed; '+(payload.skipped??0)+' completed step(s) left untouched.'):'Task cancelled.';
+      setNotice(payload.message||detail);
+    }catch(error){setNotice(error instanceof Error?error.message:'The task action could not be completed.');}
+    finally{setTaskBusy('');}
+  }
 
   async function sendMessage(value:string){
     const message=value.trim();if(!message||loading||requestInFlight.current||message.length>1500)return;
@@ -40,10 +74,11 @@ export function AdminAiChatbot(){
     const temporary:ChatMessage={id:temporaryId,role:'user',content:message,activity:[],created_at:new Date().toISOString()};
     setMessages(current=>[...current,temporary]);
     try{
-      const response=await fetch('/api/admin/assistant',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({message})});
+      const response=await fetch('/api/admin/assistant',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({message,requestId:window.crypto.randomUUID()})});
       const payload=await response.json().catch(()=>({})) as {userMessage?:ChatMessage;assistantMessage?:ChatMessage;error?:string};
       if(!response.ok||!payload.assistantMessage)throw new Error(payload.error||'Sage could not complete that request. Please try again.');
       setMessages(current=>[...current.filter(item=>item.id!==temporaryId),payload.userMessage||temporary,payload.assistantMessage!]);
+      await refreshTasks();
     }catch(error){
       const failure=error instanceof Error?error.message:'Sage could not complete that request. Please try again.';
       // The server may have saved the message before the connection was interrupted. Reconcile
@@ -53,6 +88,7 @@ export function AdminAiChatbot(){
         const historyPayload=await historyResponse.json().catch(()=>({})) as {messages?:ChatMessage[]};
         if(historyResponse.ok&&Array.isArray(historyPayload.messages))setMessages(historyPayload.messages);
         else setMessages(current=>current.filter(item=>item.id!==temporaryId));
+        await refreshTasks().catch(()=>{});
       }catch{setMessages(current=>current.filter(item=>item.id!==temporaryId));}
       setNotice(failure+' Sage’s saved conversation has been checked; review the latest activity before retrying.');
     }
@@ -76,6 +112,46 @@ export function AdminAiChatbot(){
         <button type="button" className="admin-sage-head-action" onClick={()=>setOpen(false)} aria-label="Minimise Sage" title="Minimise"><Minimize2 size={17}/></button>
       </header>
       <div className="admin-sage-log" ref={logRef} aria-live="polite" aria-relevant="additions text">
+        <section className="admin-sage-task-history">
+          <button type="button" className="admin-sage-task-toggle" onClick={()=>setTasksExpanded(value=>!value)} aria-expanded={tasksExpanded}>
+            <span><ListTodo size={15}/> Task history <small>{tasks.length}</small></span>
+            <ChevronDown size={14} className={tasksExpanded?'is-expanded':''}/>
+          </button>
+          {tasksExpanded&&<div className="admin-sage-task-list">
+            {!tasks.length&&<p className="admin-sage-task-empty">Administrative tasks will appear here as Sage works.</p>}
+            {tasks.map(task=>{
+              const pending=task.approvals.filter(approval=>approval.status==='pending'&&new Date(approval.expires_at).getTime()>Date.now());
+              const canResume=['failed','paused'].includes(task.status);
+              const busy=taskBusy.startsWith(task.id+':');
+              return <article className="admin-sage-task-card" key={task.id}>
+                <div className="admin-sage-task-head">
+                  <div><b>{task.title}</b><small>{task.completed_step_count}/{task.step_count} steps completed · {task.status.replaceAll('_',' ')}</small></div>
+                  <span className={'admin-sage-task-status '+task.status}>{task.status.replaceAll('_',' ')}</span>
+                </div>
+                {task.steps.length>0&&<ol className="admin-sage-step-list">
+                  {task.steps.map(step=><li key={step.id} className={'admin-sage-step '+step.status}>
+                    <span className="admin-sage-step-icon">{step.status==='completed'?<CheckCircle2 size={13}/>:step.status==='failed'?<AlertCircle size={13}/>:step.status==='awaiting_approval'?<ShieldCheck size={13}/>:step.status==='running'?<LoaderCircle size={13} className="admin-sage-spin"/>:<span>{step.step_order}</span>}</span>
+                    <span><b>{step.label}</b>{step.error&&<small>{step.error}</small>}</span>
+                    <small>{step.status.replaceAll('_',' ')}</small>
+                  </li>)}
+                </ol>}
+                {pending.map(approval=><div className="admin-sage-approval" key={approval.id}>
+                  <div><ShieldCheck size={16}/><span><b>Approval required</b><small>{approval.action_summary}</small></span></div>
+                  <div className="admin-sage-approval-actions">
+                    <button type="button" onClick={()=>void performTaskAction(task,'approve',approval.id)} disabled={Boolean(taskBusy)}><CheckCircle2 size={13}/> Approve & run</button>
+                    <button type="button" onClick={()=>void performTaskAction(task,'reject',approval.id)} disabled={Boolean(taskBusy)}><XCircle size={13}/> Reject</button>
+                  </div>
+                </div>)}
+                <div className="admin-sage-task-actions">
+                  {canResume&&<button type="button" onClick={()=>void performTaskAction(task,'resume')} disabled={Boolean(taskBusy)}><RotateCcw size={13}/> Resume safely</button>}
+                  {['running','awaiting_approval','paused','failed'].includes(task.status)&&<button type="button" onClick={()=>void performTaskAction(task,'cancel')} disabled={Boolean(taskBusy)}>Cancel task</button>}
+                  {busy&&<small>Updating task…</small>}
+                </div>
+                {task.last_error&&<p className="admin-sage-task-error">{task.last_error}</p>}
+              </article>;
+            })}
+          </div>}
+        </section>
         {!hasConversation&&<div className="admin-sage-welcome"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/><h3>Hi, I’m Sage.</h3><p>Your admin assistant is ready. I can review bookings and messages, inspect website activity, prepare content drafts and make approved updates from here.</p><div className="admin-sage-suggestions">{suggestions.map(suggestion=><button type="button" key={suggestion} onClick={()=>void sendMessage(suggestion)} disabled={loading||loadingHistory}>{suggestion}<ChevronDown size={13}/></button>)}</div></div>}
         {messages.map(message=><article className={'admin-sage-message '+(message.role==='user'?'is-user':'is-assistant')} key={message.id}>
           {message.role==='model'&&<span className="admin-sage-message-mark"><Sparkles size={13}/></span>}
