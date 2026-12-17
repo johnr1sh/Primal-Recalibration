@@ -178,10 +178,6 @@ export function HomeExperience() {
           chapter.setAttribute('aria-hidden', opacity < 0.1 ? 'true' : 'false');
         });
 
-        const bandRect = marquee.getBoundingClientRect();
-        const bandProgress = clamp((viewport - bandRect.top) / (viewport + bandRect.height));
-        const track = marquee.querySelector<HTMLElement>('.plf-word-track');
-        if (track) track.style.transform = 'translateX(' + (-bandProgress * 260) + 'px)';
 
         cards.forEach((card, index) => {
           const rect = card.getBoundingClientRect();

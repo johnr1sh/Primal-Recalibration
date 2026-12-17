@@ -131,7 +131,11 @@
 #plf-motion .plf-chapter h2 { max-width:12ch; margin-bottom:25px; font-size:clamp(58px,8vw,120px); }
 #plf-motion .plf-chapter>p { max-width:570px; color:rgba(238,230,216,.9); font-size:clamp(18px,1.4vw,23px); line-height:1.65; }
 #plf-motion .plf-marquee { overflow:hidden; padding:24px 0; border-block:1px solid rgba(238,230,216,.12); background:#091d28; }
-#plf-motion .plf-word-track { display:flex; width:max-content; font-size:clamp(20px,2.2vw,34px); will-change:transform; }
+@keyframes plf-word-marquee {
+  from { transform:translate3d(0,0,0); }
+  to { transform:translate3d(-50%,0,0); }
+}
+#plf-motion .plf-word-track { display:flex; width:max-content; font-size:clamp(20px,2.2vw,34px); will-change:transform; animation:plf-word-marquee 34s linear infinite; }
 #plf-motion .plf-word-set { display:flex; flex:0 0 auto; align-items:center; gap:30px; padding-right:30px; white-space:nowrap; }
 #plf-motion .plf-word-set span { font-weight:600; letter-spacing:.035em; }
 #plf-motion .plf-word-set em { color:var(--gold-light); font-style:normal; }
