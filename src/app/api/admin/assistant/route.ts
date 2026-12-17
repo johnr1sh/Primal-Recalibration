@@ -181,6 +181,7 @@ export async function POST(request:Request){
   if(typeof payload.message==='string'&&payload.message.length>1500)return json({error:'Messages must be 1,500 characters or fewer.'},400);
   const {data:savedUser,error:saveError}=await auth.supabase.from('admin_ai_messages').insert({user_id:auth.userId,role:'user',content:userMessage,activity:[]}).select('id,role,content,activity,created_at').single();
   if(saveError)return json({error:'Your message could not be saved. Check the admin connection and try again.'},500);
+  const activities:Activity[]=[];
   try{
     const {data:history,error:historyError}=await auth.supabase.from('admin_ai_messages').select('role,content').eq('user_id',auth.userId).order('created_at',{ascending:false}).limit(24);
     if(historyError)throw historyError;
@@ -188,7 +189,7 @@ export async function POST(request:Request){
     const ai=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY,httpOptions:{retryOptions:{attempts:2,initialDelay:.5,maxDelay:1.5,expBase:2,jitter:.35,httpStatusCodes:[408,429,500,502,503,504,529]}}});
     const configured=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash';
     const fallback=configured==='gemini-3.5-flash-lite'?'gemini-3.8-flash':'gemini-3.5-flash-lite';
-    const activities:Activity[]=[];let answer='';let lastError:unknown=null;
+    let answer='';let lastError:unknown=null;
     for(const model of [...new Set([configured,fallback])]){
       try{
         for(let turn=0;turn<6;turn++){
@@ -215,6 +216,16 @@ export async function POST(request:Request){
     return json({userMessage:savedUser,assistantMessage:savedAssistant});
   }catch(error){
     const detail=error instanceof Error?error.message:String(error);console.error('[admin-sage] Request failed:',detail.replace(/key=[^&\\s]+/gi,'key=[redacted]'));
-    return json({error:/429|RESOURCE_EXHAUSTED/i.test(detail)?'Sage has reached the current AI usage limit. Please try again later.':'Sage could not complete that request just now. Your message was saved; try again in a moment.'},502);
+    const fallbackReply=activities.length
+      ? 'I lost the AI connection while finishing this request. Check the activity log below before you retry; it shows which steps completed and which actions failed.'
+      : /429|RESOURCE_EXHAUSTED/i.test(detail)
+        ? 'Sage has reached the current AI usage limit. Please try again later.'
+        : 'I could not reach the AI service just now. Your message was saved; please try again in a moment.';
+    const {data:savedAssistant}=await auth.supabase.from('admin_ai_messages')
+      .insert({user_id:auth.userId,role:'model',content:fallbackReply,activity:activities})
+      .select('id,role,content,activity,created_at')
+      .single();
+    if(savedAssistant)return json({userMessage:savedUser,assistantMessage:savedAssistant});
+    return json({error:fallbackReply},502);
   }
 }
