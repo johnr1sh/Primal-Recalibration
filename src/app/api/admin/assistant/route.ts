@@ -31,46 +31,49 @@ function explicitWrite(
   priorMessages:Array<{role:string;content:string}>=[]
 ){
   const m=message.toLowerCase();
-  const cancelled=/^\\s*(no|cancel|stop|never mind|nevermind|forget it)\\b/.test(m);
-  const denies=(verbs:string[])=>verbs.some(verb=>new RegExp('\\\\b(?:don\\'t|do not|never|cannot|can\\'t|avoid)\\\\b.{0,35}\\\\b'+verb+'\\\\b').test(m));
+  const cancelled=/^\s*(no|cancel|stop|never mind|nevermind|forget it)\b/.test(m);
+  const denies=(verbs:string[])=>verbs.some(verb=>[
+    "don't "+verb,"do not "+verb,"never "+verb,"cannot "+verb,"can't "+verb,"avoid "+verb,
+    "don't want to "+verb,"do not want to "+verb,"don't want you to "+verb,"do not want you to "+verb
+  ].some(phrase=>m.includes(phrase)));
   if(cancelled)return false;
   if(tool==='update_booking_status'){
     const status=str(args.status,24);
     const verbs=status==='confirmed'?['confirm','confirmed']:status==='declined'?['decline','declined','reject','rejected']:status==='completed'?['complete','completed','finish','finished']:['pending'];
     if(denies(verbs))return false;
-    const action=/\\b(confirm|decline|reject|complete|mark|set|update|change)\\b/.test(m);
-    const statusNamed=verbs.some(verb=>new RegExp('\\\\b'+verb+'\\\\b').test(m));
-    return /\\b(bookings?|appointments?|requests?)\\b/.test(m)&&action&&statusNamed;
+    const action=/\b(confirm|decline|reject|complete|mark|set|update|change)\b/.test(m);
+    const statusNamed=verbs.some(verb=>m.includes(verb));
+    return /\b(bookings?|appointments?|requests?)\b/.test(m)&&action&&statusNamed;
   }
   if(tool==='update_message_status'){
     const status=str(args.status,24);
     const verbs=status==='closed'?['close','closed','resolve','resolved']:status==='in_progress'?['in progress','in_progress','working on']:['new','unread','reopen'];
     if(denies(verbs))return false;
-    const action=/\\b(mark|set|update|change|close|reopen|move)\\b/.test(m);
-    const statusNamed=verbs.some(verb=>new RegExp('\\\\b'+verb+'\\\\b').test(m));
-    return /\\b(messages?|enquiries)\\b/.test(m)&&action&&statusNamed;
+    const action=/\b(mark|set|update|change|close|reopen|move)\b/.test(m);
+    const statusNamed=verbs.some(verb=>m.includes(verb));
+    return /\b(messages?|enquiries)\b/.test(m)&&action&&statusNamed;
   }
   if(tool==='create_content_draft'){
     if(denies(['create','write','prepare','draft','make']))return false;
-    const direct=/\\b(create|write|prepare|draft|make)\\b/.test(m)&&/\\b(post|article|insight|event|offer|special|content)\\b/.test(m);
+    const direct=/\b(create|write|prepare|draft|make)\b/.test(m)&&/\b(post|article|insight|event|offer|special|content)\b/.test(m);
     const earlierRequest=priorMessages.filter(item=>item.role==='user').slice(-6)
-      .some(item=>/\\b(create|write|prepare|draft|make)\\b/i.test(item.content)&&/\\b(post|article|insight|event|offer|special|content)\\b/i.test(item.content));
+      .some(item=>/\b(create|write|prepare|draft|make)\b/i.test(item.content)&&/\b(post|article|insight|event|offer|special|content)\b/i.test(item.content));
     const assistantWasClarifying=priorMessages.filter(item=>item.role==='model').slice(-4)
       .some(item=>/type of entry|short summary|body text|title/i.test(item.content));
-    const delegated=/\\b(anything|whatever|you choose|choose for me|your choice|surprise me|go ahead|make one|pick one)\\b/.test(m)
-      &&/\\b(relevant|business|suitable|appropriate|choose|choice|trust you|go ahead|anything)\\b/.test(m);
+    const delegated=/\b(anything|whatever|you choose|choose for me|your choice|surprise me|go ahead|make one|pick one)\b/.test(m)
+      &&/\b(relevant|business|suitable|appropriate|choose|choice|trust you|go ahead|anything)\b/.test(m);
     return direct||(earlierRequest&&assistantWasClarifying&&delegated);
   }
   if(tool==='update_content_entry'){
     if(denies(['edit','update','rewrite','change','revise']))return false;
-    return /\\b(edit|update|rewrite|change|revise)\\b/.test(m)&&/\\b(post|article|insight|event|offer|content)\\b/.test(m);
+    return /\b(edit|update|rewrite|change|revise)\b/.test(m)&&/\b(post|article|insight|event|offer|content)\b/.test(m);
   }
   if(tool==='set_content_visibility'){
     const verbs=args.published===true?['publish','put live','make live','go live']:['unpublish','hide','move back to draft','move to draft','save as draft'];
     if(denies(verbs))return false;
     return args.published===true
-      ? /\\b(publish|put live|make live|go live)\\b/.test(m)&&/\\b(post|article|insight|event|offer|content)\\b/.test(m)
-      : /\\b(unpublish|hide|move back to draft|move to draft|save as draft)\\b/.test(m)&&/\\b(post|article|insight|event|offer|content)\\b/.test(m);
+      ? /\b(publish|put live|make live|go live)\b/.test(m)&&/\b(post|article|insight|event|offer|content)\b/.test(m)
+      : /\b(unpublish|hide|move back to draft|move to draft|save as draft)\b/.test(m)&&/\b(post|article|insight|event|offer|content)\b/.test(m);
   }
   return false;
 }
