@@ -59,6 +59,9 @@ async function updateTaskSummary(db:Db,taskId:string,userId:string){
 
 async function executeApprovedStep(db:Db,step:any,userId:string){
   if(step.status==='completed')return {reused:true,output:step.output};
+  if(step.status==='running'&&step.lease_expires_at&&new Date(step.lease_expires_at).getTime()>Date.now()){
+    return {busy:true,message:'This approved operation is already running.'};
+  }
   const now=new Date().toISOString();
   let claimQuery=db.from('admin_ai_task_steps').update({
     status:'running',attempt_count:(step.attempt_count||0)+1,started_at:now,updated_at:now,
@@ -171,6 +174,7 @@ export async function POST(request:Request){
     }
     try{
       const outcome=await executeApprovedStep(db,step,userId);
+      if((outcome as any)?.busy)return json({error:(outcome as any).message||'This step is already running.',taskId},409);
       const summary=await updateTaskSummary(db,taskId,userId);
       const assistantText=outcome&&!(outcome as any).error
         ? 'Approved and completed: '+approval.action_summary+'. The operation result has been saved in task history.'

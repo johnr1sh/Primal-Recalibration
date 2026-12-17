@@ -452,11 +452,15 @@ export async function POST(request:Request){
     ].join('\n');
     operationInstruction=existingTask.request_text;
     const now=new Date().toISOString();
-    const {error:resumeUpdateError}=await auth.supabase.from('admin_ai_tasks').update({
+    let resumeClaim=auth.supabase.from('admin_ai_tasks').update({
       status:'running',last_error:null,updated_at:now,started_at:now,
       lease_expires_at:new Date(Date.now()+90*1000).toISOString()
     }).eq('id',resumeTaskId).eq('user_id',auth.userId);
+    if(existingTask.status==='running')resumeClaim=resumeClaim.eq('status','running').or('lease_expires_at.is.null,lease_expires_at.lt.'+now);
+    else resumeClaim=resumeClaim.eq('status',existingTask.status);
+    const {data:claimedTask,error:resumeUpdateError}=await resumeClaim.select('id').maybeSingle();
     if(resumeUpdateError)return json({error:'The task could not be resumed.'},500);
+    if(!claimedTask)return json({error:'Another request has already resumed this task. Refresh task history before continuing.'},409);
     task={id:resumeTaskId,userId:auth.userId};
   }else{
     const {data:existingTask,error:existingTaskError}=await auth.supabase.from('admin_ai_tasks')
