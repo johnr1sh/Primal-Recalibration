@@ -47,6 +47,7 @@ export function AdminAiChatbot(){
   }
 
   async function performTaskAction(task:AdminTask,action:'approve'|'reject'|'resume'|'cancel',approvalId?:string){
+    if(action==='resume'){void sendMessage('Continue the interrupted task. Recover only unfinished work and do not repeat completed steps.',task.id);return;}
     const key=task.id+':'+action+(approvalId||'');
     if(taskBusy)return;
     if(action==='cancel'&&!window.confirm('Cancel this task? Completed operations will remain completed.'))return;
@@ -60,13 +61,16 @@ export function AdminAiChatbot(){
       const payload=await response.json().catch(()=>({})) as {error?:string;message?:string;resumed?:number;skipped?:number;awaitingApproval?:number};
       if(!response.ok)throw new Error(payload.error||'The task action could not be completed.');
       await refreshTasks();
+      const chatResponse=await fetch('/api/admin/assistant',{method:'GET',cache:'no-store'});
+      const chatPayload=await chatResponse.json().catch(()=>({})) as {messages?:ChatMessage[]};
+      if(chatResponse.ok&&Array.isArray(chatPayload.messages))setMessages(chatPayload.messages);
       const detail=action==='approve'?'Approved action executed.':action==='reject'?'Action rejected.':action==='resume'?('Recovery finished. '+(payload.resumed??0)+' step(s) resumed; '+(payload.skipped??0)+' completed step(s) left untouched.'):'Task cancelled.';
       setNotice(payload.message||detail);
     }catch(error){setNotice(error instanceof Error?error.message:'The task action could not be completed.');}
     finally{setTaskBusy('');}
   }
 
-  async function sendMessage(value:string){
+  async function sendMessage(value:string,resumeTaskId?:string){
     const message=value.trim();if(!message||loading||requestInFlight.current||message.length>1500)return;
     requestInFlight.current=true;
     setInput('');setNotice('');setActiveTask(workingLabel(message));setLoading(true);
@@ -74,7 +78,7 @@ export function AdminAiChatbot(){
     const temporary:ChatMessage={id:temporaryId,role:'user',content:message,activity:[],created_at:new Date().toISOString()};
     setMessages(current=>[...current,temporary]);
     try{
-      const response=await fetch('/api/admin/assistant',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({message,requestId:window.crypto.randomUUID()})});
+      const response=await fetch('/api/admin/assistant',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({message,requestId:window.crypto.randomUUID(),...(resumeTaskId?{resumeTaskId}:{})})});
       const payload=await response.json().catch(()=>({})) as {userMessage?:ChatMessage;assistantMessage?:ChatMessage;error?:string};
       if(!response.ok||!payload.assistantMessage)throw new Error(payload.error||'Sage could not complete that request. Please try again.');
       setMessages(current=>[...current.filter(item=>item.id!==temporaryId),payload.userMessage||temporary,payload.assistantMessage!]);
@@ -121,7 +125,7 @@ export function AdminAiChatbot(){
             {!tasks.length&&<p className="admin-sage-task-empty">Administrative tasks will appear here as Sage works.</p>}
             {tasks.map(task=>{
               const pending=task.approvals.filter(approval=>approval.status==='pending'&&new Date(approval.expires_at).getTime()>Date.now());
-              const canResume=['failed','paused'].includes(task.status);
+              const canResume=['failed','paused'].includes(task.status)||(task.status==='running'&&Boolean(task.lease_expires_at)&&new Date(task.lease_expires_at!).getTime()<=Date.now())||(task.status==='awaiting_approval'&&task.approvals.some(approval=>approval.status==='approved'));
               const busy=taskBusy.startsWith(task.id+':');
               return <article className="admin-sage-task-card" key={task.id}>
                 <div className="admin-sage-task-head">

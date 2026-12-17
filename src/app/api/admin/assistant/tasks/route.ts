@@ -72,7 +72,7 @@ export async function GET(){
   const auth=await requireAdmin();if(auth instanceof NextResponse)return auth;
   const {db,userId}=auth;
   const {data:tasks,error}=await db.from('admin_ai_tasks')
-    .select('id,title,request_text,status,result_text,last_error,step_count,completed_step_count,created_at,updated_at,finished_at')
+    .select('id,title,request_text,status,result_text,last_error,step_count,completed_step_count,created_at,updated_at,finished_at,lease_expires_at')
     .eq('user_id',userId).order('created_at',{ascending:false}).limit(25);
   if(error)return json({error:'Task history could not be loaded.'},500);
   const ids=(tasks||[]).map(task=>task.id);
@@ -109,7 +109,7 @@ export async function POST(request:Request){
     if(['completed','cancelled'].includes(task.status))return json({taskId,status:task.status});
     const {data:steps,error:stepError}=await db.from('admin_ai_task_steps').select('id,status').eq('task_id',taskId).eq('user_id',userId);
     if(stepError)return json({error:'The task steps could not be loaded.'},500);
-    if((steps||[]).some(step=>step.status==='running'&&step.finished_at===null))return json({error:'A step is currently running. Refresh in a moment before cancelling.'},409);
+    if((steps||[]).some(step=>step.status==='running'&&(!step.lease_expires_at||new Date(step.lease_expires_at).getTime()>Date.now())))return json({error:'A step is currently running. Refresh in a moment before cancelling.'},409);
     const now=new Date().toISOString();
     await db.from('admin_ai_task_steps').update({status:'skipped',updated_at:now,finished_at:now}).eq('task_id',taskId).eq('user_id',userId).in('status',['planned','awaiting_approval']);
     await db.from('admin_ai_task_approvals').update({status:'expired',decided_by:userId,decided_at:now,decision_note:'Task cancelled by admin.'}).eq('task_id',taskId).eq('user_id',userId).eq('status','pending');
@@ -125,26 +125,39 @@ export async function POST(request:Request){
       .eq('id',approvalId).eq('task_id',taskId).eq('user_id',userId).maybeSingle();
     if(approvalError)return json({error:'The approval request could not be loaded.'},500);
     if(!approval)return json({error:'That approval request was not found.'},404);
-    if(approval.status!=='pending')return json({error:'This approval has already been decided.',approvalStatus:approval.status},409);
-    if(new Date(approval.expires_at).getTime()<=Date.now())return json({error:'This approval has expired. Resume the task to request a new approval.'},410);
+    if(approval.status==='rejected'||approval.status==='expired')return json({error:'This approval was rejected or expired. It cannot execute.'},409);
+    if(approval.status==='pending'&&new Date(approval.expires_at).getTime()<=Date.now())return json({error:'This approval has expired. Resume the task to request a new approval.'},410);
     const now=new Date().toISOString();
     const decision=action==='approve'?'approved':'rejected';
-    const {data:decided,error:decisionError}=await db.from('admin_ai_task_approvals').update({
-      status:decision,decided_by:userId,decided_at:now,decision_note:action==='reject'?'Rejected by admin.':null
-    }).eq('id',approvalId).eq('user_id',userId).eq('status','pending').select('*').maybeSingle();
-    if(decisionError)return json({error:'The approval decision could not be saved.'},500);
-    if(!decided)return json({error:'Another request already decided this approval.'},409);
+    let decided=approval;
+    if(approval.status==='pending'){
+      const {data:updatedApproval,error:decisionError}=await db.from('admin_ai_task_approvals').update({
+        status:decision,decided_by:userId,decided_at:now,decision_note:action==='reject'?'Rejected by admin.':null
+      }).eq('id',approvalId).eq('user_id',userId).eq('status','pending').select('*').maybeSingle();
+      if(decisionError)return json({error:'The approval decision could not be saved.'},500);
+      if(!updatedApproval)return json({error:'Another request already decided this approval.'},409);
+      decided=updatedApproval;
+    }else if(approval.status==='approved'&&action==='reject'){
+      return json({error:'This action has already been approved and cannot be rejected after approval.'},409);
+    }else if(approval.status==='approved'&&action==='approve'){
+      // Continue below: the approval is durable, but the operation may not yet be completed.
+    }
     const {data:step,error:stepError}=await db.from('admin_ai_task_steps').select('*')
       .eq('id',approval.step_id).eq('task_id',taskId).eq('user_id',userId).maybeSingle();
     if(stepError||!step)return json({error:'The approved task step could not be loaded.'},500);
     if(action==='reject'){
       await db.from('admin_ai_task_steps').update({status:'skipped',error:'Rejected by admin.',updated_at:now,finished_at:now}).eq('id',step.id).eq('user_id',userId);
       const summary=await updateTaskSummary(db,taskId,userId);
+      await db.from('admin_ai_messages').insert({user_id:userId,role:'model',content:'The requested action was rejected. Sage did not execute it.',activity:[]});
       return json({taskId,approvalId,status:'rejected',summary});
     }
     try{
       const outcome=await executeApprovedStep(db,step,userId);
       const summary=await updateTaskSummary(db,taskId,userId);
+      const assistantText=outcome&&!(outcome as any).error
+        ? 'Approved and completed: '+approval.action_summary+'. The operation result has been saved in task history.'
+        : 'The approval was recorded, but the operation did not complete. Review the task step error and use Resume safely to retry.';
+      await db.from('admin_ai_messages').insert({user_id:userId,role:'model',content:assistantText,activity:[]});
       return json({taskId,approvalId,status:'approved',outcome,summary});
     }catch(error){
       const detail=error instanceof Error?error.message:'The approved operation failed.';
@@ -181,11 +194,22 @@ export async function POST(request:Request){
         const now=new Date().toISOString();
         const {data:existingApproval}=await db.from('admin_ai_task_approvals').select('id,status,expires_at')
           .eq('step_id',step.id).eq('user_id',userId).maybeSingle();
+        if(existingApproval?.status==='approved'){
+          const outcome=await executeApprovedStep(db,step,userId);
+          if(outcome&&!(outcome as any).error)resumed+=1;
+          continue;
+        }
         if(existingApproval?.status==='pending'&&new Date(existingApproval.expires_at).getTime()>Date.now()){awaitingApproval+=1;continue;}
-        await db.from('admin_ai_task_approvals').upsert({
-          task_id:taskId,step_id:step.id,user_id:userId,action_summary:step.label+' · approval required',
-          status:'pending',requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
-        },{onConflict:'step_id'});
+        if(existingApproval?.status==='rejected')continue;
+        if(existingApproval?.status==='expired'){
+          await db.from('admin_ai_task_approvals').update({status:'pending',requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),decided_at:null,decided_by:null,decision_note:null})
+            .eq('id',existingApproval.id).eq('user_id',userId).eq('status','expired');
+        }else if(!existingApproval){
+          await db.from('admin_ai_task_approvals').insert({
+            task_id:taskId,step_id:step.id,user_id:userId,action_summary:step.label+' · approval required',
+            status:'pending',requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
+          });
+        }
         await db.from('admin_ai_task_steps').update({status:'awaiting_approval',updated_at:now}).eq('id',step.id).eq('user_id',userId);
         awaitingApproval+=1;continue;
       }

@@ -7,6 +7,45 @@ function validIso(value:string){return value.length<=40&&Number.isFinite(new Dat
 export async function executeAdminTaskOperation(db:Db,tool:string,args:Record<string,unknown>,userId:string,stepId:string):Promise<{ok:boolean;output?:unknown;error?:string}>{
   try{
     switch(tool){
+      case 'get_dashboard_overview':{
+        const queries=await Promise.all([
+          db.from('contact_enquiries').select('id',{count:'exact',head:true}).eq('enquiry_type','booking').eq('booking_status','pending'),
+          db.from('contact_enquiries').select('id',{count:'exact',head:true}).eq('enquiry_type','booking').eq('booking_status','confirmed'),
+          db.from('contact_enquiries').select('id',{count:'exact',head:true}).eq('enquiry_type','message').eq('status','new'),
+          db.from('content_entries').select('id',{count:'exact',head:true}).eq('published',true),
+          db.from('content_entries').select('id',{count:'exact',head:true}).eq('published',false),
+          db.from('website_analytics_events').select('id,event_name',{count:'exact'}).gte('created_at',new Date(Date.now()-30*86400000).toISOString()).limit(5000)
+        ]);
+        const error=queries.find((row:any)=>row.error)?.error;if(error)throw error;
+        const events=queries[5].data||[];
+        return {ok:true,output:{bookingsAwaitingReview:queries[0].count??0,confirmedBookings:queries[1].count??0,newMessages:queries[2].count??0,publishedPosts:queries[3].count??0,drafts:queries[4].count??0,consentBasedAnalyticsEventsLast30Days:queries[5].count??events.length,pageViewsLast30Days:events.filter((item:any)=>item.event_name==='page_view').length}};
+      }
+      case 'list_bookings':{
+        const status=text(args.status,24)||'all',query=text(args.query,100).toLowerCase();
+        let request=db.from('contact_enquiries').select('id,name,email,phone,message,preferred_at,booking_status,timezone,created_at').eq('enquiry_type','booking').order('created_at',{ascending:false}).limit(80);
+        if(status!=='all')request=request.eq('booking_status',status);
+        const {data,error}=await request;if(error)throw error;
+        const records=(data||[]).filter((item:any)=>!query||[item.name,item.email,item.phone||'',item.message||''].some((value:any)=>String(value).toLowerCase().includes(query))).slice(0,15);
+        return {ok:true,output:records};
+      }
+      case 'list_messages':{
+        const status=text(args.status,24)||'all',query=text(args.query,100).toLowerCase();
+        let request=db.from('contact_enquiries').select('id,name,email,phone,message,status,created_at').eq('enquiry_type','message').order('created_at',{ascending:false}).limit(80);
+        if(status!=='all')request=request.eq('status',status);
+        const {data,error}=await request;if(error)throw error;
+        const records=(data||[]).filter((item:any)=>!query||[item.name,item.email,item.phone||'',item.message].some((value:any)=>String(value).toLowerCase().includes(query))).slice(0,15);
+        return {ok:true,output:records};
+      }
+      case 'list_content':{
+        const kind=text(args.entry_type,24)||'all',visibility=text(args.visibility,24)||'all',query=text(args.query,100).toLowerCase();
+        let request=db.from('content_entries').select('id,entry_type,title,slug,summary,body,published,starts_at,updated_at').order('updated_at',{ascending:false}).limit(80);
+        if(kind!=='all')request=request.eq('entry_type',kind);
+        if(visibility==='published')request=request.eq('published',true);
+        if(visibility==='draft')request=request.eq('published',false);
+        const {data,error}=await request;if(error)throw error;
+        const records=(data||[]).filter((item:any)=>!query||[item.title,item.summary||'',item.body||''].some((value:any)=>String(value).toLowerCase().includes(query))).slice(0,15);
+        return {ok:true,output:records};
+      }
       case 'create_content_draft':{
         const kind=text(args.entry_type,24),title=text(args.title,160),summary=text(args.summary,500),body=text(args.body,12000),location=text(args.location,160),startsAt=text(args.starts_at,40);
         if(!['event','special','article'].includes(kind)||!title)throw new Error('A valid post type and title are required.');

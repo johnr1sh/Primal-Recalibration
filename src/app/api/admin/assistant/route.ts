@@ -216,6 +216,9 @@ async function executeTool(
   if(step?.status==='completed'){
     return {result:step.output??{ok:true,reused:true},activity:makeActivity('Reused completed task step','This exact operation was already completed. It was not run again.')};
   }
+  if(step?.status==='skipped'){
+    return {result:{ok:false,message:'This operation was previously rejected or skipped. Start a new task to request it again.'},activity:makeActivity('Previously rejected step was not repeated','No database changes were made.','failed')};
+  }
 
   if(!step){
     const {data:taskRow,error:taskReadError}=await db.from('admin_ai_tasks')
@@ -246,14 +249,57 @@ async function executeTool(
   if(requiresApproval(name)){
     const summary=approvalSummary(name,args);
     const now=new Date().toISOString();
-    const {data:approval,error:approvalError}=await db.from('admin_ai_task_approvals').upsert({
-      task_id:task.id,step_id:step.id,user_id:task.userId,action_summary:summary,status:'pending',
-      requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
-    },{onConflict:'step_id',ignoreDuplicates:true}).select('*').maybeSingle();
-    if(approvalError)throw approvalError;
-    const {data:existingApproval,error:existingApprovalError}=approval?{data:approval,error:null}:await db.from('admin_ai_task_approvals')
-      .select('*').eq('step_id',step.id).eq('user_id',task.userId).single();
-    if(existingApprovalError)throw existingApprovalError;
+    const {data:priorApproval,error:priorApprovalError}=await db.from('admin_ai_task_approvals')
+      .select('*').eq('step_id',step.id).eq('user_id',task.userId).maybeSingle();
+    if(priorApprovalError)throw priorApprovalError;
+    if(priorApproval?.status==='rejected'||priorApproval?.status==='expired'){
+      return {result:{ok:false,message:'This action was rejected or expired and will not be repeated. Start a new task to request it again.'},
+        activity:makeActivity('Action not repeated','A previous approval decision prevents this operation from running.','failed')};
+    }
+    if(priorApproval?.status==='pending'&&new Date(priorApproval.expires_at).getTime()>Date.now()){
+      await db.from('admin_ai_task_steps').update({status:'awaiting_approval',updated_at:now}).eq('id',step.id).eq('user_id',task.userId);
+      return {result:{approvalRequired:true,approvalId:priorApproval.id,stepId:step.id,summary:priorApproval.action_summary},
+        activity:makeActivity('Waiting for admin approval',priorApproval.action_summary)};
+    }
+    if(priorApproval?.status==='approved'){
+      // Approval is durable. Resume the same idempotent step instead of asking twice.
+      const {data:claimed,error:claimError}=await db.from('admin_ai_task_steps').update({
+        status:'running',attempt_count:(step.attempt_count||0)+1,started_at:now,updated_at:now,
+        lease_expires_at:new Date(Date.now()+90*1000).toISOString(),approved_by:priorApproval.decided_by,
+        approved_at:priorApproval.decided_at,error:null
+      }).eq('id',step.id).eq('user_id',task.userId).in('status',['awaiting_approval','failed','planned','running']).select('*').maybeSingle();
+      if(claimError)throw claimError;
+      if(!claimed)return {result:{ok:false,message:'This approved step is already running.'},activity:makeActivity('Approved step already running','No duplicate operation was started.')};
+      const outcome=await executeToolCore(db,name,args,userMessage,priorMessages,true,step.id);
+      const finishedAt=new Date().toISOString();
+      const status=outcome.activity.status==='failed'?'failed':'completed';
+      const {error:saveError}=await db.from('admin_ai_task_steps').update({
+        status,output:outcome.result,error:status==='failed'?str((outcome.result as Record<string,unknown>)?.message,1000):null,
+        finished_at:finishedAt,updated_at:finishedAt,lease_expires_at:null
+      }).eq('id',step.id).eq('user_id',task.userId);
+      if(saveError)throw saveError;
+      return outcome;
+    }
+    if(!priorApproval){
+      const {error:createApprovalError}=await db.from('admin_ai_task_approvals').insert({
+        task_id:task.id,step_id:step.id,user_id:task.userId,action_summary:summary,status:'pending',
+        requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
+      });
+      if(createApprovalError)throw createApprovalError;
+    }else if(priorApproval.status==='pending'){
+      // Pending but expired: expire the old approval and create a new time-limited request.
+      await db.from('admin_ai_task_approvals').update({status:'expired',decided_at:now,decision_note:'Approval window elapsed.'})
+        .eq('id',priorApproval.id).eq('user_id',task.userId).eq('status','pending');
+      const {error:createApprovalError}=await db.from('admin_ai_task_approvals').insert({
+        task_id:task.id,step_id:step.id,user_id:task.userId,action_summary:summary,status:'pending',
+        requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
+      });
+      if(createApprovalError)throw createApprovalError;
+    }
+    const {data:activeApproval,error:activeApprovalError}=await db.from('admin_ai_task_approvals')
+      .select('*').eq('step_id',step.id).eq('user_id',task.userId).eq('status','pending').maybeSingle();
+    if(activeApprovalError)throw activeApprovalError;
+    if(!activeApproval)throw new Error('The approval request could not be created.');
     const {error:stepUpdateError}=await db.from('admin_ai_task_steps').update({
       status:'awaiting_approval',requires_approval:true,updated_at:now
     }).eq('id',step.id).eq('user_id',task.userId);
@@ -263,7 +309,7 @@ async function executeTool(
     }).eq('id',task.id).eq('user_id',task.userId);
     if(taskUpdateError)throw taskUpdateError;
     return {
-      result:{approvalRequired:true,approvalId:existingApproval.id,stepId:step.id,summary:existingApproval.action_summary},
+      result:{approvalRequired:true,approvalId:activeApproval.id,stepId:step.id,summary:activeApproval.action_summary},
       activity:makeActivity('Approval requested',summary)
     };
   }
@@ -337,21 +383,55 @@ export async function POST(request:Request){
   const auth=await requireAdmin();if(auth instanceof NextResponse)return auth;
   if(!allowRequest(auth.userId))return json({error:'Sage is receiving several requests. Please wait a moment and try again.'},429);
   if(!process.env.GEMINI_API_KEY)return json({error:'The AI service is not configured. Ask the developer to check the Gemini API configuration.'},503);
-  let payload:{message?:unknown;requestId?:unknown};try{payload=await request.json() as {message?:unknown;requestId?:unknown};}catch{return json({error:'The message could not be read.'},400);}
+  let payload:{message?:unknown;requestId?:unknown;resumeTaskId?:unknown};try{payload=await request.json() as {message?:unknown;requestId?:unknown;resumeTaskId?:unknown};}catch{return json({error:'The message could not be read.'},400);}
   const userMessage=str(payload.message,1500);if(!userMessage)return json({error:'Write a message for Sage first.'},400);
   if(typeof payload.message==='string'&&payload.message.length>1500)return json({error:'Messages must be 1,500 characters or fewer.'},400);
   const requestId=str(payload.requestId,80);
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return json({error:'This request is missing a valid idempotency key. Refresh the admin workspace and try again.'},400);
-  const {data:existingTask,error:existingTaskError}=await auth.supabase.from('admin_ai_tasks')
-    .select('id,status,result_text').eq('user_id',auth.userId).eq('client_request_id',requestId).maybeSingle();
-  if(existingTaskError)return json({error:'Sage could not verify whether this request has already been processed.'},500);
-  if(existingTask)return json({error:'This request was already received. Open task history to inspect or resume it.',task:existingTask},409);
-  const {data:createdTask,error:taskCreateError}=await auth.supabase.from('admin_ai_tasks').insert({
-    user_id:auth.userId,client_request_id:requestId,request_text:userMessage,title:userMessage.slice(0,180),
-    status:'running',started_at:new Date().toISOString(),lease_expires_at:new Date(Date.now()+90*1000).toISOString()
-  }).select('id').single();
-  if(taskCreateError)return json({error:'Sage could not start a durable task record.'},500);
-  const task:TaskContext={id:createdTask.id,userId:auth.userId};
+  const resumeTaskId=str(payload.resumeTaskId,80);
+  let task:TaskContext;
+  let recoveryContext='';
+  let operationInstruction=userMessage;
+  if(resumeTaskId){
+    const {data:existingTask,error:resumeReadError}=await auth.supabase.from('admin_ai_tasks')
+      .select('id,status,request_text,lease_expires_at').eq('id',resumeTaskId).eq('user_id',auth.userId).maybeSingle();
+    if(resumeReadError)return json({error:'The interrupted task could not be loaded.'},500);
+    if(!existingTask)return json({error:'That task was not found in this admin account.'},404);
+    if(['completed','cancelled'].includes(existingTask.status))return json({error:'Completed or cancelled tasks cannot be resumed.'},409);
+    if(existingTask.status==='awaiting_approval')return json({error:'This task is waiting for an approval decision. Approve or reject the pending action in task history first.'},409);
+    if(existingTask.status==='running'&&existingTask.lease_expires_at&&new Date(existingTask.lease_expires_at).getTime()>Date.now())return json({error:'This task still has an active execution lease. Refresh task history before resuming.'},409);
+    const {data:previousSteps,error:previousStepsError}=await auth.supabase.from('admin_ai_task_steps')
+      .select('label,status,error,output').eq('task_id',resumeTaskId).eq('user_id',auth.userId).order('step_order',{ascending:true});
+    if(previousStepsError)return json({error:'The task recovery history could not be loaded.'},500);
+    const completed=(previousSteps||[]).filter(step=>step.status==='completed');
+    const incomplete=(previousSteps||[]).filter(step=>!['completed','skipped'].includes(step.status));
+    recoveryContext=[
+      'TASK RECOVERY CONTEXT',
+      'Original admin request: '+existingTask.request_text,
+      completed.length?'Completed operations (do not repeat): '+completed.map(step=>step.label).join('; '):'No task operations have been confirmed as completed.',
+      incomplete.length?'Unfinished operations to inspect and continue: '+incomplete.map(step=>step.label+(step.error?' ('+step.error+')':'')).join('; '):'No unfinished tool steps are currently recorded.',
+      'Reuse the existing task step records. Never repeat a completed step. If a prior step has a saved output, treat it as authoritative. Only continue work that is still necessary.'
+    ].join('\n');
+    operationInstruction=existingTask.request_text;
+    const now=new Date().toISOString();
+    const {error:resumeUpdateError}=await auth.supabase.from('admin_ai_tasks').update({
+      status:'running',last_error:null,updated_at:now,started_at:now,
+      lease_expires_at:new Date(Date.now()+90*1000).toISOString()
+    }).eq('id',resumeTaskId).eq('user_id',auth.userId);
+    if(resumeUpdateError)return json({error:'The task could not be resumed.'},500);
+    task={id:resumeTaskId,userId:auth.userId};
+  }else{
+    const {data:existingTask,error:existingTaskError}=await auth.supabase.from('admin_ai_tasks')
+      .select('id,status,result_text').eq('user_id',auth.userId).eq('client_request_id',requestId).maybeSingle();
+    if(existingTaskError)return json({error:'Sage could not verify whether this request has already been processed.'},500);
+    if(existingTask)return json({error:'This request was already received. Open task history to inspect or resume it.',task:existingTask},409);
+    const {data:createdTask,error:taskCreateError}=await auth.supabase.from('admin_ai_tasks').insert({
+      user_id:auth.userId,client_request_id:requestId,request_text:userMessage,title:userMessage.slice(0,180),
+      status:'running',started_at:new Date().toISOString(),lease_expires_at:new Date(Date.now()+90*1000).toISOString()
+    }).select('id').single();
+    if(taskCreateError)return json({error:'Sage could not start a durable task record.'},500);
+    task={id:createdTask.id,userId:auth.userId};
+  }
   const {data:savedUser,error:saveError}=await auth.supabase.from('admin_ai_messages').insert({user_id:auth.userId,role:'user',content:userMessage,activity:[]}).select('id,role,content,activity,created_at').single();
   if(saveError){
     await auth.supabase.from('admin_ai_tasks').update({status:'failed',last_error:'Could not save the user message.',finished_at:new Date().toISOString()}).eq('id',task.id);
@@ -369,7 +449,10 @@ export async function POST(request:Request){
       historyBudget=Math.max(0,historyBudget-content.length);
       return {...row,content};
     }).filter(row=>row.content.length>0).reverse();
-    const contents:any[]=boundedHistory.map(row=>({role:row.role==='model'?'model':'user',parts:[{text:row.content}]}));
+    const contents:any[]=boundedHistory.map((row,index)=>({
+      role:row.role==='model'?'model':'user',
+      parts:[{text:index===boundedHistory.length-1&&recoveryContext?row.content+'\\n\\n'+recoveryContext:row.content}]
+    }));
     const priorConversation=boundedHistory.slice(0,-1).slice(-12).map(row=>({role:row.role,content:row.content}));
     const ai=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY,httpOptions:{retryOptions:{attempts:2,initialDelay:.5,maxDelay:1.5,expBase:2,jitter:.35,httpStatusCodes:[408,429,500,502,503,504,529]}}});
     const configured=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash';
@@ -393,7 +476,7 @@ export async function POST(request:Request){
             const call=callPart.functionCall,name=call?.name||'',args=record(call?.args)?call.args:{};
             if(!name)throw new Error('Gemini returned a tool call without a function name.');
             if(++executedToolCalls>8)throw new Error('Sage reached the safe limit of eight admin operations for one request. Ask it to continue with the remaining work.');
-            const outcome=await executeTool(auth.supabase,name,args,userMessage,priorConversation,task);
+            const outcome=await executeTool(auth.supabase,name,args,operationInstruction,priorConversation,task);
             activities.push(outcome.activity);
             results.push({functionResponse:{name,response:{result:outcome.result},...(call?.id?{id:call.id}:{})}});
           }
