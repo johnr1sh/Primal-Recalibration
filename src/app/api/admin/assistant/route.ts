@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { GoogleGenAI, Type, FunctionCallingConfigMode } from '@google/genai';
 import type { FunctionDeclaration } from '@google/genai';
 import { NextResponse } from 'next/server';
@@ -7,6 +8,7 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 type Db=NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>;
 type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'};
+type TaskContext={id:string;userId:string};
 type AdminContext={supabase:Db;userId:string};
 const windows=new Map<string,{count:number;startedAt:number}>();
 
@@ -78,9 +80,9 @@ function explicitWrite(
   return false;
 }
 
-async function executeTool(db:Db,name:string,args:Record<string,unknown>,userMessage:string,priorMessages:Array<{role:string;content:string}>=[]){
+async function executeToolCore(db:Db,name:string,args:Record<string,unknown>,userMessage:string,priorMessages:Array<{role:string;content:string}>=[],approved=false){
   const writes=['update_booking_status','update_message_status','create_content_draft','update_content_entry','set_content_visibility'];
-  if(writes.includes(name)&&!explicitWrite(userMessage,name,args,priorMessages))return{result:{ok:false,message:'I need a clear instruction before making that change. No database changes were made.'},activity:makeActivity('Action held for your instruction','No database changes were made.','failed')};
+  if(writes.includes(name)&&!approved&&!explicitWrite(userMessage,name,args,priorMessages))return{result:{ok:false,message:'I need a clear instruction before making that change. No database changes were made.'},activity:makeActivity('Action held for your instruction','No database changes were made.','failed')};
   try{
     if(name==='get_dashboard_overview'){
       const queries=await Promise.all([
@@ -171,6 +173,123 @@ async function executeTool(db:Db,name:string,args:Record<string,unknown>,userMes
   }catch(error){const detail=error instanceof Error?error.message:'The action could not be completed.';return{result:{ok:false,message:detail},activity:makeActivity('Could not complete the action',detail,'failed')};}
 }
 
+
+function stableJson(value:unknown):string{
+  if(Array.isArray(value))return '['+value.map(stableJson).join(',')+']';
+  if(record(value))return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableJson(value[key])).join(',')+'}';
+  return JSON.stringify(value)??'null';
+}
+
+function requiresApproval(tool:string){
+  return ['update_booking_status','update_message_status','update_content_entry','set_content_visibility'].includes(tool);
+}
+
+function approvalSummary(tool:string,args:Record<string,unknown>){
+  const target=str(args.booking_id||args.message_id||args.entry_id||args.title,140)||'selected record';
+  const action=tool==='update_booking_status'?'Change booking status to '+str(args.status,24)
+    :tool==='update_message_status'?'Change enquiry status to '+str(args.status,24)
+    :tool==='update_content_entry'?'Edit an existing website post'
+    :args.published===true?'Publish website content':'Move website content back to drafts';
+  return action+' · '+target;
+}
+
+async function executeTool(
+  db:Db,
+  name:string,
+  args:Record<string,unknown>,
+  userMessage:string,
+  priorMessages:Array<{role:string;content:string}>,
+  task:TaskContext
+){
+  const idempotencyKey=createHash('sha256').update(name+':'+stableJson(args)).digest('hex');
+  const stepKey=name+':'+idempotencyKey.slice(0,32);
+  let {data:step,error:stepReadError}=await db.from('admin_ai_task_steps')
+    .select('*').eq('task_id',task.id).eq('step_key',stepKey).maybeSingle();
+  if(stepReadError)throw stepReadError;
+
+  if(step?.status==='completed'){
+    return {result:step.output??{ok:true,reused:true},activity:makeActivity('Reused completed task step','This exact operation was already completed. It was not run again.')};
+  }
+
+  if(!step){
+    const {data:taskRow,error:taskReadError}=await db.from('admin_ai_tasks')
+      .select('step_count').eq('id',task.id).eq('user_id',task.userId).single();
+    if(taskReadError)throw taskReadError;
+    const order=(taskRow.step_count||0)+1;
+    const {data:created,error:createError}=await db.from('admin_ai_task_steps').insert({
+      task_id:task.id,user_id:task.userId,step_order:order,step_key:stepKey,tool_name:name,
+      label:name.replaceAll('_',' '),input:args,status:'planned',requires_approval:requiresApproval(name),
+      idempotency_key:idempotencyKey,attempt_count:0
+    }).select('*').single();
+    if(createError)throw createError;
+    step=created;
+    const {error:updateTaskError}=await db.from('admin_ai_tasks')
+      .update({step_count:order,updated_at:new Date().toISOString()}).eq('id',task.id).eq('user_id',task.userId);
+    if(updateTaskError)throw updateTaskError;
+  }
+
+  if(step.status==='awaiting_approval'){
+    const {data:approval}=await db.from('admin_ai_task_approvals').select('id,status,action_summary')
+      .eq('step_id',step.id).eq('user_id',task.userId).maybeSingle();
+    return {
+      result:{approvalRequired:true,approvalId:approval?.id,stepId:step.id,status:approval?.status,summary:approval?.action_summary},
+      activity:makeActivity('Waiting for admin approval',approval?.action_summary||'This action has not been executed.')
+    };
+  }
+
+  if(requiresApproval(name)){
+    const summary=approvalSummary(name,args);
+    const now=new Date().toISOString();
+    const {data:approval,error:approvalError}=await db.from('admin_ai_task_approvals').upsert({
+      task_id:task.id,step_id:step.id,user_id:task.userId,action_summary:summary,status:'pending',
+      requested_at:now,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()
+    },{onConflict:'step_id',ignoreDuplicates:true}).select('*').maybeSingle();
+    if(approvalError)throw approvalError;
+    const {data:existingApproval,error:existingApprovalError}=approval?{data:approval,error:null}:await db.from('admin_ai_task_approvals')
+      .select('*').eq('step_id',step.id).eq('user_id',task.userId).single();
+    if(existingApprovalError)throw existingApprovalError;
+    const {error:stepUpdateError}=await db.from('admin_ai_task_steps').update({
+      status:'awaiting_approval',requires_approval:true,updated_at:now
+    }).eq('id',step.id).eq('user_id',task.userId);
+    if(stepUpdateError)throw stepUpdateError;
+    const {error:taskUpdateError}=await db.from('admin_ai_tasks').update({
+      status:'awaiting_approval',updated_at:now,lease_expires_at:null
+    }).eq('id',task.id).eq('user_id',task.userId);
+    if(taskUpdateError)throw taskUpdateError;
+    return {
+      result:{approvalRequired:true,approvalId:existingApproval.id,stepId:step.id,summary:existingApproval.action_summary},
+      activity:makeActivity('Approval requested',summary)
+    };
+  }
+
+  const now=new Date().toISOString();
+  const {data:claimed,error:claimError}=await db.from('admin_ai_task_steps').update({
+    status:'running',attempt_count:(step.attempt_count||0)+1,started_at:now,updated_at:now,
+    lease_expires_at:new Date(Date.now()+90*1000).toISOString(),error:null
+  }).eq('id',step.id).eq('user_id',task.userId).in('status',['planned','failed','running']).select('*').maybeSingle();
+  if(claimError)throw claimError;
+  if(!claimed){
+    const {data:latest}=await db.from('admin_ai_task_steps').select('status,output')
+      .eq('id',step.id).eq('user_id',task.userId).maybeSingle();
+    if(latest?.status==='completed')return {result:latest.output??{ok:true},activity:makeActivity('Reused completed task step','No duplicate operation was run.')};
+    return {result:{ok:false,message:'This step is already being processed or needs approval.'},activity:makeActivity('Step not started','Another task operation currently owns this step.','failed')};
+  }
+
+  const outcome=await executeToolCore(db,name,args,userMessage,priorMessages);
+  const finishedAt=new Date().toISOString();
+  const status=outcome.activity.status==='failed'?'failed':'completed';
+  const {error:saveStepError}=await db.from('admin_ai_task_steps').update({
+    status,output:outcome.result,error:status==='failed'?str((outcome.result as Record<string,unknown>)?.message,1000):null,
+    finished_at:finishedAt,updated_at:finishedAt,lease_expires_at:null
+  }).eq('id',step.id).eq('user_id',task.userId);
+  if(saveStepError)throw saveStepError;
+  const {error:taskProgressError}=await db.from('admin_ai_tasks').update({
+    completed_step_count:db.rpc?undefined:undefined,updated_at:finishedAt,lease_expires_at:null
+  }).eq('id',task.id).eq('user_id',task.userId);
+  if(taskProgressError)throw taskProgressError;
+  return outcome;
+}
+
 const declarations:FunctionDeclaration[]=[
 {name:'get_dashboard_overview',description:'Read current counts for booking requests, confirmed bookings, new messages, posts and consent-based website analytics.',parameters:{type:Type.OBJECT,properties:{}}},
 {name:'list_bookings',description:'Find and inspect booking requests. Use this before making a change so you know the exact booking ID.',parameters:{type:Type.OBJECT,properties:{status:{type:Type.STRING,enum:['all','pending','confirmed','declined','completed']},query:{type:Type.STRING,description:'Optional name, email or keyword.'}}}},
@@ -212,11 +331,26 @@ export async function POST(request:Request){
   const auth=await requireAdmin();if(auth instanceof NextResponse)return auth;
   if(!allowRequest(auth.userId))return json({error:'Sage is receiving several requests. Please wait a moment and try again.'},429);
   if(!process.env.GEMINI_API_KEY)return json({error:'The AI service is not configured. Ask the developer to check the Gemini API configuration.'},503);
-  let payload:{message?:unknown};try{payload=await request.json() as {message?:unknown};}catch{return json({error:'The message could not be read.'},400);}
+  let payload:{message?:unknown;requestId?:unknown};try{payload=await request.json() as {message?:unknown;requestId?:unknown};}catch{return json({error:'The message could not be read.'},400);}
   const userMessage=str(payload.message,1500);if(!userMessage)return json({error:'Write a message for Sage first.'},400);
   if(typeof payload.message==='string'&&payload.message.length>1500)return json({error:'Messages must be 1,500 characters or fewer.'},400);
+  const requestId=str(payload.requestId,80);
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return json({error:'This request is missing a valid idempotency key. Refresh the admin workspace and try again.'},400);
+  const {data:existingTask,error:existingTaskError}=await auth.supabase.from('admin_ai_tasks')
+    .select('id,status,result_text').eq('user_id',auth.userId).eq('client_request_id',requestId).maybeSingle();
+  if(existingTaskError)return json({error:'Sage could not verify whether this request has already been processed.'},500);
+  if(existingTask)return json({error:'This request was already received. Open task history to inspect or resume it.',task:existingTask},409);
+  const {data:createdTask,error:taskCreateError}=await auth.supabase.from('admin_ai_tasks').insert({
+    user_id:auth.userId,client_request_id:requestId,request_text:userMessage,title:userMessage.slice(0,180),
+    status:'running',started_at:new Date().toISOString(),lease_expires_at:new Date(Date.now()+90*1000).toISOString()
+  }).select('id').single();
+  if(taskCreateError)return json({error:'Sage could not start a durable task record.'},500);
+  const task:TaskContext={id:createdTask.id,userId:auth.userId};
   const {data:savedUser,error:saveError}=await auth.supabase.from('admin_ai_messages').insert({user_id:auth.userId,role:'user',content:userMessage,activity:[]}).select('id,role,content,activity,created_at').single();
-  if(saveError)return json({error:'Your message could not be saved. Check the admin connection and try again.'},500);
+  if(saveError){
+    await auth.supabase.from('admin_ai_tasks').update({status:'failed',last_error:'Could not save the user message.',finished_at:new Date().toISOString()}).eq('id',task.id);
+    return json({error:'Your message could not be saved. Check the admin connection and try again.'},500);
+  }
   const activities:Activity[]=[];
   try{
     const {data:history,error:historyError}=await auth.supabase.from('admin_ai_messages').select('role,content').eq('user_id',auth.userId).order('created_at',{ascending:false}).limit(24);
@@ -253,7 +387,7 @@ export async function POST(request:Request){
             const call=callPart.functionCall,name=call?.name||'',args=record(call?.args)?call.args:{};
             if(!name)throw new Error('Gemini returned a tool call without a function name.');
             if(++executedToolCalls>8)throw new Error('Sage reached the safe limit of eight admin operations for one request. Ask it to continue with the remaining work.');
-            const outcome=await executeTool(auth.supabase,name,args,userMessage,priorConversation);
+            const outcome=await executeTool(auth.supabase,name,args,userMessage,priorConversation,task);
             activities.push(outcome.activity);
             results.push({functionResponse:{name,response:{result:outcome.result},...(call?.id?{id:call.id}:{})}});
           }
@@ -266,7 +400,19 @@ export async function POST(request:Request){
     if(!answer)throw lastError instanceof Error?lastError:new Error('The AI assistant could not complete the request.');
     const {data:savedAssistant,error:assistantError}=await auth.supabase.from('admin_ai_messages').insert({user_id:auth.userId,role:'model',content:answer.slice(0,6000),activity:activities}).select('id,role,content,activity,created_at').single();
     if(assistantError)return json({error:'Sage replied, but the conversation could not be saved. Refresh the dashboard to check the latest history.'},500);
-    return json({userMessage:savedUser,assistantMessage:savedAssistant});
+    const {count:pendingApprovals,error:pendingError}=await auth.supabase.from('admin_ai_task_approvals')
+      .select('id',{count:'exact',head:true}).eq('task_id',task.id).eq('user_id',auth.userId).eq('status','pending');
+    const finalStatus=pendingError?'failed':(pendingApprovals||0)>0?'awaiting_approval':'completed';
+    const now=new Date().toISOString();
+    const {data:stepRows}=await auth.supabase.from('admin_ai_task_steps').select('id,status')
+      .eq('task_id',task.id).eq('user_id',auth.userId);
+    const completeCount=(stepRows||[]).filter(row=>row.status==='completed').length;
+    await auth.supabase.from('admin_ai_tasks').update({
+      status:finalStatus,result_text:answer.slice(0,6000),step_count:(stepRows||[]).length,
+      completed_step_count:completeCount,updated_at:now,finished_at:finalStatus==='completed'?now:null,
+      lease_expires_at:null,last_error:pendingError?'Could not verify pending approvals.':null
+    }).eq('id',task.id).eq('user_id',auth.userId);
+    return json({userMessage:savedUser,assistantMessage:savedAssistant,taskId:task.id});
   }catch(error){
     const detail=error instanceof Error?error.message:String(error);console.error('[admin-sage] Request failed:',detail.replace(/key=[^&\\s]+/gi,'key=[redacted]'));
     const signatureFailure=/thought.?signature|thoughtSignature/i.test(detail);
@@ -294,7 +440,11 @@ export async function POST(request:Request){
       .insert({user_id:auth.userId,role:'model',content:fallbackReply,activity:activities})
       .select('id,role,content,activity,created_at')
       .single();
-    if(savedAssistant)return json({userMessage:savedUser,assistantMessage:savedAssistant});
-    return json({error:fallbackReply},502);
+    await auth.supabase.from('admin_ai_tasks').update({
+      status:'failed',last_error:failureDetail,updated_at:new Date().toISOString(),
+      finished_at:new Date().toISOString(),lease_expires_at:null
+    }).eq('id',task.id).eq('user_id',auth.userId);
+    if(savedAssistant)return json({userMessage:savedUser,assistantMessage:savedAssistant,taskId:task.id});
+    return json({error:fallbackReply,taskId:task.id},502);
   }
 }
