@@ -37,7 +37,7 @@ function summarizeStepOutput(value:unknown):string|null{
 
 async function updateTaskSummary(db:Db,taskId:string,userId:string){
   const [{data:steps,error:stepsError},{count:pendingApprovals,error:approvalError}]=await Promise.all([
-    db.from('admin_ai_task_steps').select('id,status').eq('task_id',taskId).eq('user_id',userId),
+    db.from('admin_ai_task_steps').select('id,status,lease_expires_at').eq('task_id',taskId).eq('user_id',userId),
     db.from('admin_ai_task_approvals').select('id',{count:'exact',head:true}).eq('task_id',taskId).eq('user_id',userId).eq('status','pending').gte('expires_at',new Date().toISOString())
   ]);
   if(stepsError||approvalError)throw stepsError||approvalError;

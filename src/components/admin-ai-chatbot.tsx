@@ -7,7 +7,7 @@ type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'
 type ChatMessage={id:string;role:'user'|'model';content:string;activity:Activity[];created_at:string};
 type TaskStep={id:string;task_id:string;step_order:number;tool_name:string;label:string;status:string;requires_approval:boolean;error?:string|null;result_summary?:string|null;created_at:string;updated_at:string;finished_at?:string|null};
 type TaskApproval={id:string;task_id:string;step_id:string;action_summary:string;status:string;requested_at:string;expires_at:string;decided_at?:string|null};
-type AdminTask={id:string;title:string;request_text:string;status:string;result_text?:string|null;last_error?:string|null;step_count:number;completed_step_count:number;created_at:string;updated_at:string;finished_at?:string|null;steps:TaskStep[];approvals:TaskApproval[]};
+type AdminTask={id:string;title:string;request_text:string;status:string;result_text?:string|null;last_error?:string|null;step_count:number;completed_step_count:number;created_at:string;updated_at:string;finished_at?:string|null;lease_expires_at?:string|null;steps:TaskStep[];approvals:TaskApproval[]};
 const CHAT_STATE_KEY='primal-admin-sage-window-v1';
 const suggestions=['Show me the bookings that need attention.','Give me a quick overview of the website.','Prepare a draft insight article for the website.'];
 
@@ -64,7 +64,7 @@ export function AdminAiChatbot(){
       const chatResponse=await fetch('/api/admin/assistant',{method:'GET',cache:'no-store'});
       const chatPayload=await chatResponse.json().catch(()=>({})) as {messages?:ChatMessage[]};
       if(chatResponse.ok&&Array.isArray(chatPayload.messages))setMessages(chatPayload.messages);
-      const detail=action==='approve'?'Approved action executed.':action==='reject'?'Action rejected.':action==='resume'?('Recovery finished. '+(payload.resumed??0)+' step(s) resumed; '+(payload.skipped??0)+' completed step(s) left untouched.'):'Task cancelled.';
+      const detail=action==='approve'?'Approved action executed.':action==='reject'?'Action rejected.':'Task cancelled.';
       setNotice(payload.message||detail);
     }catch(error){setNotice(error instanceof Error?error.message:'The task action could not be completed.');}
     finally{setTaskBusy('');}
