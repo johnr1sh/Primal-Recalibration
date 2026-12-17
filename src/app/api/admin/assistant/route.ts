@@ -291,7 +291,7 @@ async function executeTool(
       }
       let claimQuery=db.from('admin_ai_task_steps').update({
         status:'running',attempt_count:(step.attempt_count||0)+1,started_at:now,updated_at:now,
-        lease_expires_at:new Date(Date.now()+90*1000).toISOString(),approved_by:priorApproval.decided_by,
+        lease_expires_at:new Date(Date.now()+3*60*1000).toISOString(),approved_by:priorApproval.decided_by,
         approved_at:priorApproval.decided_at,error:null
       }).eq('id',step.id).eq('user_id',task.userId);
       if(step.status==='running')claimQuery=claimQuery.eq('status','running').or('lease_expires_at.is.null,lease_expires_at.lt.'+now);
@@ -346,7 +346,7 @@ async function executeTool(
   }
   let claimQuery=db.from('admin_ai_task_steps').update({
     status:'running',attempt_count:(step.attempt_count||0)+1,started_at:now,updated_at:now,
-    lease_expires_at:new Date(Date.now()+90*1000).toISOString(),error:null
+    lease_expires_at:new Date(Date.now()+3*60*1000).toISOString(),error:null
   }).eq('id',step.id).eq('user_id',task.userId);
   if(step.status==='running')claimQuery=claimQuery.eq('status','running').or('lease_expires_at.is.null,lease_expires_at.lt.'+now);
   else claimQuery=claimQuery.in('status',['planned','failed']);
@@ -367,9 +367,12 @@ async function executeTool(
     finished_at:finishedAt,updated_at:finishedAt,lease_expires_at:null
   }).eq('id',step.id).eq('user_id',task.userId);
   if(saveStepError)throw saveStepError;
+  // Keep the parent task leased while Gemini is still deciding what to do next.
+  // The lease is cleared only when the task finishes, pauses for approval, or fails.
   const {error:taskProgressError}=await db.from('admin_ai_tasks').update({
-    updated_at:finishedAt,lease_expires_at:null
-  }).eq('id',task.id).eq('user_id',task.userId);
+    status:'running',updated_at:finishedAt,
+    lease_expires_at:new Date(Date.now()+3*60*1000).toISOString()
+  }).eq('id',task.id).eq('user_id',task.userId).eq('status','running');
   if(taskProgressError)throw taskProgressError;
   return outcome;
 }
@@ -460,7 +463,7 @@ export async function POST(request:Request){
     const now=new Date().toISOString();
     let resumeClaim=auth.supabase.from('admin_ai_tasks').update({
       status:'running',last_error:null,updated_at:now,started_at:now,
-      lease_expires_at:new Date(Date.now()+90*1000).toISOString()
+      lease_expires_at:new Date(Date.now()+3*60*1000).toISOString()
     }).eq('id',resumeTaskId).eq('user_id',auth.userId);
     if(existingTask.status==='running')resumeClaim=resumeClaim.eq('status','running').or('lease_expires_at.is.null,lease_expires_at.lt.'+now);
     else resumeClaim=resumeClaim.eq('status',existingTask.status);
@@ -475,7 +478,7 @@ export async function POST(request:Request){
     if(existingTask)return json({error:'This request was already received. Open task history to inspect or resume it.',task:existingTask},409);
     const {data:createdTask,error:taskCreateError}=await auth.supabase.from('admin_ai_tasks').insert({
       user_id:auth.userId,client_request_id:requestId,request_text:userMessage,title:userMessage.slice(0,180),
-      status:'running',started_at:new Date().toISOString(),lease_expires_at:new Date(Date.now()+90*1000).toISOString()
+      status:'running',started_at:new Date().toISOString(),lease_expires_at:new Date(Date.now()+3*60*1000).toISOString()
     }).select('id').single();
     if(taskCreateError)return json({error:'Sage could not start a durable task record.'},500);
     task={id:createdTask.id,userId:auth.userId};
@@ -555,7 +558,7 @@ export async function POST(request:Request){
     await auth.supabase.from('admin_ai_tasks').update({
       status:finalStatus,result_text:answer.slice(0,6000),step_count:rows.length,
       completed_step_count:completeCount,updated_at:now,finished_at:finalStatus==='completed'||finalStatus==='failed'?now:null,
-      lease_expires_at:finalStatus==='running'?new Date(Date.now()+90*1000).toISOString():null,
+      lease_expires_at:finalStatus==='running'?new Date(Date.now()+3*60*1000).toISOString():null,
       last_error:pendingError||stepError?'Could not verify task completion state.':null
     }).eq('id',task.id).eq('user_id',auth.userId);
     return json({userMessage:savedUser,assistantMessage:savedAssistant,taskId:task.id});

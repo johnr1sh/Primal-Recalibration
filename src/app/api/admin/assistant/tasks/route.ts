@@ -51,7 +51,7 @@ async function updateTaskSummary(db:Db,taskId:string,userId:string){
   const {error}=await db.from('admin_ai_tasks').update({
     status,step_count:rows.length,completed_step_count:completed,updated_at:now,
     finished_at:status==='completed'||status==='failed'?now:null,
-    lease_expires_at:status==='running'?new Date(Date.now()+90_000).toISOString():null
+    lease_expires_at:status==='running'?new Date(Date.now()+3*60*1000).toISOString():null
   }).eq('id',taskId).eq('user_id',userId);
   if(error)throw error;
   return {status,stepCount:rows.length,completedStepCount:completed,pendingApprovals:pendingApprovals||0};
@@ -65,7 +65,7 @@ async function executeApprovedStep(db:Db,step:any,userId:string){
   const now=new Date().toISOString();
   let claimQuery=db.from('admin_ai_task_steps').update({
     status:'running',attempt_count:(step.attempt_count||0)+1,started_at:now,updated_at:now,
-    lease_expires_at:new Date(Date.now()+90_000).toISOString(),approved_by:userId,approved_at:step.approved_at||now,error:null
+    lease_expires_at:new Date(Date.now()+3*60*1000).toISOString(),approved_by:userId,approved_at:step.approved_at||now,error:null
   }).eq('id',step.id).eq('user_id',userId);
   if(step.status==='running')claimQuery=claimQuery.eq('status','running').or('lease_expires_at.is.null,lease_expires_at.lt.'+now);
   else claimQuery=claimQuery.in('status',['awaiting_approval','failed','planned']);
@@ -166,6 +166,12 @@ export async function POST(request:Request){
     const {data:step,error:stepError}=await db.from('admin_ai_task_steps').select('*')
       .eq('id',approval.step_id).eq('task_id',taskId).eq('user_id',userId).maybeSingle();
     if(stepError||!step)return json({error:'The approved task step could not be loaded.'},500);
+    if(action==='approve'&&approval.status==='approved'&&step.status!=='completed'){
+      const {error:leaseError}=await db.from('admin_ai_tasks').update({
+        status:'running',updated_at:now,lease_expires_at:new Date(Date.now()+3*60*1000).toISOString()
+      }).eq('id',taskId).eq('user_id',userId);
+      if(leaseError)return json({error:'The approved task could not acquire its execution lease.'},500);
+    }
     if(action==='reject'){
       await db.from('admin_ai_task_steps').update({status:'skipped',error:'Rejected by admin.',updated_at:now,finished_at:now}).eq('id',step.id).eq('user_id',userId);
       const summary=await updateTaskSummary(db,taskId,userId);
