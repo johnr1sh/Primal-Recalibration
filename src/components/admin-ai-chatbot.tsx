@@ -1,6 +1,6 @@
 'use client';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronDown, LoaderCircle, Minimize2, Plus, Send, Sparkles } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, LoaderCircle, Minimize2, Trash2, Send, Sparkles } from 'lucide-react';
 import { cleanDisplayText } from '@/lib/input';
 
 type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'};
@@ -60,7 +60,7 @@ export function AdminAiChatbot(){
       <header className="admin-sage-header">
         <img src="/assistant-orbit.gif" alt="" aria-hidden="true"/>
         <div className="admin-sage-title"><b>Sage AI</b><small><i/> Admin assistant · Private workspace</small></div>
-        <button type="button" className="admin-sage-head-action" onClick={()=>void clearConversation()} disabled={loading||!messages.length} aria-label="Clear conversation" title="Clear conversation"><Plus size={17}/></button>
+        <button type="button" className="admin-sage-head-action" onClick={()=>void clearConversation()} disabled={loading||!messages.length} aria-label="Clear saved conversation" title="Clear saved conversation"><Trash2 size={16}/></button>
         <button type="button" className="admin-sage-head-action" onClick={()=>setOpen(false)} aria-label="Minimise Sage" title="Minimise"><Minimize2 size={17}/></button>
       </header>
       <div className="admin-sage-log" ref={logRef} aria-live="polite" aria-relevant="additions text">
