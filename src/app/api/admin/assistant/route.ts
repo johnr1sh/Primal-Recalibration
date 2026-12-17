@@ -531,17 +531,26 @@ export async function POST(request:Request){
     if(!answer)throw lastError instanceof Error?lastError:new Error('The AI assistant could not complete the request.');
     const {data:savedAssistant,error:assistantError}=await auth.supabase.from('admin_ai_messages').insert({user_id:auth.userId,role:'model',content:answer.slice(0,6000),activity:activities}).select('id,role,content,activity,created_at').single();
     if(assistantError)return json({error:'Sage replied, but the conversation could not be saved. Refresh the dashboard to check the latest history.'},500);
-    const {count:pendingApprovals,error:pendingError}=await auth.supabase.from('admin_ai_task_approvals')
-      .select('id',{count:'exact',head:true}).eq('task_id',task.id).eq('user_id',auth.userId).eq('status','pending');
-    const finalStatus=pendingError?'failed':(pendingApprovals||0)>0?'awaiting_approval':'completed';
+    const [{count:pendingApprovals,error:pendingError},{data:stepRows,error:stepError}]=await Promise.all([
+      auth.supabase.from('admin_ai_task_approvals').select('id',{count:'exact',head:true})
+        .eq('task_id',task.id).eq('user_id',auth.userId).eq('status','pending').gte('expires_at',new Date().toISOString()),
+      auth.supabase.from('admin_ai_task_steps').select('id,status')
+        .eq('task_id',task.id).eq('user_id',auth.userId)
+    ]);
+    const rows=stepRows||[];
+    const completeCount=rows.filter(row=>row.status==='completed').length;
+    const hasAwaitingApproval=rows.some(row=>row.status==='awaiting_approval');
+    const hasFailed=rows.some(row=>row.status==='failed');
+    const hasRunning=rows.some(row=>row.status==='running');
+    const finalStatus=pendingError||stepError?'failed'
+      :(pendingApprovals||0)>0||hasAwaitingApproval?'awaiting_approval'
+        :hasFailed?'failed':hasRunning?'running':'completed';
     const now=new Date().toISOString();
-    const {data:stepRows}=await auth.supabase.from('admin_ai_task_steps').select('id,status')
-      .eq('task_id',task.id).eq('user_id',auth.userId);
-    const completeCount=(stepRows||[]).filter(row=>row.status==='completed').length;
     await auth.supabase.from('admin_ai_tasks').update({
-      status:finalStatus,result_text:answer.slice(0,6000),step_count:(stepRows||[]).length,
-      completed_step_count:completeCount,updated_at:now,finished_at:finalStatus==='completed'?now:null,
-      lease_expires_at:null,last_error:pendingError?'Could not verify pending approvals.':null
+      status:finalStatus,result_text:answer.slice(0,6000),step_count:rows.length,
+      completed_step_count:completeCount,updated_at:now,finished_at:finalStatus==='completed'||finalStatus==='failed'?now:null,
+      lease_expires_at:finalStatus==='running'?new Date(Date.now()+90*1000).toISOString():null,
+      last_error:pendingError||stepError?'Could not verify task completion state.':null
     }).eq('id',task.id).eq('user_id',auth.userId);
     return json({userMessage:savedUser,assistantMessage:savedAssistant,taskId:task.id});
   }catch(error){
@@ -571,9 +580,15 @@ export async function POST(request:Request){
       .insert({user_id:auth.userId,role:'model',content:fallbackReply,activity:activities})
       .select('id,role,content,activity,created_at')
       .single();
+    const [{count:pendingApprovals},{data:unfinishedSteps}]=await Promise.all([
+      auth.supabase.from('admin_ai_task_approvals').select('id',{count:'exact',head:true})
+        .eq('task_id',task.id).eq('user_id',auth.userId).eq('status','pending').gte('expires_at',new Date().toISOString()),
+      auth.supabase.from('admin_ai_task_steps').select('status').eq('task_id',task.id).eq('user_id',auth.userId)
+    ]);
+    const stillAwaiting=(pendingApprovals||0)>0||(unfinishedSteps||[]).some(step=>step.status==='awaiting_approval');
     await auth.supabase.from('admin_ai_tasks').update({
-      status:'failed',last_error:failureDetail,updated_at:new Date().toISOString(),
-      finished_at:new Date().toISOString(),lease_expires_at:null
+      status:stillAwaiting?'awaiting_approval':'failed',last_error:failureDetail,updated_at:new Date().toISOString(),
+      finished_at:stillAwaiting?null:new Date().toISOString(),lease_expires_at:null
     }).eq('id',task.id).eq('user_id',auth.userId);
     if(savedAssistant)return json({userMessage:savedUser,assistantMessage:savedAssistant,taskId:task.id});
     return json({error:fallbackReply,taskId:task.id},502);
