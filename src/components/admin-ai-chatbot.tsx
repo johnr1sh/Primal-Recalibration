@@ -1,0 +1,86 @@
+'use client';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, ChevronDown, LoaderCircle, Minimize2, Plus, Send, Sparkles } from 'lucide-react';
+import { cleanDisplayText } from '@/lib/input';
+
+type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'};
+type ChatMessage={id:string;role:'user'|'model';content:string;activity:Activity[];created_at:string};
+const CHAT_STATE_KEY='primal-admin-sage-window-v1';
+const suggestions=['Show me the bookings that need attention.','Give me a quick overview of the website.','Prepare a draft insight article for the website.'];
+
+function formatTime(value:string){const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-AU',{hour:'numeric',minute:'2-digit',timeZone:'Australia/Brisbane'}).format(date):'';}
+function workingLabel(message:string){const value=message.toLowerCase();if(value.includes('book'))return 'Checking booking records…';if(value.includes('message')||value.includes('enquir'))return 'Reviewing visitor messages…';if(['post','article','content','offer','event'].some(word=>value.includes(word)))return 'Working with website content…';if(['analytics','traffic','website'].some(word=>value.includes(word)))return 'Reviewing your website data…';return 'Working through your request…';}
+
+export function AdminAiChatbot(){
+  const [open,setOpen]=useState(true),[hydrated,setHydrated]=useState(false);
+  const [messages,setMessages]=useState<ChatMessage[]>([]),[input,setInput]=useState('');
+  const [loading,setLoading]=useState(false),[loadingHistory,setLoadingHistory]=useState(true);
+  const [notice,setNotice]=useState(''),[activeTask,setActiveTask]=useState('');
+  const inputRef=useRef<HTMLTextAreaElement>(null),logRef=useRef<HTMLDivElement>(null),counterRef=useRef(0);
+
+  useEffect(()=>{
+    try{setOpen(window.localStorage.getItem(CHAT_STATE_KEY)!=='minimized');}catch{setOpen(true);}
+    setHydrated(true);
+    let active=true;
+    fetch('/api/admin/assistant',{method:'GET',cache:'no-store'})
+      .then(async response=>{const payload=await response.json().catch(()=>({})) as {messages?:ChatMessage[];error?:string};if(!response.ok)throw new Error(payload.error||'The admin assistant could not connect.');if(active)setMessages(Array.isArray(payload.messages)?payload.messages:[]);})
+      .catch(error=>{if(active)setNotice(error instanceof Error?error.message:'The admin assistant could not connect.');})
+      .finally(()=>{if(active)setLoadingHistory(false);});
+    return()=>{active=false;};
+  },[]);
+  useEffect(()=>{if(!hydrated)return;try{window.localStorage.setItem(CHAT_STATE_KEY,open?'open':'minimized');}catch{/* Local state is optional. */}},[open,hydrated]);
+  useEffect(()=>{if(open)logRef.current?.scrollTo({top:logRef.current.scrollHeight,behavior:'smooth'});},[messages,loading,open]);
+  useEffect(()=>{if(!open)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[open]);
+
+  async function sendMessage(value:string){
+    const message=value.trim();if(!message||loading||message.length>1500)return;
+    setInput('');setNotice('');setActiveTask(workingLabel(message));setLoading(true);
+    const temporaryId='pending-'+(++counterRef.current);
+    const temporary:ChatMessage={id:temporaryId,role:'user',content:message,activity:[],created_at:new Date().toISOString()};
+    setMessages(current=>[...current,temporary]);
+    try{
+      const response=await fetch('/api/admin/assistant',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({message})});
+      const payload=await response.json().catch(()=>({})) as {userMessage?:ChatMessage;assistantMessage?:ChatMessage;error?:string};
+      if(!response.ok||!payload.assistantMessage)throw new Error(payload.error||'Sage could not complete that request. Please try again.');
+      setMessages(current=>[...current.filter(item=>item.id!==temporaryId),payload.userMessage||temporary,payload.assistantMessage!]);
+    }catch(error){setMessages(current=>current.filter(item=>item.id!==temporaryId));setNotice(error instanceof Error?error.message:'Sage could not complete that request. Please try again.');}
+    finally{setLoading(false);setActiveTask('');inputRef.current?.focus();}
+  }
+  function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();void sendMessage(input);}
+  async function clearConversation(){
+    if(loading||!window.confirm('Clear Sage’s saved conversation from this admin account?'))return;
+    setNotice('');
+    try{const response=await fetch('/api/admin/assistant',{method:'DELETE'});const payload=await response.json().catch(()=>({})) as {error?:string};if(!response.ok)throw new Error(payload.error||'The conversation could not be cleared.');setMessages([]);}
+    catch(error){setNotice(error instanceof Error?error.message:'The conversation could not be cleared.');}
+  }
+  const hasConversation=messages.length>0||loading;
+
+  return <div className="admin-sage-widget">
+    {open?<section className="admin-sage-panel" role="dialog" aria-modal="false" aria-label="Sage AI admin assistant">
+      <header className="admin-sage-header">
+        <img src="/assistant-orbit.gif" alt="" aria-hidden="true"/>
+        <div className="admin-sage-title"><b>Sage AI</b><small><i/> Admin assistant · Private workspace</small></div>
+        <button type="button" className="admin-sage-head-action" onClick={()=>void clearConversation()} disabled={loading||!messages.length} aria-label="Clear conversation" title="Clear conversation"><Plus size={17}/></button>
+        <button type="button" className="admin-sage-head-action" onClick={()=>setOpen(false)} aria-label="Minimise Sage" title="Minimise"><Minimize2 size={17}/></button>
+      </header>
+      <div className="admin-sage-log" ref={logRef} aria-live="polite" aria-relevant="additions text">
+        {!hasConversation&&<div className="admin-sage-welcome"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/><h3>Hi, I’m Sage.</h3><p>Your admin assistant is ready. I can review bookings and messages, inspect website activity, prepare content drafts and make approved updates from here.</p><div className="admin-sage-suggestions">{suggestions.map(suggestion=><button type="button" key={suggestion} onClick={()=>void sendMessage(suggestion)} disabled={loading||loadingHistory}>{suggestion}<ChevronDown size={13}/></button>)}</div></div>}
+        {messages.map(message=><article className={'admin-sage-message '+(message.role==='user'?'is-user':'is-assistant')} key={message.id}>
+          {message.role==='model'&&<span className="admin-sage-message-mark"><Sparkles size={13}/></span>}
+          <div className="admin-sage-bubble"><p>{cleanDisplayText(message.content)}</p>
+            {message.activity?.length>0&&<div className="admin-sage-activity"><b>What I did</b>{message.activity.map(item=><div className="admin-sage-activity-item" key={item.id}>{item.status==='failed'?<AlertCircle size={14}/>:<CheckCircle2 size={14}/>}<span><strong>{item.label}</strong>{item.detail&&<small>{item.detail}</small>}</span></div>)}</div>}
+            <time>{formatTime(message.created_at)}</time>
+          </div>
+        </article>)}
+        {loading&&<div className="admin-sage-working" role="status"><LoaderCircle size={16} className="admin-sage-spin"/><span><b>Sage is working</b><small>{activeTask||'Reviewing your request…'}</small></span></div>}
+        {loadingHistory&&!messages.length&&<p className="admin-sage-history-loading">Restoring your saved conversation…</p>}
+      </div>
+      {notice&&<p className="admin-sage-notice" role="alert">{notice}</p>}
+      <form className="admin-sage-composer" onSubmit={submit}>
+        <textarea ref={inputRef} value={input} onChange={event=>setInput(event.target.value.slice(0,1500))} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void sendMessage(input);}}} rows={2} maxLength={1500} placeholder="Ask Sage to review or manage something…" aria-label="Message Sage" disabled={loading}/>
+        <button type="submit" disabled={loading||!input.trim()} aria-label="Send message" title="Send message">{loading?<LoaderCircle size={18} className="admin-sage-spin"/>:<Send size={17}/>}</button>
+      </form>
+      <footer className="admin-sage-footer"><span>Admin-only · Changes are recorded in this conversation</span><button type="button" onClick={()=>setOpen(false)}>Minimise</button></footer>
+    </section>:<button type="button" className="admin-sage-launcher" onClick={()=>setOpen(true)} aria-label="Open Sage AI admin assistant" title="Open Sage AI"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/><span><b>Sage AI</b><small>Admin assistant</small></span><span className="admin-sage-launcher-dot"/></button>}
+  </div>;
+}
