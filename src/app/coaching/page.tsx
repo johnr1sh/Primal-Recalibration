@@ -46,7 +46,7 @@ export default function CoachingPage() {
           serviceType: "Coaching",
           description: "A conversation to explore current circumstances, priorities and a practical next step.",
           provider: { "@id": absoluteUrl("/#organization") },
-          areaServed: { "@type": "Country", name: "Australia" },
+          areaServed: [\n            { "@type": "AdministrativeArea", name: "Queensland" },\n            { "@type": "Country", name: "Australia" },\n          ],
         },
       })} />
       <JsonLd data={createBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Coaching", path: "/coaching" }])} />
