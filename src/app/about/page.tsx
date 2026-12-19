@@ -5,6 +5,8 @@ import { isOptimizableSiteImage } from "@/lib/image-urls";
 import { ArrowDownToLine, ArrowUpRight, FileText } from "lucide-react";
 import { PageHero, EditorialCTA } from "@/components/editorial";
 import { getSitePageContent } from "@/lib/content";
+import { JsonLd } from "@/components/structured-data";
+import { absoluteUrl, createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from "@/lib/seo";
 
 const fallback={
   hero_title:"A little space to\nrethink what matters.",
@@ -30,14 +32,18 @@ function heading(value:string){
   const lines=value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   return <>{lines.map((line,index)=><span key={index}>{index>0&&<br/>}{index===lines.length-1?<em>{line}</em>:line}</span>)}</>;
 }
-export const metadata:Metadata={title:"About John England",description:"Meet John England and learn about the thinking behind The Primal Recalibration."};
+export const metadata:Metadata=createPageMetadata({
+  title:"About John England",
+  description:"Meet John England and learn about The Primal Recalibration, a space for men to reflect on purpose, responsibility and the direction they want their lives to take.",
+  path:"/about",
+});
 export default async function AboutPage(){
   const saved=await getSitePageContent<Partial<AboutContent>>("about");
   const page:AboutContent={...fallback,...(saved||{}),
     founder_paragraphs:Array.isArray(saved?.founder_paragraphs)?saved.founder_paragraphs:fallback.founder_paragraphs,
     values:Array.isArray(saved?.values)&&saved.values.length?saved.values:fallback.values
   };
-  return <main className="editorial-page">
+  return <main className="editorial-page">\n    <JsonLd data={createWebPageSchema({name:"About John England",description:"Meet John England and learn about The Primal Recalibration.",path:"/about",type:"AboutPage",mainEntity:{"@id":absoluteUrl("/#john-england")}})} />\n    <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"About John England",path:"/about"}])} />
     <PageHero title={heading(page.hero_title)} description={page.hero_description} image={page.hero_image_url}/>
     <section className="editorial-founder">
       <figure className="editorial-founder-photo">
