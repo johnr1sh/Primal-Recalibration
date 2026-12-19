@@ -2,8 +2,14 @@ import type { Metadata } from 'next';
 import { ContactForm } from './contact-form';
 import { ChevronDown } from 'lucide-react';
 import { PageHero } from '@/components/editorial';
+import { JsonLd } from '@/components/structured-data';
+import { createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
-export const metadata: Metadata = { title: 'Book a Conversation', description: 'Request an introductory coaching conversation with John England.' };
+export const metadata: Metadata = createPageMetadata({
+  title: 'Contact John England | Request a Coaching Conversation',
+  description: 'Request a conversation with John England. Ask a question or suggest a preferred time; booking requests are reviewed and confirmed directly.',
+  path: '/contact',
+});
 
 const bookingFaqs = [
   { question: 'Is my selected time automatically confirmed?', answer: 'No. This form sends a booking request. John will review your preferred date and time and contact you directly to confirm the conversation.' },
@@ -15,7 +21,7 @@ const bookingFaqs = [
 
 export default function ContactPage() {
   return (
-    <main className="editorial-page">
+    <main className="editorial-page">\n      <JsonLd data={createWebPageSchema({name:"Contact John England",description:"Request a coaching conversation or ask a question. Booking requests are reviewed and confirmed directly.",path:"/contact",type:"ContactPage"})} />\n      <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"Contact",path:"/contact"}])} />\n      <JsonLd data={{\n        "@context":"https://schema.org",\n        "@type":"FAQPage",\n        "mainEntity":bookingFaqs.map((item)=>({\n          "@type":"Question",\n          "name":item.question,\n          "acceptedAnswer":{"@type":"Answer","text":item.answer},\n        })),\n      }} />
       <PageHero
         title={<>Make the first<br /><em>move.</em></>}
         description="Request a conversation with John. Choose a time that suits you and he will get back to you to confirm the details."
