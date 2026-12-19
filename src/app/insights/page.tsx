@@ -8,7 +8,7 @@ import { absoluteUrl, createBreadcrumbSchema, createPageMetadata, createWebPageS
 const landscape = 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg';
 
 export const metadata: Metadata = createPageMetadata({
-  title: 'Insights on Purpose, Responsibility & Direction',
+  title: 'Insights & Reflections',
   description: 'Read reflections from The Primal Recalibration on purpose, responsibility, personal leadership and the choices that shape everyday life.',
   path: '/insights',
 });
