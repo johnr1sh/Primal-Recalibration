@@ -1,14 +1,19 @@
 import type { Metadata } from 'next';
 import { PageHero } from '@/components/editorial';
+import { JsonLd } from '@/components/structured-data';
+import { createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Privacy',
-  description: 'How information submitted through The Primal Recalibration website is handled.',
-};
+export const metadata: Metadata = createPageMetadata({
+  title: 'Privacy Policy',
+  description: 'Read how information submitted through The Primal Recalibration website is collected, used and handled.',
+  path: '/privacy',
+});
 
 export default function PrivacyPage() {
   return (
     <main className="editorial-page">
+      <JsonLd data={createWebPageSchema({name:"Privacy Policy",description:"How information submitted through The Primal Recalibration website is handled.",path:"/privacy"})} />
+      <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"Privacy",path:"/privacy"}])} />
       <PageHero
         title={<>Your privacy<br /><em>matters.</em></>}
         description="A clear explanation of the information this website receives when you contact us or use the AI receptionist."
