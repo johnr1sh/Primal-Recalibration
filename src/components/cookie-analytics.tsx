@@ -159,7 +159,7 @@ export function CookieAnalytics() {
         const href = anchor.getAttribute('href') || '';
         if (!href || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('#')) return;
         const label = cleanLabel(anchor.getAttribute('data-analytics-label') || anchor.getAttribute('aria-label') || anchor.textContent);
-        if (/^https?:\/\//i.test(href)) {
+        if (href.startsWith('https://') || href.startsWith('http://')) {
           try {
             const host = new URL(href).hostname;
             if (host && host !== location.hostname) send('outbound_click', { element_label: host });
@@ -169,7 +169,7 @@ export function CookieAnalytics() {
         if (!href.startsWith('/') || href.startsWith('//')) return;
         if (href.includes('#booking') || (href.startsWith('/contact') && /book|booking|conversation|request/i.test(label || ''))) {
           send('booking_cta_click', { element_label: label });
-        } else if (/^\/(insights|specials|events)(\/|$)/.test(href)) {
+        } else if (['/insights', '/specials', '/events'].some((section) => href.split(/[?#]/, 1)[0] === section || href.split(/[?#]/, 1)[0].startsWith(section + '/'))) {
           send('content_cta_click', { element_label: label, content_slug: contentSlug(href.split('?')[0]) });
         }
       };
