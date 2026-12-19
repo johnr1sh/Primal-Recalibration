@@ -4,6 +4,14 @@ import { getEntries } from '@/lib/content';
 import { EntryGrid } from '@/components/entry-list';
 import { HomeExperience } from '@/components/home-experience';
 import { EditorialCTA, EditorialSectionHeading } from '@/components/editorial';
+import { JsonLd } from '@/components/structured-data';
+import { absoluteUrl, createPageMetadata, createWebPageSchema } from '@/lib/seo';
+
+export const metadata = createPageMetadata({
+  title: 'Coaching Conversations for Men',
+  description: 'Purposeful coaching conversations for men with John England. Explore coaching, upcoming events and reflections on purpose, responsibility and direction.',
+  path: '/',
+});
 
 export default async function HomePage() {
   const [events, specials, articles] = await Promise.all([
