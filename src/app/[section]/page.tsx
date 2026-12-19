@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { getEntries, EntryType } from '@/lib/content';
 import { EntryGrid } from '@/components/entry-list';
 import { PageHero, EditorialSectionHeading } from '@/components/editorial';
+import { JsonLd } from '@/components/structured-data';
+import { absoluteUrl, createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
 const config: Record<string, { title: ReactNode; plainTitle: string; description: string; type: EntryType; image: string; sectionTitle: string }> = {
   events: {
@@ -28,7 +30,8 @@ type Props = { params: Promise<{ section: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { section } = await params;
   const item = config[section];
-  return item ? { title: item.plainTitle, description: item.description } : {};
+  if (!item) return { robots: { index: false, follow: true } };
+  return createPageMetadata({ title: item.plainTitle, description: item.description, path: '/' + section });
 }
 
 export default async function ListingPage({ params }: Props) {
@@ -39,6 +42,15 @@ export default async function ListingPage({ params }: Props) {
 
   return (
     <main className="editorial-page">
+      <JsonLd data={createWebPageSchema({name:item.plainTitle,description:item.description,path:"/"+section,type:"CollectionPage",mainEntity:{
+        "@type":"ItemList",
+        "itemListElement":entries.map((entry,index)=>({
+          "@type":"ListItem",
+          "position":index+1,
+          "item":{"@type":"Thing","name":entry.title,"url":absoluteUrl("/"+section+"/"+entry.slug)},
+        })),
+      }})} />
+      <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:item.sectionTitle,path:"/"+section}])} />
       <PageHero title={item.title} description={item.description} image={item.image} />
       <section className="editorial-listing">
         <div className="editorial-listing-inner">
