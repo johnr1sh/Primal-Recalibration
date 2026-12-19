@@ -43,7 +43,9 @@ export default async function AboutPage(){
     founder_paragraphs:Array.isArray(saved?.founder_paragraphs)?saved.founder_paragraphs:fallback.founder_paragraphs,
     values:Array.isArray(saved?.values)&&saved.values.length?saved.values:fallback.values
   };
-  return <main className="editorial-page">\n    <JsonLd data={createWebPageSchema({name:"About John England",description:"Meet John England and learn about The Primal Recalibration.",path:"/about",type:"AboutPage",mainEntity:{"@id":absoluteUrl("/#john-england")}})} />\n    <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"About John England",path:"/about"}])} />
+  return <main className="editorial-page">
+    <JsonLd data={createWebPageSchema({name:"About John England",description:"Meet John England and learn about The Primal Recalibration.",path:"/about",type:"AboutPage",mainEntity:{"@id":absoluteUrl("/#john-england")}})} />
+    <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"About John England",path:"/about"}])} />
     <PageHero title={heading(page.hero_title)} description={page.hero_description} image={page.hero_image_url}/>
     <section className="editorial-founder">
       <figure className="editorial-founder-photo">
