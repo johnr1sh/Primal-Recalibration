@@ -1,7 +1,6 @@
 import {
   absoluteUrl,
   JOHN_ENGLAND_IMAGE_URL,
-  JOHN_ENGLAND_URL,
   SITE_DESCRIPTION,
   SITE_LOGO_URL,
   SITE_NAME,
@@ -46,7 +45,7 @@ export function SiteStructuredData() {
             '@id': personId,
             name: 'John England',
             jobTitle: 'Coach',
-            url: JOHN_ENGLAND_URL,
+            url: absoluteUrl('/about'),
             image: JOHN_ENGLAND_IMAGE_URL,
             worksFor: { '@id': organizationId },
             knowsAbout: [
