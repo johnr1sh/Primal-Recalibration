@@ -21,7 +21,18 @@ const bookingFaqs = [
 
 export default function ContactPage() {
   return (
-    <main className="editorial-page">\n      <JsonLd data={createWebPageSchema({name:"Contact John England",description:"Request a coaching conversation or ask a question. Booking requests are reviewed and confirmed directly.",path:"/contact",type:"ContactPage"})} />\n      <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"Contact",path:"/contact"}])} />\n      <JsonLd data={{\n        "@context":"https://schema.org",\n        "@type":"FAQPage",\n        "mainEntity":bookingFaqs.map((item)=>({\n          "@type":"Question",\n          "name":item.question,\n          "acceptedAnswer":{"@type":"Answer","text":item.answer},\n        })),\n      }} />
+    <main className="editorial-page">
+      <JsonLd data={createWebPageSchema({name:"Contact John England",description:"Request a coaching conversation or ask a question. Booking requests are reviewed and confirmed directly.",path:"/contact",type:"ContactPage"})} />
+      <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"Contact",path:"/contact"}])} />
+      <JsonLd data={{
+        "@context":"https://schema.org",
+        "@type":"FAQPage",
+        "mainEntity":bookingFaqs.map((item)=>({
+          "@type":"Question",
+          "name":item.question,
+          "acceptedAnswer":{"@type":"Answer","text":item.answer},
+        })),
+      }} />
       <PageHero
         title={<>Make the first<br /><em>move.</em></>}
         description="Request a conversation with John. Choose a time that suits you and he will get back to you to confirm the details."
