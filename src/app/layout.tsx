@@ -15,6 +15,14 @@ export const metadata: Metadata = {
   title: { default: SITE_NAME, template: '%s | ' + SITE_NAME },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION
+      ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+      : {}),
+    ...(process.env.BING_SITE_VERIFICATION
+      ? { other: { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } }
+      : {}),
+  },
   openGraph: {
     type: 'website',
     url: SITE_URL,
