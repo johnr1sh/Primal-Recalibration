@@ -18,6 +18,7 @@ export const SITE_NAME = 'The Primal Recalibration';
 export const SITE_DESCRIPTION =
   'Purposeful coaching conversations for men with John England. Explore coaching, upcoming events and reflections on purpose, responsibility and direction.';
 export const SITE_LOGO_URL = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
+export const SITE_SOCIAL_IMAGE_URL = 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg';
 export const JOHN_ENGLAND_URL = 'https://theprimalrecalibration.com.au/about';
 export const JOHN_ENGLAND_IMAGE_URL = 'https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg';
 
@@ -39,7 +40,7 @@ export function createPageMetadata({
   title,
   description,
   path,
-  image = SITE_LOGO_URL,
+  image = SITE_SOCIAL_IMAGE_URL,
   openGraphType = 'website',
   publishedTime,
   modifiedTime,
