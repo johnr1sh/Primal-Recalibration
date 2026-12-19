@@ -9,7 +9,7 @@ const landscape = 'https://theprimalrecalibration.com.au/_assets/media/7abb7f703
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Coaching for Men with John England',
-  description: 'Explore coaching conversations with John England, including how the first conversation works and how to decide whether coaching is a useful next step. Online conversations are available across Australia.',
+  description: 'Explore coaching conversations with John England. Learn what to expect and how to take a first step. Online conversations are available across Australia.',
   path: '/coaching',
 });
 
