@@ -39,8 +39,7 @@ export const metadata: Metadata = {
     images: [SITE_LOGO_URL],
   },
   icons: {
-    icon: [{ url: SITE_LOGO_URL }],
-    apple: [{ url: SITE_LOGO_URL }],
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
   },
   robots: {
     index: true,
