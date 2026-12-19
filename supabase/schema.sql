@@ -10,7 +10,8 @@ returns boolean language sql stable security definer set search_path = public
 as $$
   select exists(select 1 from public.site_admins where user_id = auth.uid());
 $$;
-grant execute on function public.is_site_admin() to anon, authenticated;
+revoke all on function public.is_site_admin() from public, anon;
+grant execute on function public.is_site_admin() to authenticated;
 
 create table if not exists public.content_entries (
   id uuid primary key default gen_random_uuid(),
@@ -37,7 +38,7 @@ create index if not exists content_entries_listing_idx
   on public.content_entries(entry_type, published, starts_at, published_at);
 
 create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $
 begin new.updated_at = now(); return new; end;
 $$;
 drop trigger if exists content_entries_updated_at on public.content_entries;
