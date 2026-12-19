@@ -28,6 +28,7 @@
     "protobufjs@7.6.6": true
   },
   "overrides": {
-    "postcss": "8.5.35"
+    "postcss": "8.5.35",
+    "node-domexception": "file:./scripts/node-domexception-shim"
   }
 }
