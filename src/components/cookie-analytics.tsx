@@ -205,11 +205,11 @@ export function CookieAnalytics() {
 
   if (pathname.startsWith('/admin') || !ready || (!settingsOpen && consent)) return null;
   return (
-    <aside className="pr-cookie-panel" role="dialog" aria-modal="false" aria-labelledby="pr-cookie-title">
+    <aside className="pr-cookie-panel" aria-labelledby="pr-cookie-title">
       <div className="pr-cookie-copy">
-        <h2 id="pr-cookie-title">A little insight, with your permission.</h2>
-        <p>We use essential storage to make the website work. If you agree, optional first-party analytics help John understand which pages people read, how far they explore and which steps lead to an enquiry. We do not use advertising trackers or record form messages and chatbot conversations.</p>
-        <a href="/privacy">Read the privacy notice</a>
+        <h2 id="pr-cookie-title">Your privacy matters.</h2>
+        <p>Essential storage keeps this site working. Optional first-party analytics help improve the website and run only if you allow them.</p>
+        <a href="/privacy">Privacy details</a>
       </div>
       <div className="pr-cookie-actions">
         <button type="button" className="pr-cookie-accept" onClick={() => choose('accepted')}>Allow analytics</button>
