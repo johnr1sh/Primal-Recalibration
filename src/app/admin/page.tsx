@@ -665,8 +665,8 @@ export default function AdminPage(){
                 <details className="admin-advanced wide"><summary>Links and search details <span>Optional</span></summary><div className="admin-form-grid">
                   <label>Button text<input value={entryForm.cta_label} onChange={event=>setEntryForm({...entryForm,cta_label:event.target.value})} placeholder="Find out more"/></label>
                   <label>Button link<input type="url" value={entryForm.cta_url} onChange={event=>setEntryForm({...entryForm,cta_url:event.target.value})} placeholder="https://…"/></label>
-                  <label>Search title<input maxLength={70} value={entryForm.seo_title} onChange={event=>setEntryForm({...entryForm,seo_title:event.target.value})}/></label>
-                  <label>Search description<textarea rows={2} maxLength={160} value={entryForm.seo_description} onChange={event=>setEntryForm({...entryForm,seo_description:event.target.value})}/></label>
+                  <label>Search title<input maxLength={70} value={entryForm.seo_title} onChange={event=>setEntryForm({...entryForm,seo_title:event.target.value})} placeholder="A clear title that describes this page"/><small>Leave blank to use the post title. Do not add the site name; it is appended automatically. {entryForm.seo_title.length}/70</small></label>
+                  <label>Search description<textarea rows={2} maxLength={160} value={entryForm.seo_description} onChange={event=>setEntryForm({...entryForm,seo_description:event.target.value})} placeholder="Summarise what readers will find on this page."/><small>Describe the page accurately in one or two sentences. {entryForm.seo_description.length}/160</small></label>
                 </div></details>
               </div>
               <label className="admin-publish-check"><input type="checkbox" checked={!entryForm.published} onChange={event=>setEntryForm({...entryForm,published:!event.target.checked})}/><span><b>Save as draft</b><small>New posts publish automatically. Turn this on to keep the post private.</small></span></label>
