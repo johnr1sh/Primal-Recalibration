@@ -1,0 +1,13 @@
+{
+  "name": "node-domexception",
+  "version": "1.0.0-primal.0",
+  "private": true,
+  "description": "Local compatibility shim using Node.js native DOMException.",
+  "main": "index.js",
+  "exports": {
+    ".": {
+      "require": "./index.js",
+      "default": "./index.js"
+    }
+  }
+}
