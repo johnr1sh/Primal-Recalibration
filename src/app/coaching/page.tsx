@@ -2,17 +2,35 @@ import type { Metadata } from 'next';
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { PageHero, EditorialCTA } from '@/components/editorial';
+import { JsonLd } from '@/components/structured-data';
+import { absoluteUrl, createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
 const landscape = 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg';
 
-export const metadata: Metadata = {
-  title: 'Coaching',
-  description: 'Explore coaching conversations with John England and find a practical next step.',
-};
+export const metadata: Metadata = createPageMetadata({
+  title: 'Coaching for Men with John England',
+  description: 'Explore coaching conversations with John England, including how the first conversation works and how to decide whether coaching is a useful next step. Online conversations are available across Australia.',
+  path: '/coaching',
+});
 
 export default function CoachingPage() {
   return (
     <main className="editorial-page">
+      <JsonLd data={createWebPageSchema({
+        name: "Coaching for Men with John England",
+        description: "Purposeful coaching conversations for men. Online conversations are available across Australia.",
+        path: "/coaching",
+        mainEntity: {
+          "@type": "Service",
+          "@id": absoluteUrl("/coaching#service"),
+          name: "Coaching conversations",
+          serviceType: "Coaching",
+          description: "A conversation to explore current circumstances, priorities and a practical next step.",
+          provider: { "@id": absoluteUrl("/#organization") },
+          areaServed: { "@type": "Country", name: "Australia" },
+        },
+      })} />
+      <JsonLd data={createBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Coaching", path: "/coaching" }])} />
       <PageHero
         title={<>Lead yourself<br /><em>with intention.</em></>}
         description="Make space to understand where you are, what matters and how you want to show up."
