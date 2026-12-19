@@ -2,32 +2,49 @@ import type { Metadata, Viewport } from 'next';
 import { PublicSiteFooter, PublicSiteHeader } from '@/components/site-chrome';
 import { DeferredEnhancements } from '@/components/deferred-enhancements';
 import { CookieAnalytics } from '@/components/cookie-analytics';
+import { SiteStructuredData } from '@/components/structured-data';
+import { SITE_DESCRIPTION, SITE_LOGO_URL, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 import './reference-ui.css';
 import './chatbot.css';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://theprimalrecalibration.com.au';
-const brandTitle = 'The Primal Recalibration | Born of Fire. Forged in Purpose.';
-const brandDescription = 'Purposeful coaching conversations with John England for men ready to get clear about what matters and how they want to move forward.';
-const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
+const brandTitle = 'Coaching Conversations for Men | John England';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: { default: brandTitle, template: '%s | The Primal Recalibration' },
-  description: brandDescription,
-  applicationName: 'The Primal Recalibration',
-  alternates: { canonical: '/' },
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: '%s | ' + SITE_NAME },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   openGraph: {
     type: 'website',
-    url: siteUrl,
-    siteName: 'The Primal Recalibration',
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: 'en_AU',
     title: brandTitle,
-    description: brandDescription,
-    images: [{ url: crest, width: 800, height: 800, alt: 'The Primal Recalibration lion crest' }],
+    description: SITE_DESCRIPTION,
+    images: [{ url: SITE_LOGO_URL, width: 800, height: 800, alt: SITE_NAME }],
   },
-  twitter: { card: 'summary_large_image', title: 'The Primal Recalibration', description: 'Born of Fire. Forged in Purpose.', images: [crest] },
-  icons: { icon: [{ url: crest }], apple: [{ url: crest }] },
-  robots: { index: true, follow: true },
+  twitter: {
+    card: 'summary_large_image',
+    title: brandTitle,
+    description: SITE_DESCRIPTION,
+    images: [SITE_LOGO_URL],
+  },
+  icons: {
+    icon: [{ url: SITE_LOGO_URL }],
+    apple: [{ url: SITE_LOGO_URL }],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      maxImagePreview: 'large',
+      maxSnippet: -1,
+      maxVideoPreview: -1,
+    },
+  },
 };
 
 export const viewport: Viewport = {
@@ -38,18 +55,11 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: 'The Primal Recalibration',
-    url: siteUrl,
-    description: brandDescription,
-  };
   return (
     <html lang="en-AU">
       <body id="top">
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+        <SiteStructuredData />
         <PublicSiteHeader />
         <div id="main-content" tabIndex={-1}>{children}</div>
         <PublicSiteFooter />
