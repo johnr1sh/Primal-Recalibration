@@ -20,14 +20,13 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Type check
         run: npm run typecheck
       - name: Build
         run: npm run build
       - name: Run mobile Lighthouse audits
         run: npx --yes @lhci/cli@0.16.1 autorun --config=.lighthouserc.json
-        continue-on-error: true
       - name: Upload Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v7
