@@ -8,8 +8,8 @@ import { absoluteUrl, createBreadcrumbSchema, createPageMetadata, createWebPageS
 const dusk = 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg';
 
 export const metadata: Metadata = createPageMetadata({
-  title: 'Current Offers | The Primal Recalibration',
-  description: 'Explore current offers from The Primal Recalibration. Review the details of each available option and contact John to discuss your next step.',
+  title: 'Current Offers',
+  description: 'Explore current offers from The Primal Recalibration. Review each available option and contact John to discuss your next step.',
   path: '/specials',
 });
 
