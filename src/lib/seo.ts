@@ -30,6 +30,9 @@ type PageMetadataOptions = {
   description: string;
   path: string;
   image?: string;
+  openGraphType?: 'website' | 'article';
+  publishedTime?: string | null;
+  modifiedTime?: string | null;
 };
 
 export function createPageMetadata({
@@ -37,23 +40,39 @@ export function createPageMetadata({
   description,
   path,
   image = SITE_LOGO_URL,
+  openGraphType = 'website',
+  publishedTime,
+  modifiedTime,
 }: PageMetadataOptions): Metadata {
   const canonical = absoluteUrl(path);
   const socialImage = { url: image, alt: SITE_NAME };
+  const openGraph = openGraphType === 'article'
+    ? {
+        type: 'article' as const,
+        url: canonical,
+        siteName: SITE_NAME,
+        locale: 'en_AU',
+        title,
+        description,
+        images: [socialImage],
+        ...(publishedTime ? { publishedTime } : {}),
+        ...(modifiedTime ? { modifiedTime } : {}),
+      }
+    : {
+        type: 'website' as const,
+        url: canonical,
+        siteName: SITE_NAME,
+        locale: 'en_AU',
+        title,
+        description,
+        images: [socialImage],
+      };
 
   return {
     title,
     description,
     alternates: { canonical },
-    openGraph: {
-      type: 'website',
-      url: canonical,
-      siteName: SITE_NAME,
-      locale: 'en_AU',
-      title,
-      description,
-      images: [socialImage],
-    },
+    openGraph,
     twitter: {
       card: 'summary_large_image',
       title,
