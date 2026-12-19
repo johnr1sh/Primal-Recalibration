@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { PageHero, EditorialCTA } from '@/components/editorial';
 import { JsonLd } from '@/components/structured-data';
@@ -12,6 +12,25 @@ export const metadata: Metadata = createPageMetadata({
   description: 'Explore coaching conversations with John England, including how the first conversation works and how to decide whether coaching is a useful next step. Online conversations are available across Australia.',
   path: '/coaching',
 });
+
+const coachingFaqs = [
+  {
+    question: 'What happens in a coaching conversation?',
+    answer: 'You can talk through what is happening now, what matters to you and what you would like to do next. The first conversation is also a chance to ask questions and decide whether coaching feels useful.',
+  },
+  {
+    question: 'Can I speak with John online?',
+    answer: 'Yes. Online conversations are available across Australia. You can mention your preference when you contact John.',
+  },
+  {
+    question: 'Do I need to have a plan before I begin?',
+    answer: 'No. You do not need to arrive with all the answers or a complete plan. You can start with what is happening in your life now.',
+  },
+  {
+    question: 'Does sending a booking request confirm an appointment?',
+    answer: 'No. Your selected date and time are a request. John reviews it and contacts you directly to confirm the conversation.',
+  },
+];
 
 export default function CoachingPage() {
   return (
@@ -31,6 +50,15 @@ export default function CoachingPage() {
         },
       })} />
       <JsonLd data={createBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Coaching", path: "/coaching" }])} />
+      <JsonLd data={{
+        "@context":"https://schema.org",
+        "@type":"FAQPage",
+        "mainEntity":coachingFaqs.map((item)=>({
+          "@type":"Question",
+          "name":item.question,
+          "acceptedAnswer":{"@type":"Answer","text":item.answer},
+        })),
+      }} />
       <PageHero
         title={<>Lead yourself<br /><em>with intention.</em></>}
         description="Make space to understand where you are, what matters and how you want to show up."
@@ -67,6 +95,22 @@ export default function CoachingPage() {
             <article><span>01</span><h3>Direction</h3><p>Look at what matters to you, what feels out of step and where you want to go.</p></article>
             <article><span>02</span><h3>Leadership</h3><p>Consider how your choices shape your work, relationships and responsibilities.</p></article>
             <article><span>03</span><h3>Practice</h3><p>Choose small, deliberate actions that bring your values into daily life.</p></article>
+          </div>
+        </div>
+      </section>
+      <section className="booking-faq-section">
+        <div className="booking-faq-inner">
+          <div className="booking-faq-intro">
+            <h2>Questions about<br /><em>coaching.</em></h2>
+            <p>Clear answers about starting a conversation with John.</p>
+          </div>
+          <div className="booking-faq-list">
+            {coachingFaqs.map((item) => (
+              <details className="booking-faq-item" key={item.question}>
+                <summary><span>{item.question}</span><ChevronDown size={19} aria-hidden="true" /></summary>
+                <p>{item.answer}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
