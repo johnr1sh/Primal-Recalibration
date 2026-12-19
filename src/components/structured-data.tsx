@@ -35,10 +35,11 @@ export function SiteStructuredData() {
               '@type': 'ImageObject',
               url: SITE_LOGO_URL,
             },
-            areaServed: {
-              '@type': 'Country',
-              name: 'Australia',
-            },
+            areaServed: [
+              { '@type': 'AdministrativeArea', name: 'Queensland' },
+              { '@type': 'Country', name: 'Australia' },
+            ],
+            founder: { '@id': personId },
           },
           {
             '@type': 'Person',
