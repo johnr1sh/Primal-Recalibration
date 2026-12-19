@@ -6,7 +6,7 @@ import { JsonLd } from '@/components/structured-data';
 import { createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
 export const metadata: Metadata = createPageMetadata({
-  title: 'Contact John England | Request a Coaching Conversation',
+  title: 'Contact John England',
   description: 'Request a conversation with John England. Ask a question or suggest a preferred time; booking requests are reviewed and confirmed directly.',
   path: '/contact',
 });
