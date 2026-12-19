@@ -1,14 +1,46 @@
 import type { MetadataRoute } from 'next';
 import { getEntries } from '@/lib/content';
-export default async function sitemap():Promise<MetadataRoute.Sitemap>{
- const base=process.env.NEXT_PUBLIC_SITE_URL||'https://theprimalrecalibration.com.au';
- const paths=['','about','coaching','events','specials','insights','contact','privacy'];
- const fixed=paths.map(path=>({url:path?base+'/'+path:base,lastModified:new Date(),changeFrequency:'weekly' as const,priority:path===''?1:0.7}));
- const [events,specials,articles]=await Promise.all([getEntries('event',500),getEntries('special',500),getEntries('article',500)]);
- const dynamic=[
-  ...events.map(entry=>({url:base+'/events/'+entry.slug,lastModified:new Date(entry.updated_at),changeFrequency:'monthly' as const,priority:0.6})),
-  ...specials.map(entry=>({url:base+'/specials/'+entry.slug,lastModified:new Date(entry.updated_at),changeFrequency:'monthly' as const,priority:0.6})),
-  ...articles.map(entry=>({url:base+'/insights/'+entry.slug,lastModified:new Date(entry.updated_at),changeFrequency:'monthly' as const,priority:0.6}))
- ];
- return [...fixed,...dynamic];
+import { absoluteUrl } from '@/lib/seo';
+
+const staticPaths = [
+  '/',
+  '/about',
+  '/coaching',
+  '/events',
+  '/specials',
+  '/insights',
+  '/contact',
+  '/privacy',
+];
+
+function contentUrl(path: string, slug: string, updatedAt: string): MetadataRoute.Sitemap[number] {
+  const parsed = new Date(updatedAt);
+  const lastModified = Number.isNaN(parsed.getTime()) ? undefined : parsed;
+  return {
+    url: absoluteUrl(path + '/' + slug),
+    ...(lastModified ? { lastModified } : {}),
+  };
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [events, specials, articles] = await Promise.all([
+    getEntries('event', 500),
+    getEntries('special', 500),
+    getEntries('article', 500),
+  ]);
+
+  const staticUrls: MetadataRoute.Sitemap = staticPaths.map((path) => ({
+    url: absoluteUrl(path),
+  }));
+
+  const contentUrls: MetadataRoute.Sitemap = [
+    ...events.map((entry) => contentUrl('/events', entry.slug, entry.updated_at)),
+    ...specials.map((entry) => contentUrl('/specials', entry.slug, entry.updated_at)),
+    ...articles.map((entry) => contentUrl('/insights', entry.slug, entry.updated_at)),
+  ];
+
+  // Only canonical, published public URLs belong in the sitemap.
+  const uniqueUrls = new Map<string, MetadataRoute.Sitemap[number]>();
+  for (const item of [...staticUrls, ...contentUrls]) uniqueUrls.set(item.url, item);
+  return [...uniqueUrls.values()];
 }
