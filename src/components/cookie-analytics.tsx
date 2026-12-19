@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { supabaseBrowser } from '@/lib/supabase/browser';
 
 type Consent = 'accepted' | 'rejected' | null;
 type AnalyticsEventName =
@@ -81,103 +80,116 @@ export function CookieAnalytics() {
   }, []);
 
   useEffect(() => {
-    if (pathname.startsWith('/admin') || !ready || consent !== 'accepted' || !supabaseBrowser) return;
-    const client = supabaseBrowser;
-    let visitorId = readCookie(VISITOR_KEY);
-    if (!visitorId) { visitorId = uuid(); writeCookie(VISITOR_KEY, visitorId, CONSENT_DAYS * 86400); }
-    let sessionId = '';
-    try { sessionId = getIdentity(SESSION_KEY, sessionStorage); } catch { sessionId = uuid(); }
-    const language = (navigator.language || '').slice(0, 20) || null;
-    const slug = contentSlug(pathname);
-    const base = { visitor_id: visitorId, session_id: sessionId, page_path: pathname.slice(0, 300) || '/', device_type: deviceType(), language, content_slug: slug };
-    const send = (eventName: AnalyticsEventName, extra: Record<string, string | number | null> = {}) => {
-      void Promise.resolve(client.from('website_analytics_events').insert({ ...base, event_name: eventName, ...extra }))
-        .then(({ error }) => { if (error) console.error('[Primal analytics] Event was not saved:', eventName, error); })
-        .catch((caught: unknown) => console.error('[Primal analytics] Event request failed:', eventName, caught));
-    };
+    if (pathname.startsWith('/admin') || !ready || consent !== 'accepted') return;
+    let active = true;
+    let cleanup: (() => void) | undefined;
 
-    const params = new URLSearchParams(location.search);
-    const safeParam = (key: string) => (params.get(key) || '').replace(/[^a-zA-Z0-9 _.-]/g, '').slice(0, 120) || null;
-    send('page_view', {
-      referrer_domain: referrerDomain(),
-      utm_source: safeParam('utm_source'),
-      utm_medium: safeParam('utm_medium'),
-      utm_campaign: safeParam('utm_campaign'),
-    });
+    void import('@/lib/supabase/browser').then(({ supabaseBrowser: client }) => {
+      if (!active || !client) return;
+      let visitorId = readCookie(VISITOR_KEY);
+      if (!visitorId) { visitorId = uuid(); writeCookie(VISITOR_KEY, visitorId, CONSENT_DAYS * 86400); }
+      let sessionId = '';
+      try { sessionId = getIdentity(SESSION_KEY, sessionStorage); } catch { sessionId = uuid(); }
+      const language = (navigator.language || '').slice(0, 20) || null;
+      const slug = contentSlug(pathname);
+      const base = { visitor_id: visitorId, session_id: sessionId, page_path: pathname.slice(0, 300) || '/', device_type: deviceType(), language, content_slug: slug };
+      const send = (eventName: AnalyticsEventName, extra: Record<string, string | number | null> = {}) => {
+        void Promise.resolve(client.from('website_analytics_events').insert({ ...base, event_name: eventName, ...extra }))
+          .then(({ error }) => { if (error) console.error('[Primal analytics] Event was not saved:', eventName, error); })
+          .catch((caught: unknown) => console.error('[Primal analytics] Event request failed:', eventName, caught));
+      };
 
-    const scrollSent = new Set<number>();
-    let scrollScheduled = false;
-    const onScroll = () => {
-      if (scrollScheduled) return;
-      scrollScheduled = true;
-      window.requestAnimationFrame(() => {
-        scrollScheduled = false;
-        const total = document.documentElement.scrollHeight - window.innerHeight;
-        if (total <= 0) return;
-        const depth = Math.floor((window.scrollY / total) * 100);
-        [25, 50, 75, 90].forEach((threshold) => {
-          if (depth >= threshold && !scrollSent.has(threshold)) {
-            scrollSent.add(threshold);
-            send('scroll_depth', { scroll_depth: threshold });
+      const params = new URLSearchParams(location.search);
+      const safeParam = (key: string) => (params.get(key) || '').replace(/[^a-zA-Z0-9 _.-]/g, '').slice(0, 120) || null;
+      send('page_view', {
+        referrer_domain: referrerDomain(),
+        utm_source: safeParam('utm_source'),
+        utm_medium: safeParam('utm_medium'),
+        utm_campaign: safeParam('utm_campaign'),
+      });
+
+      const scrollSent = new Set<number>();
+      let scrollScheduled = false;
+      const onScroll = () => {
+        if (scrollScheduled) return;
+        scrollScheduled = true;
+        window.requestAnimationFrame(() => {
+          scrollScheduled = false;
+          const total = document.documentElement.scrollHeight - window.innerHeight;
+          if (total <= 0) return;
+          const depth = Math.floor((window.scrollY / total) * 100);
+          [25, 50, 75, 90].forEach((threshold) => {
+            if (depth >= threshold && !scrollSent.has(threshold)) {
+              scrollSent.add(threshold);
+              send('scroll_depth', { scroll_depth: threshold });
+            }
+          });
+        });
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      const engagementSent = new Set<number>();
+      let activeSeconds = 0;
+      let lastActivity = 0;
+      const markActivity = () => { lastActivity = Date.now(); };
+      ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((name) => window.addEventListener(name, markActivity, { passive: true }));
+      const engagementTimer = window.setInterval(() => {
+        if (document.visibilityState !== 'visible' || !lastActivity || Date.now() - lastActivity > 30000) return;
+        activeSeconds += 1;
+        [10, 30, 60, 120].forEach((threshold) => {
+          if (activeSeconds >= threshold && !engagementSent.has(threshold)) {
+            engagementSent.add(threshold);
+            send('engagement_milestone', { engagement_seconds: threshold });
           }
         });
-      });
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
+      }, 1000);
 
-    const engagementSent = new Set<number>();
-    let activeSeconds = 0;
-    let lastActivity = 0;
-    const markActivity = () => { lastActivity = Date.now(); };
-    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((name) => window.addEventListener(name, markActivity, { passive: true }));
-    const engagementTimer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible' || !lastActivity || Date.now() - lastActivity > 30000) return;
-      activeSeconds += 1;
-      [10, 30, 60, 120].forEach((threshold) => {
-        if (activeSeconds >= threshold && !engagementSent.has(threshold)) {
-          engagementSent.add(threshold);
-          send('engagement_milestone', { engagement_seconds: threshold });
+      const onCustomEvent = (event: Event) => {
+        const detail = (event as CustomEvent<{ eventName?: string }>).detail;
+        const allowed: AnalyticsEventName[] = ['booking_request_started', 'booking_request_submitted', 'contact_form_started', 'contact_message_submitted'];
+        if (detail?.eventName && allowed.includes(detail.eventName as AnalyticsEventName)) send(detail.eventName as AnalyticsEventName);
+      };
+      window.addEventListener('primal-analytics-event', onCustomEvent);
+
+      const onClick = (event: MouseEvent) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const anchor = target.closest('a[href]');
+        if (!anchor) return;
+        const href = anchor.getAttribute('href') || '';
+        if (!href || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('#')) return;
+        const label = cleanLabel(anchor.getAttribute('data-analytics-label') || anchor.getAttribute('aria-label') || anchor.textContent);
+        if (/^https?:\\/\\//i.test(href)) {
+          try {
+            const host = new URL(href).hostname;
+            if (host && host !== location.hostname) send('outbound_click', { element_label: host });
+          } catch {}
+          return;
         }
-      });
-    }, 1000);
+        if (!href.startsWith('/') || href.startsWith('//')) return;
+        if (href.includes('#booking') || (href.startsWith('/contact') && /book|booking|conversation|request/i.test(label || ''))) {
+          send('booking_cta_click', { element_label: label });
+        } else if (/^\\/(insights|specials|events)(\\/|$)/.test(href)) {
+          send('content_cta_click', { element_label: label, content_slug: contentSlug(href.split('?')[0]) });
+        }
+      };
+      document.addEventListener('click', onClick, true);
 
-    const onCustomEvent = (event: Event) => {
-      const detail = (event as CustomEvent<{ eventName?: string }>).detail;
-      const allowed: AnalyticsEventName[] = ['booking_request_started', 'booking_request_submitted', 'contact_form_started', 'contact_message_submitted'];
-      if (detail?.eventName && allowed.includes(detail.eventName as AnalyticsEventName)) send(detail.eventName as AnalyticsEventName);
-    };
-    window.addEventListener('primal-analytics-event', onCustomEvent);
-
-    const onClick = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const anchor = target.closest('a[href]');
-      if (!anchor) return;
-      const href = anchor.getAttribute('href') || '';
-      if (!href || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('#')) return;
-      const label = cleanLabel(anchor.getAttribute('data-analytics-label') || anchor.getAttribute('aria-label') || anchor.textContent);
-      if (/^https?:\/\//i.test(href)) {
-        try {
-          const host = new URL(href).hostname;
-          if (host && host !== location.hostname) send('outbound_click', { element_label: host });
-        } catch {}
-        return;
-      }
-      if (!href.startsWith('/') || href.startsWith('//')) return;
-      if (href.includes('#booking') || (href.startsWith('/contact') && /book|booking|conversation|request/i.test(label || ''))) {
-        send('booking_cta_click', { element_label: label });
-      } else if (/^\/(insights|specials|events)(\/|$)/.test(href)) {
-        send('content_cta_click', { element_label: label, content_slug: contentSlug(href.split('?')[0]) });
-      }
-    };
-    document.addEventListener('click', onClick, true);
+      cleanup = () => {
+        window.removeEventListener('scroll', onScroll);
+        clearInterval(engagementTimer);
+        ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((name) => window.removeEventListener(name, markActivity));
+        window.removeEventListener('primal-analytics-event', onCustomEvent);
+        document.removeEventListener('click', onClick, true);
+      };
+      if (!active) cleanup();
+    }).catch((error: unknown) => {
+      console.error('[Primal analytics] Analytics module could not be loaded:', error);
+    });
 
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      clearInterval(engagementTimer);
-      ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((name) => window.removeEventListener(name, markActivity));
-      window.removeEventListener('primal-analytics-event', onCustomEvent);
-      document.removeEventListener('click', onClick, true);
+      active = false;
+      cleanup?.();
     };
   }, [pathname, consent, ready]);
 
