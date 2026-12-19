@@ -22,6 +22,12 @@ export default async function HomePage() {
 
   return (
     <main className="home-page">
+      <JsonLd data={createWebPageSchema({
+        name: 'The Primal Recalibration | Coaching Conversations for Men',
+        description: 'Purposeful coaching conversations for men with John England, with online conversations available across Australia.',
+        path: '/',
+        mainEntity: { '@id': absoluteUrl('/#organization') },
+      })} />
       <HomeExperience />
 
       {events.length > 0 && (
