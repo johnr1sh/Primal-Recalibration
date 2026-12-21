@@ -26,7 +26,10 @@ export async function GET() {
     supabase.from('content_entries').select('id', { count: 'exact', head: true }),
     supabase.from('contact_enquiries').select('id', { count: 'exact', head: true }),
     supabase.rpc('is_site_admin'),
-    supabase.storage.listBuckets(),
+    // The server client uses the signed-in user's anon-key session, not a service-role key.
+    // Listing all buckets requires storage.buckets access; listing this public bucket only
+    // requires the existing SELECT policy on storage.objects.
+    supabase.storage.from('site-media').list('', { limit: 1 }),
     supabase.from('admin_ai_messages').select('created_at').eq('user_id', userData.user.id).eq('role', 'user').gte('created_at', monthStart).order('created_at', { ascending: true }).limit(5000),
     supabase.from('website_analytics_events').select('id', { count: 'exact', head: true }).gte('created_at', monthStart),
   ]);
@@ -35,9 +38,7 @@ export async function GET() {
   checks.push({ id: 'auth', label: 'Admin authentication', status: authCheck.error || authCheck.data !== true ? 'error' : 'healthy', detail: authCheck.error || authCheck.data !== true ? 'Admin permission check failed.' : 'Your admin session and permission are valid.' });
   checks.push({ id: 'analytics', label: 'Website analytics', status: analytics.error ? 'error' : 'healthy', detail: analytics.error ? 'Could not read recent analytics events.' : 'Analytics event records are responding.' });
 
-  const buckets = storage.data || [];
-  const mediaBucket = buckets.some(bucket => bucket.name === 'site-media');
-  checks.push({ id: 'storage', label: 'Media storage', status: storage.error ? 'error' : mediaBucket ? 'healthy' : 'warning', detail: storage.error ? 'Could not check storage buckets.' : mediaBucket ? 'The site-media bucket is available.' : 'The site-media bucket was not found.' });
+  checks.push({ id: 'storage', label: 'Media storage', status: storage.error ? 'error' : 'healthy', detail: storage.error ? 'Could not access the site-media bucket. Check its storage permissions.' : 'The site-media bucket is available and its contents can be listed.' });
 
   const apiKey = process.env.GEMINI_API_KEY;
   const configuredModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
