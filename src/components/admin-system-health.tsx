@@ -82,11 +82,6 @@ export function SystemHealthPage() {
 
   const icons = { database: Database, auth: ShieldCheck, storage: HardDrive, gemini: Sparkles };
   return <div className="admin-system-health">
-    <div className="system-health-heading">
-      <div><h2>System Health</h2><p>Check the services that keep your website and admin workspace running.</p></div>
-      <button type="button" className="admin-outline-action" onClick={() => void refresh(true)} disabled={loading || refreshing}><RefreshCw size={15} className={refreshing ? "system-health-spin" : ""}/> Refresh</button>
-    </div>
-
     {error && <div className="system-health-error" role="alert"><AlertCircle size={17}/><span>{error}</span><button type="button" onClick={() => void refresh()}>Try again</button></div>}
 
     {loading && !data ? <div className="system-health-loading"><RefreshCw size={18} className="system-health-spin"/> Checking website services…</div> : data && <>
@@ -97,7 +92,7 @@ export function SystemHealthPage() {
       </section>
 
       <section className="system-health-section">
-        <div className="system-health-section-title"><h3>Connections</h3><span>{data.checks.filter(check => check.status === "healthy").length} of {data.checks.length} responding</span></div>
+        <div className="system-health-section-title"><h3>Connections</h3><div className="system-health-connection-meta"><span>{data.checks.filter(check => check.status === "healthy").length} of {data.checks.length} responding</span><button type="button" className="system-health-refresh" onClick={() => void refresh(true)} disabled={loading || refreshing} aria-label="Refresh system checks" title="Refresh system checks"><RefreshCw size={12} className={refreshing ? "system-health-spin" : ""}/></button></div></div>
         <div className="system-health-checks">
           {data.checks.map(check => {
             const Icon = icons[check.id as keyof typeof icons] || Server;
