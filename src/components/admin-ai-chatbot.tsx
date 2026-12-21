@@ -1,6 +1,6 @@
 'use client';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronDown, LoaderCircle, Minimize2, Trash2, Send, Sparkles, ListTodo, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, LoaderCircle, Minimize2, Maximize2, Trash2, Send, Sparkles, ListTodo, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
 import { cleanDisplayText } from '@/lib/input';
 
 type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'};
@@ -15,7 +15,7 @@ function formatTime(value:string){const date=new Date(value);return Number.isFin
 function workingLabel(message:string){const value=message.toLowerCase();if(value.includes('book'))return 'Checking booking records…';if(value.includes('message')||value.includes('enquir'))return 'Reviewing visitor messages…';if(['post','article','content','offer','event'].some(word=>value.includes(word)))return 'Working with website content…';if(['analytics','traffic','website'].some(word=>value.includes(word)))return 'Reviewing your website data…';return 'Working through your request…';}
 
 export function AdminAiChatbot(){
-  const [open,setOpen]=useState(true),[hydrated,setHydrated]=useState(false);
+  const [open,setOpen]=useState(false),[expanded,setExpanded]=useState(false),[hydrated,setHydrated]=useState(false);
   const [messages,setMessages]=useState<ChatMessage[]>([]),[input,setInput]=useState('');
   const [loading,setLoading]=useState(false),[loadingHistory,setLoadingHistory]=useState(true);
   const [notice,setNotice]=useState(''),[activeTask,setActiveTask]=useState('');
@@ -23,7 +23,7 @@ export function AdminAiChatbot(){
   const inputRef=useRef<HTMLTextAreaElement>(null),logRef=useRef<HTMLDivElement>(null),counterRef=useRef(0),requestInFlight=useRef(false);
 
   useEffect(()=>{
-    try{setOpen(window.localStorage.getItem(CHAT_STATE_KEY)!=='minimized');}catch{setOpen(true);}
+    try{setOpen(window.localStorage.getItem(CHAT_STATE_KEY)==='open');}catch{setOpen(false);}
     setHydrated(true);
     let active=true;
     fetch('/api/admin/assistant',{method:'GET',cache:'no-store'})
@@ -107,13 +107,14 @@ export function AdminAiChatbot(){
   }
   const hasConversation=messages.length>0||loading;
 
-  return <div className="admin-sage-widget">
+  return <div className={'admin-sage-widget'+(expanded&&open?' is-expanded':'')}>
     {open?<section className="admin-sage-panel" role="dialog" aria-modal="false" aria-label="Sage AI admin assistant">
       <header className="admin-sage-header">
         <img src="/assistant-orbit.gif" alt="" aria-hidden="true"/>
         <div className="admin-sage-title"><b>Sage AI</b><small><i/> Admin assistant · Private workspace</small></div>
         <button type="button" className="admin-sage-head-action" onClick={()=>void clearConversation()} disabled={loading||!messages.length} aria-label="Clear saved conversation" title="Clear saved conversation"><Trash2 size={16}/></button>
-        <button type="button" className="admin-sage-head-action" onClick={()=>setOpen(false)} aria-label="Minimise Sage" title="Minimise"><Minimize2 size={17}/></button>
+        <button type="button" className="admin-sage-head-action" onClick={()=>setExpanded(value=>!value)} aria-label={expanded?'Exit full page':'Open full page'} title={expanded?'Exit full page':'Full page'}>{expanded?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
+        <button type="button" className="admin-sage-head-action" onClick={()=>{setExpanded(false);setOpen(false);}} aria-label="Minimise Sage" title="Minimise"><Minimize2 size={17}/></button>
       </header>
       <div className="admin-sage-log" ref={logRef} aria-live="polite" aria-relevant="additions text">
         <section className="admin-sage-task-history">
@@ -172,7 +173,7 @@ export function AdminAiChatbot(){
         <textarea ref={inputRef} value={input} onChange={event=>setInput(event.target.value.slice(0,1500))} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void sendMessage(input);}}} rows={2} maxLength={1500} placeholder="Ask Sage to review or manage something…" aria-label="Message Sage" disabled={loading||loadingHistory}/>
         <button type="submit" disabled={loading||loadingHistory||!input.trim()} aria-label="Send message" title="Send message">{loading?<LoaderCircle size={18} className="admin-sage-spin"/>:<Send size={17}/>}</button>
       </form>
-      <footer className="admin-sage-footer"><span>Admin-only · Changes are recorded in this conversation</span><button type="button" onClick={()=>setOpen(false)}>Minimise</button></footer>
-    </section>:<button type="button" className="admin-sage-launcher" onClick={()=>setOpen(true)} aria-label="Open Sage AI admin assistant" title="Open Sage AI"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/><span><b>Sage AI</b><small>Admin assistant</small></span><span className="admin-sage-launcher-dot"/></button>}
+      <footer className="admin-sage-footer"><span>Admin-only · Changes are recorded in this conversation</span><button type="button" onClick={()=>{setExpanded(false);setOpen(false);}}>Minimise</button></footer>
+    </section>:<button type="button" className="admin-sage-launcher" onClick={()=>setOpen(true)} aria-label="Open Sage AI admin assistant" title="Open Sage AI"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/></button>}
   </div>;
 }
