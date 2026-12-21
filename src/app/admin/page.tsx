@@ -586,7 +586,7 @@ export default function AdminPage(){
             <button type="button" className="admin-mobile-menu-toggle" aria-label="Open navigation" aria-controls="admin-navigation" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(true)}><Menu size={19}/></button>
             <div><h1>{pageTitles[view]}</h1>{view==="overview"&&<p>Your website at a glance.</p>}</div>
           </div>
-          <div className="admin-topbar-actions"><a href="/" className="admin-signout" aria-label="Home" title="Home"><Home size={17}/></a><button type="button" className="admin-signout" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button></div>
+          <div className="admin-topbar-actions"><AdminAiChatbot/><a href="/" className="admin-signout" aria-label="Home" title="Home"><Home size={17}/></a><button type="button" className="admin-signout" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button></div>
         </header>
         {(notice||error||dataError)&&<div className="admin-alert-stack">
           {notice&&<div className="admin-alert success" role="status"><CheckCircle2 size={17}/>{notice}<button type="button" onClick={()=>setNotice("")} aria-label="Dismiss message"><X size={15}/></button></div>}
@@ -846,6 +846,5 @@ export default function AdminPage(){
       <section className="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-message-title"><header><div><h2 id="admin-message-title">{selectedMessage.name}</h2><p>{selectedMessage.email}</p></div><button type="button" className="admin-icon-button" onClick={()=>setSelectedMessage(null)} aria-label="Close message"><X size={18}/></button></header>
         <p className="admin-dialog-message">{selectedMessage.message}</p><footer><a className="admin-primary" href={"mailto:"+selectedMessage.email}>Reply by email <ArrowUpRight size={15}/></a><button type="button" className="admin-outline-action" onClick={()=>setSelectedMessage(null)}>Close</button></footer></section>
     </div>}
-    <AdminAiChatbot />
   </main>;
 }
