@@ -39,6 +39,19 @@ export function AdminAiChatbot(){
   useEffect(()=>{if(open)logRef.current?.scrollTo({top:logRef.current.scrollHeight,behavior:'smooth'});},[messages,loading,open]);
   useEffect(()=>{if(!open)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[open]);
 
+  async function refreshHistory(){
+    setLoadingHistory(true);
+    try{
+      const response=await fetch('/api/admin/assistant',{method:'GET',cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+      const payload=await response.json().catch(()=>({})) as {messages?:ChatMessage[];error?:string};
+      if(!response.ok)throw new Error(payload.error||'Sage could not restore the saved conversation.');
+      if(!Array.isArray(payload.messages))throw new Error('Sage returned an invalid conversation history.');
+      setMessages(payload.messages);
+      setNotice('');
+    }catch(error){setNotice(error instanceof Error?error.message:'Sage could not restore the saved conversation.');}
+    finally{setLoadingHistory(false);}
+  }
+
   async function refreshTasks(){
     const response=await fetch('/api/admin/assistant/tasks',{method:'GET',cache:'no-store'});
     const payload=await response.json().catch(()=>({})) as {tasks?:AdminTask[];error?:string};
@@ -174,6 +187,6 @@ export function AdminAiChatbot(){
         <button type="submit" disabled={loading||loadingHistory||!input.trim()} aria-label="Send message" title="Send message">{loading?<LoaderCircle size={18} className="admin-sage-spin"/>:<Send size={17}/>}</button>
       </form>
       <footer className="admin-sage-footer"><span>Admin-only · Changes are recorded in this conversation</span><button type="button" onClick={()=>{setExpanded(false);setOpen(false);}}>Minimise</button></footer>
-    </section>:<button type="button" className="admin-sage-launcher" onClick={()=>setOpen(true)} aria-label="Open Sage AI admin assistant" title="Open Sage AI"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/></button>}
+    </section>:<button type="button" className="admin-sage-launcher" onClick={()=>{setOpen(true);void refreshHistory();}} aria-label="Open Sage AI admin assistant" title="Open Sage AI"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/></button>}
   </div>;
 }
