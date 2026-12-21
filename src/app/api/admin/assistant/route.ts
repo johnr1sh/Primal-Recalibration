@@ -403,7 +403,7 @@ const systemInstruction=[
 
 export async function GET(){
   const auth=await requireAdmin();if(auth instanceof NextResponse)return auth;
-  const {data,error}=await auth.supabase.from('admin_ai_messages').select('id,role,content,activity,created_at').eq('user_id',auth.userId).order('created_at',{ascending:false}).limit(60);
+  const {data,error}=await auth.supabase.from('admin_ai_messages').select('id,role,content,activity,created_at').eq('user_id',auth.userId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(200);
   if(error)return json({error:'Sage could not restore the saved conversation.'},500);
   return json({messages:(data||[]).reverse()});
 }
