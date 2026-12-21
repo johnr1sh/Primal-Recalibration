@@ -38,7 +38,7 @@ const journey = [
 ];
 
 
-export function HomeExperience() {
+export function HomeExperience({ aboutPortraitImageUrl }: { aboutPortraitImageUrl: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const openingRef = useRef<HTMLElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -348,7 +348,7 @@ export function HomeExperience() {
 
       <section className="plf-about plf-pad" aria-labelledby="plf-about-title">
         <figure className="plf-about-photo plf-reveal">
-          <Image ref={founderImageRef} src={media.portrait} alt="John England outdoors in Queensland" width={1200} height={1600} sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" quality={75} style={{ width: "100%", height: "auto" }} />
+          <Image ref={founderImageRef} src={aboutPortraitImageUrl || media.portrait} alt="John England outdoors in Queensland" width={1200} height={1600} sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" quality={75} style={{ width: "100%", height: "auto" }} />
           <figcaption>John England · Queensland, Australia</figcaption>
         </figure>
         <div className="plf-about-copy plf-reveal">
