@@ -1,15 +1,16 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X, BarChart3 } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Check, CheckCircle2, Code2, FilePlus2, FileText, Gift, ImagePlus, Inbox, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Pencil, Plus, Search, Trash2, Upload, X, BarChart3, Activity } from "lucide-react";
 import { AnalyticsPanel } from '@/components/analytics-panel';
 import { AdminWelcome } from '@/components/admin-welcome';
 import { AdminAiChatbot } from '@/components/admin-ai-chatbot';
 import { AdminCalendar } from '@/components/admin-calendar';
+import { SystemHealthPage } from '@/components/admin-system-health';
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { assertMaxLength, cleanMultilineText, cleanText, cleanUrl } from "@/lib/input";
 
 type Kind = "event" | "special" | "article";
-type View = "overview" | "calendar" | "analytics" | "bookings" | "messages" | "content" | "about" | "developer";
+type View = "overview" | "calendar" | "analytics" | "bookings" | "messages" | "content" | "about" | "developer" | "health";
 type BookingStatus = "pending" | "confirmed" | "declined" | "completed";
 type MessageStatus = "new" | "in_progress" | "closed";
 type Entry = {
@@ -527,7 +528,7 @@ export default function AdminPage(){
   }
 
   useEffect(()=>{
-    const validViews:View[]=["overview","calendar","analytics","bookings","messages","content","about","developer"];
+    const validViews:View[]=["overview","calendar","analytics","bookings","messages","content","about","developer","health"];
     const syncViewFromUrl=()=>{
       const requested=new URLSearchParams(window.location.search).get("view") as View|null;
       setView(requested&&validViews.includes(requested) ? requested : "overview");
@@ -555,7 +556,7 @@ export default function AdminPage(){
   if(authCheckError)return <main className="admin-screen"><div className="admin-login"><h1>Security check unavailable</h1><p>{authCheckError}</p><button type="button" className="button button-dark" onClick={()=>void verify()}>Try again <ArrowUpRight size={15}/></button><button type="button" className="button button-outline" onClick={()=>void signOut()}><LogOut size={15}/> Sign out</button></div></main>;
   if(!authorized)return <main className="admin-screen"><div className="admin-login"><h1>Admin access needed</h1><p>This account is signed in, but it does not have permission to manage this website.</p><button className="button button-outline" onClick={signOut}><LogOut size={15}/> Sign out</button></div></main>;
 
-  const pageTitles:Record<View,string>={overview:"Overview",calendar:"Calendar",analytics:"Analytics",bookings:"Bookings",messages:"Messages",content:"Posts",about:"About",developer:"Developer"};
+  const pageTitles:Record<View,string>={overview:"Overview",calendar:"Calendar",analytics:"Analytics",bookings:"Bookings",messages:"Messages",content:"Posts",about:"About",developer:"Developer",health:"System Health"};
   const navItems:{id:View;label:string;icon:typeof LayoutDashboard;count?:number}[]=[
     {id:"overview",label:"Overview",icon:LayoutDashboard},
     {id:"calendar",label:"Calendar",icon:CalendarDays},
@@ -564,6 +565,7 @@ export default function AdminPage(){
     {id:"messages",label:"Messages",icon:Inbox,count:messages.filter(item=>item.status==="new").length},
     {id:"content",label:"Posts",icon:BookOpen},
     {id:"about",label:"About",icon:FileText},
+    {id:"health",label:"System Health",icon:Activity},
     {id:"developer",label:"Developer",icon:Code2}
   ];
 
@@ -828,6 +830,7 @@ export default function AdminPage(){
               </form>
             }
           </>}
+          {view==="health"&&<SystemHealthPage/>}
           {view==="developer"&&<>
             <section className="admin-panel-card admin-developer-card">
               <div className="admin-panel-heading"><div><h3>John Rish Ladica</h3><p>Website developer</p></div></div>
