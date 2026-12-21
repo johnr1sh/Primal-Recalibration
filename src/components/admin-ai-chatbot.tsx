@@ -121,13 +121,16 @@ export function AdminAiChatbot(){
   const hasConversation=messages.length>0||loading;
 
   return <div className={'admin-sage-widget'+(expanded&&open?' is-expanded':'')}>
-    {open?<section className="admin-sage-panel" role="dialog" aria-modal="false" aria-label="Sage AI admin assistant">
+    <button type="button" className="admin-sage-launcher" onClick={()=>{setOpen(true);void refreshHistory();}} aria-label="Open Sage AI admin assistant" title="Open Sage AI"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/></button>
+    {open&&<>
+      <button type="button" className="admin-sage-backdrop" onClick={()=>{setExpanded(false);setOpen(false);}} aria-label="Close Sage AI dialog" tabIndex={-1}/>
+      <section className="admin-sage-panel" role="dialog" aria-modal="false" aria-label="Sage AI admin assistant">
       <header className="admin-sage-header">
         <img src="/assistant-orbit.gif" alt="" aria-hidden="true"/>
         <div className="admin-sage-title"><b>Sage AI</b><small><i/> Admin assistant · Private workspace</small></div>
         <button type="button" className="admin-sage-head-action" onClick={()=>void clearConversation()} disabled={loading||!messages.length} aria-label="Clear saved conversation" title="Clear saved conversation"><Trash2 size={16}/></button>
         <button type="button" className="admin-sage-head-action" onClick={()=>setExpanded(value=>!value)} aria-label={expanded?'Exit full page':'Open full page'} title={expanded?'Exit full page':'Full page'}>{expanded?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
-        <button type="button" className="admin-sage-head-action" onClick={()=>{setExpanded(false);setOpen(false);}} aria-label="Minimise Sage" title="Minimise"><Minimize2 size={17}/></button>
+        
       </header>
       <div className="admin-sage-log" ref={logRef} aria-live="polite" aria-relevant="additions text">
         <section className="admin-sage-task-history">
@@ -186,7 +189,8 @@ export function AdminAiChatbot(){
         <textarea ref={inputRef} value={input} onChange={event=>setInput(event.target.value.slice(0,1500))} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void sendMessage(input);}}} rows={2} maxLength={1500} placeholder="Ask Sage to review or manage something…" aria-label="Message Sage" disabled={loading||loadingHistory}/>
         <button type="submit" disabled={loading||loadingHistory||!input.trim()} aria-label="Send message" title="Send message">{loading?<LoaderCircle size={18} className="admin-sage-spin"/>:<Send size={17}/>}</button>
       </form>
-      <footer className="admin-sage-footer"><span>Admin-only · Changes are recorded in this conversation</span><button type="button" onClick={()=>{setExpanded(false);setOpen(false);}}>Minimise</button></footer>
-    </section>:<button type="button" className="admin-sage-launcher" onClick={()=>{setOpen(true);void refreshHistory();}} aria-label="Open Sage AI admin assistant" title="Open Sage AI"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/></button>}
+      <footer className="admin-sage-footer"><span>Admin-only · Changes are recorded in this conversation</span></footer>
+      </section>
+    </>} 
   </div>;
 }
