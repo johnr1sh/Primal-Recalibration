@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import { getEntries } from '@/lib/content';
+import { getEntries, getSitePageContent } from '@/lib/content';
 import { EntryGrid } from '@/components/entry-list';
 import { HomeExperience } from '@/components/home-experience';
 import { EditorialCTA, EditorialSectionHeading } from '@/components/editorial';
@@ -14,10 +14,11 @@ export const metadata = createPageMetadata({
 });
 
 export default async function HomePage() {
-  const [events, specials, articles] = await Promise.all([
+  const [events, specials, articles, aboutPage] = await Promise.all([
     getEntries('event', 3),
     getEntries('special', 2),
     getEntries('article', 3),
+    getSitePageContent<{ portrait_image_url?: string }>('about'),
   ]);
 
   return (
@@ -28,7 +29,7 @@ export default async function HomePage() {
         path: '/',
         mainEntity: { '@id': absoluteUrl('/#organization') },
       })} />
-      <HomeExperience />
+      <HomeExperience aboutPortraitImageUrl={aboutPage?.portrait_image_url || 'https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg'} />
 
       {events.length > 0 && (
         <section className="home-content-section home-content-events">
