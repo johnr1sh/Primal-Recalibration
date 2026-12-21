@@ -22,16 +22,18 @@ export async function GET() {
   const now = Date.now();
   const monthStart = new Date(now - 30 * 86400000).toISOString();
 
-  const [database, authCheck, storage, usage, analytics] = await Promise.all([
+  const [database, enquiries, authCheck, storage, usage, analytics] = await Promise.all([
     supabase.from('content_entries').select('id', { count: 'exact', head: true }),
+    supabase.from('contact_enquiries').select('id', { count: 'exact', head: true }),
     supabase.rpc('is_site_admin'),
     supabase.storage.listBuckets(),
     supabase.from('admin_ai_messages').select('created_at').eq('user_id', userData.user.id).eq('role', 'user').gte('created_at', monthStart).order('created_at', { ascending: true }).limit(5000),
     supabase.from('website_analytics_events').select('id', { count: 'exact', head: true }).gte('created_at', monthStart),
   ]);
 
-  checks.push({ id: 'database', label: 'Website database', status: database.error ? 'error' : 'healthy', detail: database.error ? 'Could not read website content.' : 'Connected and responding.' });
+  checks.push({ id: 'database', label: 'Website database', status: database.error || enquiries.error ? 'error' : 'healthy', detail: database.error || enquiries.error ? 'Could not read website content or enquiries.' : 'Content and booking/message records are responding.' });
   checks.push({ id: 'auth', label: 'Admin authentication', status: authCheck.error || authCheck.data !== true ? 'error' : 'healthy', detail: authCheck.error || authCheck.data !== true ? 'Admin permission check failed.' : 'Your admin session and permission are valid.' });
+  checks.push({ id: 'analytics', label: 'Website analytics', status: analytics.error ? 'error' : 'healthy', detail: analytics.error ? 'Could not read recent analytics events.' : 'Analytics event records are responding.' });
 
   const buckets = storage.data || [];
   const mediaBucket = buckets.some(bucket => bucket.name === 'site-media');
