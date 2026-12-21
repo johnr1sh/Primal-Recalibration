@@ -1014,10 +1014,12 @@
 
 /* System health */
 .admin-system-health{display:grid;gap:22px;max-width:1080px}
-.system-health-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.system-health-heading h2{margin:0;color:#172f3b;font:400 25px/1.2 Georgia,serif}
-.system-health-heading p{margin:6px 0 0;color:rgba(16,37,54,.62);font-size:12px;line-height:1.6}
-.system-health-heading>.admin-outline-action{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.system-health-connection-meta{display:flex;align-items:center;gap:7px}
+.system-health-connection-meta>span{color:rgba(16,37,54,.5);font-size:10px}
+.system-health-refresh{display:grid;width:22px;height:22px;flex:0 0 22px;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:rgba(16,37,54,.58);cursor:pointer}
+.system-health-refresh:hover:not(:disabled){background:rgba(16,37,54,.07);color:#1c3540}
+.system-health-refresh:disabled{cursor:wait;opacity:.5}
+.system-health-refresh:focus-visible{outline:2px solid #718768;outline-offset:2px}
 .system-health-summary{display:flex;align-items:center;gap:13px;padding:16px 18px;border:1px solid rgba(94,121,84,.2);border-radius:12px;background:#edf2e9;color:#294536}
 .system-health-summary.warning{border-color:rgba(160,125,65,.24);background:#f5f0e4;color:#705a32}
 .system-health-summary.error{border-color:rgba(160,79,62,.24);background:#f5eae5;color:#8a493c}
@@ -1070,8 +1072,6 @@
 .system-health-error button{border:0;background:transparent;color:inherit;font-size:10px;text-decoration:underline;cursor:pointer}
 @media(max-width:680px){
  .admin-system-health{gap:18px}
- .system-health-heading{align-items:flex-start}
- .system-health-heading h2{font-size:22px}
  .system-health-checks{grid-template-columns:1fr}
  .system-health-check{padding:12px}
  .system-health-metrics{grid-template-columns:1fr 1fr}
