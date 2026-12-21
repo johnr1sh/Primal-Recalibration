@@ -928,6 +928,7 @@
 .admin-sage-bubble{max-width:87%;padding:10px 12px;border:1px solid rgba(16,37,54,.1);border-radius:12px 12px 12px 3px;background:#f1ece2;color:#243b47}
 .admin-sage-message.is-user .admin-sage-bubble{border-color:#173443;border-radius:12px 12px 3px 12px;background:#173443;color:#f8f4ec}
 .admin-sage-bubble>p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.7}
+.admin-sage-message.is-user .admin-sage-bubble>p{color:#f8f4ec}
 .admin-sage-bubble>time{display:block;margin-top:6px;color:rgba(16,37,54,.45);font-size:9px;text-align:right}
 .admin-sage-message.is-user .admin-sage-bubble>time{color:rgba(248,244,236,.55)}
 .admin-sage-activity{display:grid;gap:8px;margin-top:11px;padding-top:9px;border-top:1px solid rgba(16,37,54,.12)}
@@ -960,7 +961,7 @@
    .admin-sage-widget.is-expanded .admin-sage-panel{inset:0;width:100%;height:100dvh;border:0;border-radius:0;transform:none;}
   .admin-sage-widget.is-expanded .admin-sage-backdrop{background:rgba(8,22,30,.42)}
   .admin-sage-header{padding:11px 10px}
-  .admin-sage-log{padding:13px 10px}
+  .admin-sage-log{padding:13px 10px 22px}
 }
 @media(prefers-reduced-motion:reduce){.admin-sage-panel,.admin-sage-message{animation:none}.admin-sage-spin{animation:none}}
 
