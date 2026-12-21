@@ -1010,3 +1010,73 @@
 .admin-sage-task-actions small{color:rgba(16,37,54,.5);font-size:8px}
 .admin-sage-task-error{margin:0;color:#934f40;font-size:9px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.admin-sage-task-toggle>svg{transition:none}}
+
+
+/* System health */
+.admin-system-health{display:grid;gap:22px;max-width:1080px}
+.system-health-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.system-health-heading h2{margin:0;color:#172f3b;font:400 25px/1.2 Georgia,serif}
+.system-health-heading p{margin:6px 0 0;color:rgba(16,37,54,.62);font-size:12px;line-height:1.6}
+.system-health-heading>.admin-outline-action{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.system-health-summary{display:flex;align-items:center;gap:13px;padding:16px 18px;border:1px solid rgba(94,121,84,.2);border-radius:12px;background:#edf2e9;color:#294536}
+.system-health-summary.warning{border-color:rgba(160,125,65,.24);background:#f5f0e4;color:#705a32}
+.system-health-summary.error{border-color:rgba(160,79,62,.24);background:#f5eae5;color:#8a493c}
+.system-health-summary-icon{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border-radius:50%;background:rgba(255,255,255,.72)}
+.system-health-summary>div:nth-child(2){min-width:0;flex:1}
+.system-health-summary strong{font-size:13px}
+.system-health-summary p{margin:3px 0 0;font-size:11px;opacity:.78}
+.system-health-summary>span{color:rgba(16,37,54,.55);font-size:10px;white-space:nowrap}
+.system-health-section{display:grid;gap:12px}
+.system-health-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.system-health-section-title h3{margin:0;color:#1c3540;font:400 19px/1.25 Georgia,serif}
+.system-health-section-title>span{color:rgba(16,37,54,.5);font-size:10px}
+.system-health-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.system-health-check{display:flex;align-items:flex-start;gap:11px;min-width:0;padding:14px;border:1px solid rgba(16,37,54,.1);border-radius:10px;background:#fffdf8}
+.system-health-check-icon{display:grid;width:34px;height:34px;flex:0 0 34px;place-items:center;border-radius:9px;background:#f0ece2;color:#596c53}
+.system-health-check>div{min-width:0;flex:1}
+.system-health-check strong{display:block;color:#263c45;font-size:12px}
+.system-health-check p{margin:4px 0 0;color:rgba(16,37,54,.59);font-size:10px;line-height:1.55;overflow-wrap:anywhere}
+.system-health-status{flex:0 0 auto;padding:4px 7px;border-radius:20px;background:#edf2e9;color:#55704d;font-size:9px}
+.system-health-status.warning{background:#f5f0e4;color:#856b3b}
+.system-health-status.error{background:#f5eae5;color:#9a5142}
+.system-health-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.system-health-metrics article{display:grid;gap:5px;min-width:0;padding:14px;border:1px solid rgba(16,37,54,.1);border-radius:10px;background:#fffdf8}
+.system-health-metrics article>span{color:rgba(16,37,54,.58);font-size:10px}
+.system-health-metrics article>strong{color:#1d3742;font:400 25px/1.15 Georgia,serif;font-variant-numeric:tabular-nums}
+.system-health-metrics article>small{color:rgba(16,37,54,.45);font-size:9px}
+.system-health-chart-card{padding:15px 16px 10px;border:1px solid rgba(16,37,54,.1);border-radius:10px;background:#fffdf8}
+.system-health-chart-heading{display:flex;justify-content:space-between;gap:10px}
+.system-health-chart-heading strong{color:#263c45;font-size:11px}
+.system-health-chart-heading span{color:rgba(16,37,54,.45);font-size:9px}
+.system-health-chart{margin-top:10px}
+.system-health-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.system-health-chart svg line{stroke:rgba(16,37,54,.1);stroke-width:1;stroke-dasharray:3 4}
+.system-health-chart-area{fill:rgba(104,132,91,.13)}
+.system-health-chart-line{fill:none;stroke:#718768;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.system-health-chart circle{fill:#718768;stroke:#fffdf8;stroke-width:1.5}
+.system-health-chart-labels{display:flex;justify-content:space-between;color:rgba(16,37,54,.43);font-size:9px}
+.system-health-quota{display:flex;align-items:flex-start;gap:11px;padding:14px;border:1px solid rgba(156,126,74,.2);border-radius:10px;background:#f5f0e4}
+.system-health-quota-icon{display:grid;width:32px;height:32px;flex:0 0 32px;place-items:center;border-radius:50%;background:rgba(255,255,255,.7);color:#826b43}
+.system-health-quota>div:last-child{min-width:0}
+.system-health-quota strong{color:#554a36;font-size:11px}
+.system-health-quota p{margin:4px 0 6px;color:#74694f;font-size:10px;line-height:1.65}
+.system-health-quota small{color:#8a795a;font-size:9px}
+.system-health-muted{margin:12px 0 4px;color:rgba(16,37,54,.52);font-size:10px}
+.system-health-loading{display:flex;align-items:center;gap:9px;padding:25px 0;color:rgba(16,37,54,.6);font-size:12px}
+.system-health-spin{animation:system-health-rotate 1s linear infinite}
+@keyframes system-health-rotate{to{transform:rotate(360deg)}}
+.system-health-error{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid rgba(160,79,62,.2);border-radius:9px;background:#f5eae5;color:#8a493c;font-size:11px}
+.system-health-error span{flex:1}
+.system-health-error button{border:0;background:transparent;color:inherit;font-size:10px;text-decoration:underline;cursor:pointer}
+@media(max-width:680px){
+ .admin-system-health{gap:18px}
+ .system-health-heading{align-items:flex-start}
+ .system-health-heading h2{font-size:22px}
+ .system-health-checks{grid-template-columns:1fr}
+ .system-health-check{padding:12px}
+ .system-health-metrics{grid-template-columns:1fr 1fr}
+ .system-health-metrics article:last-child{grid-column:1/-1}
+ .system-health-summary{align-items:flex-start;flex-wrap:wrap;padding:13px}
+ .system-health-summary>span{width:100%;padding-left:53px}
+}
+@media(prefers-reduced-motion:reduce){.system-health-spin{animation:none}}
