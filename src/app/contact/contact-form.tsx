@@ -7,19 +7,19 @@ import { cleanMultilineText, cleanText } from "@/lib/input";
 
 type FormMode = "booking" | "message";
 
-function getBrisbaneDate(){
+function getDemoDate(){
   const parts=new Intl.DateTimeFormat("en-AU",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const part=(type:string)=>parts.find(item=>item.type===type)?.value||"";
   return part("year")+"-"+part("month")+"-"+part("day");
 }
 
-function toBrisbaneIso(date:string,time:string){
+function toDemoIso(date:string,time:string){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const t=/^(\d{2}):(\d{2})$/.exec(time);
   if(!m||!t)throw new Error("Choose a valid date and time.");
   const [,y,mo,d]=m;
   const [,h,mi]=t;
-  const value=new Date(Date.UTC(+y,+mo-1,+d,+h-10,+mi));
+  const value=new Date(Date.UTC(+y,+mo-1,+d,+h,+mi));
   if(!Number.isFinite(value.getTime())||value.getTime()<=Date.now())throw new Error("Please choose a future date and time.");
   return value.toISOString();
 }
@@ -30,13 +30,13 @@ export function ContactForm(){
   const [notice,setNotice]=useState("");
   const [sent,setSent]=useState(false);
   const formStarted=useRef(false);
-  const minimumDate=getBrisbaneDate();
+  const minimumDate=getDemoDate();
 
   function trackStart(){
     if(formStarted.current)return;
     formStarted.current=true;
-    window.dispatchEvent(new CustomEvent("primal-analytics-event",{detail:{eventName:"contact_form_started"}}));
-    if(mode==="booking")window.dispatchEvent(new CustomEvent("primal-analytics-event",{detail:{eventName:"booking_request_started"}}));
+    window.dispatchEvent(new CustomEvent("northline-demo-analytics-event",{detail:{eventName:"contact_form_started"}}));
+    if(mode==="booking")window.dispatchEvent(new CustomEvent("northline-demo-analytics-event",{detail:{eventName:"booking_request_started"}}));
   }
 
   async function submit(event:FormEvent<HTMLFormElement>){
@@ -66,7 +66,7 @@ export function ContactForm(){
     if(mode==="booking"){
       const date=String(data.get("preferred_date")||"");
       const time=String(data.get("preferred_time")||"");
-      try{preferredAt=toBrisbaneIso(date,time);}
+      try{preferredAt=toDemoIso(date,time);}
       catch(caught){
         setSent(false);
         setNotice(caught instanceof Error?caught.message:"Choose a future date and time.");
@@ -93,7 +93,7 @@ export function ContactForm(){
       if(error)throw error;
       form.reset();
       setSent(true);
-      window.dispatchEvent(new CustomEvent("primal-analytics-event",{detail:{eventName:mode==="booking"?"booking_request_submitted":"contact_message_submitted"}}));
+      window.dispatchEvent(new CustomEvent("northline-demo-analytics-event",{detail:{eventName:mode==="booking"?"booking_request_submitted":"contact_message_submitted"}}));
       setNotice(mode==="booking"
         ?"Your request has been sent. Alex will review your preferred time and contact you to confirm the conversation."
         :"Your message has been sent. Alex will get back to you as soon as he can.");

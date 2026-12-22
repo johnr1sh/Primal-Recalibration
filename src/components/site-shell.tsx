@@ -228,7 +228,7 @@ export function SiteFooter() {
       </div>
       <div className="reference-footer-bottom">
         <span>© {new Date().getFullYear()} Northline Coaching Studio</span>
-        <span>online · Australia</span>
+        <span>Online sessions</span>
         <a href="#plf-top" onClick={(event) => {
           event.preventDefault();
           window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

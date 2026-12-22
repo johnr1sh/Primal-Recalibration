@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
 const media = {
-  hero: '/7abb7f7039c399a096d02814d36706be.jpg',
+  hero: '/demo-landscape.svg',
   portrait: '/demo-portrait.svg',
   dusk: '/demo-studio.svg',
   landscape: '/demo-landscape.svg',

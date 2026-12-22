@@ -309,11 +309,11 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
   return (
     <div className={`primal-assistant${open ? ' is-open' : ''}`}>
       {open && (
-        <section className="primal-assistant-panel" role="dialog" aria-modal="true" aria-label="Primal AI receptionist">
+        <section className="primal-assistant-panel" role="dialog" aria-modal="true" aria-label="Northline website assistant">
           <header className="pc-head">
             <img className="pc-avatar-art" src={assistantOrbit} alt="" aria-hidden="true" />
             <div className="pc-title">
-              <b>Primal · Northline Coaching Studio</b>
+              <b>Northline · Site assistant</b>
               <small>
                 <span className={ready ? 'pc-dot' : 'pc-dot pc-dot-off'} />
                 {statusChecked ? (ready ? 'AI assistant available' : 'Assistant temporarily offline') : 'Connecting…'}
@@ -336,7 +336,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
               </div>
             ))}
             {busy && (
-              <div className="pc-row pc-bot" role="status" aria-label="Primal is typing">
+              <div className="pc-row pc-bot" role="status" aria-label="Assistant is typing">
                 <img className="pc-mini-avatar" src={assistantOrbit} alt="" aria-hidden="true" />
                 <div className="pc-typing"><i /><i /><i /></div>
               </div>
