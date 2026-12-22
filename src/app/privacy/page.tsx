@@ -5,14 +5,14 @@ import { createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from 
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Privacy Policy',
-  description: 'Read how information submitted through The Primal Recalibration website is collected, used and handled.',
+  description: 'Read how information submitted through this fictional website demo is collected, used and handled.',
   path: '/privacy',
 });
 
 export default function PrivacyPage() {
   return (
     <main className="editorial-page">
-      <JsonLd data={createWebPageSchema({name:"Privacy Policy",description:"How information submitted through The Primal Recalibration website is handled.",path:"/privacy"})} />
+      <JsonLd data={createWebPageSchema({name:"Privacy Policy",description:"How information submitted through Northline Coaching Studio website is handled.",path:"/privacy"})} />
       <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"Privacy",path:"/privacy"}])} />
       <PageHero
         title={<>Your privacy<br /><em>matters.</em></>}
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         <h2>Website administration and retention</h2>
         <p>Website administrators sign in through Supabase Authentication. Published events, offers and articles are managed through the password-protected administration area. The website is hosted on Vercel. Analytics event records are stored in the website database and should be reviewed periodically and deleted when they are no longer needed for website improvement.</p>
         <h2>Questions about privacy</h2>
-        <p>For questions about a conversation request or information submitted through this website, please use the contact page to reach John England. The business owner should review this page, confirm the applicable retention period and add any required business contact details and jurisdiction-specific disclosures before launch.</p>
+        <p>For questions about a conversation request or information submitted through this website, please use the contact page. This policy is a demonstration template and must be reviewed and adapted to the actual operator, services, data practices and applicable laws before the website is used for a real business.</p>
       </article>
     </main>
   );

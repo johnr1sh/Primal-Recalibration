@@ -5,11 +5,11 @@ import { PageHero, EditorialSectionHeading } from '@/components/editorial';
 import { JsonLd } from '@/components/structured-data';
 import { absoluteUrl, createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
-const landscape = 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg';
+const landscape = '/demo-studio.svg';
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Upcoming Events & Experiences',
-  description: 'Explore upcoming events and experiences from The Primal Recalibration. Check each listing for dates, location and details.',
+  description: 'Browse sample events and experiences created to demonstrate the website's content management features.',
   path: '/events',
 });
 
@@ -17,7 +17,7 @@ export default async function EventsPage() {
   const entries = await getEntries('event', 30);
   return (
     <main className="editorial-page">
-      <JsonLd data={createWebPageSchema({name:"Upcoming Events & Experiences",description:"Explore upcoming events and experiences from The Primal Recalibration.",path:"/events",type:"CollectionPage",mainEntity:{
+      <JsonLd data={createWebPageSchema({name:"Upcoming Events & Experiences",description:"Browse fictional sample events published for this website demonstration.",path:"/events",type:"CollectionPage",mainEntity:{
         "@type":"ItemList",
         "itemListElement":entries.map((entry,index)=>({
           "@type":"ListItem",

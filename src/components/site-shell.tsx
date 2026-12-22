@@ -8,22 +8,22 @@ import { ArrowUpRight, LockKeyhole, Menu, X } from 'lucide-react';
 
 const navigation = [
   { href: '/', label: 'Home' },
-  { href: '/about', label: 'About John' },
+  { href: '/about', label: 'About Alex' },
   { href: '/coaching', label: 'Coaching' },
   { href: '/events', label: 'Events' },
   { href: '/specials', label: 'Offers' },
   { href: '/insights', label: 'Insights' },
 ];
 
-const crest = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
+const crest = '/demo-mark.svg';
 
 function Brand({ priority = false }: { priority?: boolean }) {
   return (
     <span className="reference-brand">
       <span className="reference-brand-mark"><Image src={crest} alt="" width={64} height={64} sizes="64px" quality={70} priority={priority} fetchPriority={priority ? 'high' : 'auto'} /></span>
       <span className="reference-brand-type">
-        <b>The Primal Recalibration</b>
-        <small>Born of Fire. Forged in Purpose.</small>
+        <b>Northline Coaching Studio</b>
+        <small>Clarity for what comes next.</small>
       </span>
     </span>
   );
@@ -212,7 +212,7 @@ export function SiteFooter() {
       <div className="reference-footer-main">
         <div className="reference-footer-brand">
           <Link href="/"><Brand /></Link>
-          <p>Purposeful coaching conversations with John England in Queensland, Australia and online.</p>
+          <p>Purposeful coaching conversations with Alex Morgan in online and online.</p>
           <Link className="reference-footer-cta" href="/contact#booking">Begin with a conversation <ArrowUpRight size={15} /></Link>
         </div>
         <nav className="reference-footer-links" aria-label="Explore">
@@ -221,14 +221,14 @@ export function SiteFooter() {
         </nav>
         <nav className="reference-footer-links" aria-label="Get in touch">
           <span>Get in touch</span>
-          <Link href="/contact">Contact John</Link>
+          <Link href="/contact">Contact Alex</Link>
           <Link href="/contact#booking">Request a conversation</Link>
           <Link href="/privacy">Privacy</Link>
         </nav>
       </div>
       <div className="reference-footer-bottom">
-        <span>© {new Date().getFullYear()} The Primal Recalibration</span>
-        <span>Queensland · Australia</span>
+        <span>© {new Date().getFullYear()} Northline Coaching Studio</span>
+        <span>online · Australia</span>
         <a href="#plf-top" onClick={(event) => {
           event.preventDefault();
           window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

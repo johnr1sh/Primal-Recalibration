@@ -27,7 +27,7 @@ export function PageHero({
           const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
             ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
             : '';
-          canOptimise = host === 'theprimalrecalibration.com.au' || (!!supabaseHost && host === supabaseHost);
+          canOptimise = image.startsWith('/') || (!!supabaseHost && host === supabaseHost);
         } catch {
           canOptimise = false;
         }

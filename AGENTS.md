@@ -2,7 +2,7 @@
 
 ## Project identity
 
-This repository is **The Primal Recalibration**, a Next.js 15 website using React 19, Supabase, and Google's Gemini SDK. It is not currently a Base44 application.
+This repository is **Northline Coaching Studio Demo**, a Next.js 15 website using React 19, Supabase, and Google's Gemini SDK. It is not currently a Base44 application.
 
 Before changing architecture or adding dependencies, inspect the existing implementation and preserve the current stack unless the user explicitly requests a migration or integration.
 
@@ -66,3 +66,8 @@ Follow dependencies and handoffs described by the official skills. Prefer the na
 
 - Do not add eyebrow, kicker, or overline labels above headings anywhere in the public website or admin interface. Start with the main heading and supporting copy instead.
 - Do not reintroduce eyebrow-label markup or styling in page heroes, section headings, cookie notices, forms, dashboard panels, or other UI.
+
+
+## Demo identity
+
+Northline Coaching Studio and Alex Morgan are fictional sample identities. Do not reintroduce the former client's name, brand, media, domain, contact details or business copy. Keep demo content clearly illustrative and do not invent credentials, testimonials, customer results or guarantees.

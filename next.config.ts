@@ -1,13 +1,6 @@
 import type { NextConfig } from 'next';
 
-const remotePatterns: NonNullable<NonNullable<NextConfig['images']>['remotePatterns']> = [
-  {
-    protocol: 'https',
-    hostname: 'theprimalrecalibration.com.au',
-    pathname: '/_assets/media/**',
-  },
-];
-
+const remotePatterns: NonNullable<NonNullable<NextConfig['images']>['remotePatterns']> = [];
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 if (supabaseUrl) {
   try {
@@ -20,7 +13,7 @@ if (supabaseUrl) {
       });
     }
   } catch {
-    // Ignore an invalid optional Supabase URL; unoptimised image fallbacks remain available.
+    // Ignore an invalid optional Supabase URL; local demo artwork remains available.
   }
 }
 

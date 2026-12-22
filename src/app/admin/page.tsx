@@ -33,14 +33,14 @@ type AboutContent = {
 const DEFAULT_ABOUT:AboutContent = {
   hero_title:"A little space to\nrethink what matters.",
   hero_description:"Purpose, presence and responsibility. A chance to look at where you are and decide how you want to move forward.",
-  hero_image_url:"https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg",
+  hero_image_url:"/demo-landscape.svg",
   founder_heading:"Start with the life\nyou have now.",
   founder_paragraphs:[
     "Life can set its own pace. Work, family, relationships and responsibilities keep asking for your attention. Over time, it can become difficult to hear what matters to you.",
-    "The Primal Recalibration creates room to look honestly at your direction, understand the patterns shaping your choices and reconnect with the values you want your life to reflect.",
+    "Northline Coaching Studio creates room to look honestly at your direction, understand the patterns shaping your choices and reconnect with the values you want your life to reflect.",
     "You do not need a perfect plan before starting. A first conversation is simply a chance to talk through where you are and what you would like to change."
   ],
-  portrait_image_url:"https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg",
+  portrait_image_url:"/demo-portrait.svg",
   values_heading:"What matters\nin the work.",
   values:[
     {title:"Honesty",body:"A place to look clearly at what is happening, without pretending to have it all sorted."},
@@ -73,20 +73,20 @@ function normalizeAbout(value:unknown):AboutContent {
 function slugify(value:string){return value.toLowerCase().trim().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,120);}
 function brisbaneInput(value:string|null|undefined){
   if(!value)return ""; const date=new Date(value); if(!Number.isFinite(date.getTime()))return "";
-  const parts=new Intl.DateTimeFormat("en-AU",{timeZone:"Australia/Brisbane",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+  const parts=new Intl.DateTimeFormat("en-AU",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
   const part=(type:string)=>parts.find(item=>item.type===type)?.value||"";
   return part("year")+"-"+part("month")+"-"+part("day")+"T"+part("hour")+":"+part("minute");
 }
 function brisbaneIso(value:string){
   const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
-  if(!m)throw new Error("Choose a valid Queensland date and time.");
+  if(!m)throw new Error("Choose a valid online date and time.");
   const [,y,mo,d,h,mi]=m; const date=new Date(Date.UTC(+y,+mo-1,+d,+h-10,+mi));
-  if(!Number.isFinite(date.getTime()))throw new Error("Choose a valid Queensland date and time.");
+  if(!Number.isFinite(date.getTime()))throw new Error("Choose a valid online date and time.");
   return date.toISOString();
 }
 function formatBrisbane(value:string|null|undefined,withTime=true){
   if(!value)return "Time not provided"; const date=new Date(value); if(!Number.isFinite(date.getTime()))return "Time not provided";
-  return new Intl.DateTimeFormat("en-AU",{timeZone:"Australia/Brisbane",weekday:"short",day:"numeric",month:"short",year:"numeric",...(withTime?{hour:"numeric",minute:"2-digit"}:{})}).format(date)+(withTime?" AEST":"");
+  return new Intl.DateTimeFormat("en-AU",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short",year:"numeric",...(withTime?{hour:"numeric",minute:"2-digit"}:{})}).format(date)+(withTime?" AEST":"");
 }
 function isBooking(item:Enquiry){return item.enquiry_type==="booking"||item.message.startsWith("BOOKING REQUEST");}
 function legacyValue(message:string,label:string){return message.split(/\r?\n/).find(line=>line.startsWith(label))?.slice(label.length).trim()||"";}
@@ -387,7 +387,7 @@ export default function AdminPage(){
     }
     setBusy(true);setError("");setNotice("");
     const {error:updateError}=await supabaseBrowser.from("contact_enquiries")
-      .update({enquiry_type:"booking",booking_status:status,preferred_at:preferredAt,timezone:item.timezone||"Australia/Brisbane"})
+      .update({enquiry_type:"booking",booking_status:status,preferred_at:preferredAt,timezone:item.timezone||"UTC"})
       .eq("id",item.id);
     setBusy(false);
     if(updateError?.code==="23505")setError("That time has already been confirmed for someone else. Choose another time before confirming.");
@@ -575,7 +575,7 @@ export default function AdminPage(){
       <aside className={"admin-sidebar"+(mobileNavOpen?" is-open":"")} id="admin-navigation">
         <div className="admin-brand">
           <span className="admin-brand-mark">PR</span>
-          <div><b>The Primal Recalibration</b><small>Website workspace</small></div>
+          <div><b>Northline Coaching Studio</b><small>Website workspace</small></div>
           <button type="button" className="admin-drawer-close" aria-label="Close navigation" onClick={()=>setMobileNavOpen(false)}><X size={19}/></button>
         </div>
         <nav className="admin-navigation" aria-label="Website management">
@@ -630,7 +630,7 @@ export default function AdminPage(){
                   {status==="pending"&&<button type="button" className="admin-secondary-action" disabled={busy} onClick={()=>updateBooking(item,"declined")}>Decline</button>}
                   {status==="confirmed"&&<button type="button" className="admin-secondary-action" disabled={busy} onClick={()=>updateBooking(item,"completed")}>Mark completed</button>}
                   {status!=="pending"&&status!=="completed"&&<button type="button" className="admin-secondary-action" disabled={busy} onClick={()=>updateBooking(item,"pending")}>Reopen</button>}
-                  <a className="admin-secondary-action" href={"mailto:"+item.email+"?subject="+encodeURIComponent("Your conversation with John England")+"&body="+encodeURIComponent("Hi "+item.name+",\n\nThank you for getting in touch. ")}><Mail size={14}/> Email</a>
+                  <a className="admin-secondary-action" href={"mailto:"+item.email+"?subject="+encodeURIComponent("Your conversation with Alex Morgan")+"&body="+encodeURIComponent("Hi "+item.name+",\n\nThank you for getting in touch. ")}><Mail size={14}/> Email</a>
                 </div>
               </article>;
             }):<div className="admin-blank large"><CalendarDays size={25}/><h3>{bookings.length?"No bookings match this search.":"No booking requests yet."}</h3><p>New requests from the website will appear here.</p></div>}</div>
@@ -656,8 +656,8 @@ export default function AdminPage(){
                 <label className="wide">Short introduction<textarea rows={3} maxLength={350} value={entryForm.summary} onChange={event=>setEntryForm({...entryForm,summary:event.target.value})} placeholder="A short introduction visitors will see."/></label>
                 <label className="wide">Full details<textarea rows={7} value={entryForm.body} onChange={event=>setEntryForm({...entryForm,body:event.target.value})} placeholder="Write the full information here."/></label>
                 {contentKind==="event"&&<>
-                  <label>Start date and time<input type="datetime-local" value={entryForm.starts_at} onChange={event=>setEntryForm({...entryForm,starts_at:event.target.value})}/><small>Queensland time (AEST).</small></label>
-                  <label>Finish date and time<input type="datetime-local" value={entryForm.ends_at} onChange={event=>setEntryForm({...entryForm,ends_at:event.target.value})}/><small>Optional. Queensland time (AEST).</small></label>
+                  <label>Start date and time<input type="datetime-local" value={entryForm.starts_at} onChange={event=>setEntryForm({...entryForm,starts_at:event.target.value})}/><small>online time (AEST).</small></label>
+                  <label>Finish date and time<input type="datetime-local" value={entryForm.ends_at} onChange={event=>setEntryForm({...entryForm,ends_at:event.target.value})}/><small>Optional. online time (AEST).</small></label>
                   <label className="wide">Location<input value={entryForm.location} onChange={event=>setEntryForm({...entryForm,location:event.target.value})} placeholder="Where will it take place?"/></label>
                 </>}
                 <label className="wide">Cover photo <span className="admin-muted">(Optional · JPG, PNG or WebP · up to 6 MB)</span><span className="admin-file-control"><ImagePlus size={17}/>{imageFile?imageFile.name:entryForm.image_url?"Current photo saved":"Choose a photo"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>setImageFile(event.target.files?.[0]||null)}/></span>
@@ -742,7 +742,7 @@ export default function AdminPage(){
 
                 {aboutStep===1&&<section className="admin-about-section">
                   <div className="admin-about-section-heading">
-                    <div><h3>Founder story</h3><p>Introduce John and explain the thinking behind the work.</p></div>
+                    <div><h3>Founder story</h3><p>Introduce Alex and explain the thinking behind the work.</p></div>
                   </div>
                   <div className="admin-about-fields">
                     <label className="admin-about-field wide">Founder heading
@@ -833,7 +833,7 @@ export default function AdminPage(){
           {view==="health"&&<SystemHealthPage/>}
           {view==="developer"&&<>
             <section className="admin-panel-card admin-developer-card">
-              <div className="admin-panel-heading"><div><h3>John Rish Ladica</h3><p>Website developer</p></div></div>
+              <div className="admin-panel-heading"><div><h3>Alex Rish Ladica</h3><p>Website developer</p></div></div>
               <p className="admin-developer-description">For website updates or assistance, contact the developer directly.</p>
               <div className="admin-developer-links">
                 <a className="admin-quick-action" href="mailto:hugesmil3@gmail.com"><Mail size={18}/><span><b>Email</b><small>hugesmil3@gmail.com</small></span><ArrowUpRight size={15}/></a>

@@ -5,11 +5,11 @@ import { PageHero, EditorialSectionHeading } from '@/components/editorial';
 import { JsonLd } from '@/components/structured-data';
 import { absoluteUrl, createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
-const landscape = 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg';
+const landscape = '/demo-landscape.svg';
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Insights & Reflections',
-  description: 'Read reflections from The Primal Recalibration on purpose, responsibility, personal leadership and the choices that shape everyday life.',
+  description: 'Read fictional sample articles about clarity, priorities, reflection and practical decision-making.',
   path: '/insights',
 });
 
@@ -17,7 +17,7 @@ export default async function InsightsPage() {
   const entries = await getEntries('article', 100, true);
   return (
     <main className="editorial-page">
-      <JsonLd data={createWebPageSchema({name:"Insights on Purpose, Responsibility and Direction",description:"Reflections from The Primal Recalibration on purpose, responsibility, personal leadership and deliberate action.",path:"/insights",type:"CollectionPage",mainEntity:{
+      <JsonLd data={createWebPageSchema({name:"Insights on Purpose, Responsibility and Direction",description:"Fictional sample writing about clarity, priorities and deliberate action.",path:"/insights",type:"CollectionPage",mainEntity:{
         "@type":"ItemList",
         "itemListElement":entries.map((entry,index)=>({
           "@type":"ListItem",

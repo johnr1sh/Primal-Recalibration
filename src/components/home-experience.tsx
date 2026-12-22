@@ -7,16 +7,16 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
 const media = {
   hero: '/7abb7f7039c399a096d02814d36706be.jpg',
-  portrait: 'https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg',
-  dusk: 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg',
-  landscape: 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg',
+  portrait: '/demo-portrait.svg',
+  dusk: '/demo-studio.svg',
+  landscape: '/demo-landscape.svg',
 };
 
 const storySteps = [
-  ['01', 'When everything keeps moving.', 'Work, family, relationships and responsibilities can leave very little room to hear what matters to you.'],
-  ['02', 'You can lose your own direction.', 'Old patterns and expectations can quietly begin to make your decisions for you.'],
-  ['03', 'Make room to slow down.', 'A grounded conversation gives you space to look honestly at what is happening, without needing every answer first.'],
-  ['04', 'Choose what comes next.', 'Reconnect with your values and take a practical step towards the life you want to lead.'],
+  ['01', 'When everything keeps moving.', 'Everyday demands can make it difficult to step back and decide what deserves your attention.'],
+  ['02', 'You can lose your own direction.', 'Familiar routines can keep you moving without giving you time to consider another approach.'],
+  ['03', 'Make room to slow down.', 'A thoughtful conversation creates room to explore what is happening without needing every answer first.'],
+  ['04', 'Choose what comes next.', 'Clarify what matters and choose one useful step to take next.'],
 ];
 
 const journey = [
@@ -28,12 +28,12 @@ const journey = [
   {
     number: '02',
     title: <>Look beneath<br /><em>the pattern.</em></>,
-    copy: 'Explore the habits, expectations and reactions shaping the way you move through life.',
+    copy: 'Explore the habits and expectations shaping your decisions.',
   },
   {
     number: '03',
     title: <>Choose your<br /><em>next step.</em></>,
-    copy: 'Reconnect with what matters and turn a clearer sense of direction into deliberate action.',
+    copy: 'Turn a clearer perspective into deliberate action.',
   },
 ];
 
@@ -251,12 +251,12 @@ export function HomeExperience({ aboutPortraitImageUrl }: { aboutPortraitImageUr
       <section className="plf-opening" id="plf-top" ref={openingRef} aria-labelledby="plf-home-title">
         <div className="plf-opening-stage" ref={heroRef}>
           <div className="plf-portrait" ref={portraitRef}>
-            <Image src={media.hero} alt="John England outdoors in Queensland" fill sizes="100vw" priority style={{ objectFit: "cover" }} />
+            <Image src={media.hero} alt="Illustrative landscape artwork" fill sizes="100vw" priority style={{ objectFit: "cover" }} />
           </div>
           <div className="plf-shade" aria-hidden="true" />
           <div className="plf-hero-copy" ref={heroCopyRef}>
-            <h1 id="plf-home-title" aria-label="Reclaim your fire.">Reclaim your<br /><em>fire.</em></h1>
-            <p>Purposeful coaching conversations for men ready to take an honest look at where they are and decide what comes next.</p>
+            <h1 id="plf-home-title" aria-label="Reclaim your fire.">Make room for<br /><em>what matters.</em></h1>
+            <p>Thoughtful coaching conversations to help you pause, find perspective and choose a practical next step.</p>
             <div className="plf-hero-actions">
               <Link className="plf-button" href="/contact#booking">Start a conversation <ArrowUpRight size={18} /></Link>
               <Link className="plf-secondary-link" href="/coaching">Explore coaching <ArrowDownRight size={17} /></Link>
@@ -274,7 +274,7 @@ export function HomeExperience({ aboutPortraitImageUrl }: { aboutPortraitImageUr
 
       <section className="plf-intro plf-pad plf-story-layout" id="plf-intro" aria-labelledby="plf-intro-title">
         <div className="plf-story-heading plf-reveal">
-          <h2 id="plf-intro-title">Meet the moment<br /><em>you are in.</em></h2>
+          <h2 id="plf-intro-title">Start with<br /><em>where you are.</em></h2>
           <p>Life can move quickly. Work, family, relationships and responsibilities keep asking for your attention. Over time, it can become difficult to hear what matters to you.</p>
         </div>
         <ol className="plf-story-steps" aria-label="A path towards a deliberate next step">
@@ -331,15 +331,15 @@ export function HomeExperience({ aboutPortraitImageUrl }: { aboutPortraitImageUr
             <Image src={media.landscape} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" style={{ objectFit: "cover" }} />
             <div>
               <h3>Explore coaching.</h3>
-              <p>Understand the approach, the conversations and the areas you may want to explore with John.</p>
+              <p>Explore the approach and decide whether a conversation feels useful.</p>
               <span className="plf-card-link">Explore coaching <ArrowUpRight size={17} /></span>
             </div>
           </Link>
           <Link className="plf-card" href="/contact#booking">
             <Image src={media.dusk} alt="" fill sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" style={{ objectFit: "cover" }} />
             <div>
-              <h3>Talk with John.</h3>
-              <p>Start with what is happening now. You do not need to arrive with a polished plan.</p>
+              <h3>Start a conversation.</h3>
+              <p>Start with what is on your mind. You do not need a polished plan.</p>
               <span className="plf-card-link">Request a conversation <ArrowUpRight size={17} /></span>
             </div>
           </Link>
@@ -348,14 +348,14 @@ export function HomeExperience({ aboutPortraitImageUrl }: { aboutPortraitImageUr
 
       <section className="plf-about plf-pad" aria-labelledby="plf-about-title">
         <figure className="plf-about-photo plf-reveal">
-          <Image ref={founderImageRef} src={aboutPortraitImageUrl || media.portrait} alt="John England outdoors in Queensland" width={1200} height={1600} sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" quality={75} style={{ width: "100%", height: "auto" }} />
-          <figcaption>John England · Queensland, Australia</figcaption>
+          <Image ref={founderImageRef} src={aboutPortraitImageUrl || media.portrait} alt="Illustrative landscape artwork" width={1200} height={1600} sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" quality={75} style={{ width: "100%", height: "auto" }} />
+          <figcaption>Alex Morgan · fictional demo profile</figcaption>
         </figure>
         <div className="plf-about-copy plf-reveal">
           <h2 id="plf-about-title">A space to<br /><em>be real.</em></h2>
-          <p>Purpose, presence and responsibility. The Primal Recalibration creates room to look at the patterns shaping your choices and reconnect with the values you want your life to reflect.</p>
-          <p>You do not need a perfect plan before starting. A first conversation is simply a chance to talk through where you are and what you would like to change.</p>
-          <Link className="plf-button plf-button-light" href="/about">Meet John <ArrowUpRight size={17} /></Link>
+          <p>Northline Coaching Studio is a fictional coaching practice focused on clarity, perspective and practical next steps.</p>
+          <p>The sample profile and business information on this site are fictional and are provided to demonstrate the website experience.</p>
+          <Link className="plf-button plf-button-light" href="/about">About the studio <ArrowUpRight size={17} /></Link>
         </div>
       </section>
 

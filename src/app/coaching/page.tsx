@@ -5,11 +5,11 @@ import { PageHero, EditorialCTA } from '@/components/editorial';
 import { JsonLd } from '@/components/structured-data';
 import { absoluteUrl, createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
-const landscape = 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg';
+const landscape = '/demo-landscape.svg';
 
 export const metadata: Metadata = createPageMetadata({
-  title: 'Coaching for Men with John England',
-  description: 'Explore coaching conversations with John England. Learn what to expect and how to take a first step. Online conversations are available across Australia.',
+  title: 'Personal Coaching | Northline Coaching Studio',
+  description: 'Explore the sample coaching approach, what a first conversation can cover and how to take a next step.',
   path: '/coaching',
 });
 
@@ -19,8 +19,8 @@ const coachingFaqs = [
     answer: 'You can talk through what is happening now, what matters to you and what you would like to do next. The first conversation is also a chance to ask questions and decide whether coaching feels useful.',
   },
   {
-    question: 'Can I speak with John online?',
-    answer: 'Yes. Online conversations are available across Australia. You can mention your preference when you contact John.',
+    question: 'Can I speak with Alex online?',
+    answer: 'The sample business concept is online-first. You can include your preferred format in the enquiry form.',
   },
   {
     question: 'Do I need to have a plan before I begin?',
@@ -28,7 +28,7 @@ const coachingFaqs = [
   },
   {
     question: 'Does sending a booking request confirm an appointment?',
-    answer: 'No. Your selected date and time are a request. John reviews it and contacts you directly to confirm the conversation.',
+    answer: 'No. Your selected date and time are a request. The site administrator reviews the request and follows up to confirm the conversation.',
   },
 ];
 
@@ -36,8 +36,8 @@ export default function CoachingPage() {
   return (
     <main className="editorial-page">
       <JsonLd data={createWebPageSchema({
-        name: "Coaching for Men with John England",
-        description: "Purposeful coaching conversations for men. Online conversations are available across Australia.",
+        name: "Personal Coaching | Northline Coaching Studio",
+        description: "A fictional coaching studio concept focused on clarity, perspective and practical next steps.",
         path: "/coaching",
         mainEntity: {
           "@type": "Service",
@@ -47,8 +47,7 @@ export default function CoachingPage() {
           description: "A conversation to explore current circumstances, priorities and a practical next step.",
           provider: { "@id": absoluteUrl("/#organization") },
           areaServed: [
-            { "@type": "AdministrativeArea", name: "Queensland" },
-            { "@type": "Country", name: "Australia" },
+            { "@type": "VirtualLocation", url: absoluteUrl("/contact") },
           ],
         },
       })} />
@@ -87,7 +86,7 @@ export default function CoachingPage() {
           <div className="coaching-process-grid">
             <article><span>01</span><h3>Start with a conversation.</h3><p>Share what has brought you here, ask questions and get a clearer sense of whether coaching feels like a useful fit.</p></article>
             <article><span>02</span><h3>Make space to understand.</h3><p>If you decide to continue, explore the patterns, responsibilities and priorities shaping your current situation.</p></article>
-            <article><span>03</span><h3>Choose a next step.</h3><p>Identify a practical direction to work towards. The format and focus can be discussed with John based on your circumstances.</p></article>
+            <article><span>03</span><h3>Choose a next step.</h3><p>Identify a practical direction to work towards. The format and focus can be discussed based on your circumstances.</p></article>
           </div>
         </div>
       </section>
@@ -105,7 +104,7 @@ export default function CoachingPage() {
         <div className="booking-faq-inner">
           <div className="booking-faq-intro">
             <h2>Questions about<br /><em>coaching.</em></h2>
-            <p>Clear answers about starting a conversation with John.</p>
+            <p>Clear answers about the sample coaching process.</p>
           </div>
           <div className="booking-faq-list">
             {coachingFaqs.map((item) => (
@@ -119,7 +118,7 @@ export default function CoachingPage() {
       </section>
       <EditorialCTA
         title={<>Start with a<br /><em>conversation.</em></>}
-        description="Tell John a little about what brings you here. You can decide what to explore from there."
+        description="Share a little about what brings you here. The site administrator can follow up about the next step."
       />
     </main>
   );

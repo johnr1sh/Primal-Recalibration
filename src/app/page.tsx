@@ -8,8 +8,8 @@ import { JsonLd } from '@/components/structured-data';
 import { absoluteUrl, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
 export const metadata = createPageMetadata({
-  title: 'Coaching Conversations for Men',
-  description: 'Purposeful coaching conversations for men with John England. Explore coaching, upcoming events and reflections on purpose, responsibility and direction.',
+  title: 'Personal Coaching & Direction',
+  description: 'A fictional coaching studio demo with practical conversations about clarity, priorities and deliberate next steps.',
   path: '/',
 });
 
@@ -24,12 +24,12 @@ export default async function HomePage() {
   return (
     <main className="home-page">
       <JsonLd data={createWebPageSchema({
-        name: 'The Primal Recalibration | Coaching Conversations for Men',
-        description: 'Purposeful coaching conversations for men with John England, with online conversations available across Australia.',
+        name: 'Northline Coaching Studio | Personal Coaching & Direction',
+        description: 'A fictional coaching studio demo exploring clarity, priorities and practical next steps.',
         path: '/',
         mainEntity: { '@id': absoluteUrl('/#organization') },
       })} />
-      <HomeExperience aboutPortraitImageUrl={aboutPage?.portrait_image_url || 'https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg'} />
+      <HomeExperience aboutPortraitImageUrl={aboutPage?.portrait_image_url || '/demo-portrait.svg'} />
 
       {events.length > 0 && (
         <section className="home-content-section home-content-events">
@@ -52,7 +52,7 @@ export default async function HomePage() {
             <div className="home-content-heading">
               <EditorialSectionHeading
                 title="Current ways to begin"
-                description="Explore the options currently available through The Primal Recalibration."
+                description="Explore sample ways to begin with Northline Coaching Studio."
               />
               <Link className="reference-text-link" href="/specials">View offers <ArrowUpRight size={16} /></Link>
             </div>
@@ -78,7 +78,7 @@ export default async function HomePage() {
 
       <EditorialCTA
         title={<>Your next step<br /><em>starts with a conversation.</em></>}
-        description="Talk with John about where you are, what matters and what you would like to change."
+        description="Explore a practical next step with Northline Coaching Studio."
         href="/contact#booking"
         label="Request a conversation"
         secondaryHref="/coaching"

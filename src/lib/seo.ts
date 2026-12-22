@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-const DEFAULT_SITE_URL = 'https://theprimalrecalibration.com.au';
+const DEFAULT_SITE_URL = 'https://primal-recalibration.johnrish.site';
 
 function resolveSiteUrl() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || DEFAULT_SITE_URL;
@@ -8,19 +8,19 @@ function resolveSiteUrl() {
     const parsed = new URL(configured);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.origin;
   } catch {
-    // Keep metadata, canonical URLs and sitemaps on the verified production origin.
+    // Keep metadata and sitemap URLs on the configured demo origin.
   }
   return DEFAULT_SITE_URL;
 }
 
 export const SITE_URL = resolveSiteUrl();
-export const SITE_NAME = 'The Primal Recalibration';
+export const SITE_NAME = 'Northline Coaching Studio';
 export const SITE_DESCRIPTION =
-  'Purposeful coaching conversations for men with John England. Explore coaching, upcoming events and reflections on purpose, responsibility and direction.';
-export const SITE_LOGO_URL = 'https://theprimalrecalibration.com.au/_assets/media/bca0429a65c6fed37f9e3ed2399af1d5.png';
-export const SITE_SOCIAL_IMAGE_URL = 'https://theprimalrecalibration.com.au/_assets/media/7abb7f7039c399a096d02814d36706be.jpg';
-export const JOHN_ENGLAND_URL = 'https://theprimalrecalibration.com.au/about';
-export const JOHN_ENGLAND_IMAGE_URL = 'https://theprimalrecalibration.com.au/_assets/media/315e81e4c3dc2b8e2908946c90d4514e.jpg';
+  'A fictional coaching studio website demo exploring practical conversations about clarity, priorities and deliberate next steps.';
+export const SITE_LOGO_URL = `${SITE_URL}/demo-mark.svg`;
+export const SITE_SOCIAL_IMAGE_URL = `${SITE_URL}/demo-landscape.svg`;
+export const SITE_COACH_URL = `${SITE_URL}/about`;
+export const SITE_COACH_IMAGE_URL = `${SITE_URL}/demo-portrait.svg`;
 
 export function absoluteUrl(path = '/') {
   return new URL(path.startsWith('/') ? path : '/' + path, SITE_URL).toString();
@@ -52,7 +52,7 @@ export function createPageMetadata({
         type: 'article' as const,
         url: canonical,
         siteName: SITE_NAME,
-        locale: 'en_AU',
+        locale: 'en',
         title,
         description,
         images: [socialImage],
@@ -63,7 +63,7 @@ export function createPageMetadata({
         type: 'website' as const,
         url: canonical,
         siteName: SITE_NAME,
-        locale: 'en_AU',
+        locale: 'en',
         title,
         description,
         images: [socialImage],
@@ -103,7 +103,7 @@ export function createWebPageSchema({
     url: absoluteUrl(path),
     name,
     description,
-    inLanguage: 'en-AU',
+    inLanguage: 'en',
     isPartOf: { '@id': absoluteUrl('/#website') },
     about: { '@id': absoluteUrl('/#organization') },
     ...(mainEntity ? { mainEntity } : {}),

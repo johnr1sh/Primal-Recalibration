@@ -8,7 +8,7 @@ import { cleanMultilineText, cleanText } from "@/lib/input";
 type FormMode = "booking" | "message";
 
 function getBrisbaneDate(){
-  const parts=new Intl.DateTimeFormat("en-AU",{timeZone:"Australia/Brisbane",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const parts=new Intl.DateTimeFormat("en-AU",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const part=(type:string)=>parts.find(item=>item.type===type)?.value||"";
   return part("year")+"-"+part("month")+"-"+part("day");
 }
@@ -88,15 +88,15 @@ export function ContactForm(){
         enquiry_type:mode==="booking"?"booking":"message",
         preferred_at:preferredAt,
         booking_status:mode==="booking"?"pending":null,
-        timezone:"Australia/Brisbane"
+        timezone:"UTC"
       });
       if(error)throw error;
       form.reset();
       setSent(true);
       window.dispatchEvent(new CustomEvent("primal-analytics-event",{detail:{eventName:mode==="booking"?"booking_request_submitted":"contact_message_submitted"}}));
       setNotice(mode==="booking"
-        ?"Your request has been sent. John will review your preferred time and contact you to confirm the conversation."
-        :"Your message has been sent. John will get back to you as soon as he can.");
+        ?"Your request has been sent. Alex will review your preferred time and contact you to confirm the conversation."
+        :"Your message has been sent. Alex will get back to you as soon as he can.");
     }catch{
       setNotice("Your request could not be sent. Please check your connection and try again.");
     }finally{
@@ -104,10 +104,10 @@ export function ContactForm(){
     }
   }
 
-  return <form className="contact-form" onFocusCapture={(event)=>{if(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement)trackStart();}} onSubmit={submit} aria-label="Contact John">
+  return <form className="contact-form" onFocusCapture={(event)=>{if(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement)trackStart();}} onSubmit={submit} aria-label="Contact Alex">
     {sent&&<div className="form-success" role="status" aria-live="polite"><CheckCircle2 size={22}/><p>{notice}</p></div>}
 
-    <div className="contact-form-switch" role="group" aria-label="Choose how to contact John">
+    <div className="contact-form-switch" role="group" aria-label="Choose how to contact Alex">
       <button type="button" className={mode==="booking"?"active":""} aria-pressed={mode==="booking"} onClick={()=>{setMode("booking");setNotice("");setSent(false);}}>
         <CalendarDays size={17}/><span>Request a conversation</span>
       </button>
@@ -119,7 +119,7 @@ export function ContactForm(){
     <div className="contact-form-intro">
       <h3>{mode==="booking"?"Choose a time that suits you.":"What would you like to ask?"}</h3>
       <p>{mode==="booking"
-        ?"Send a preferred date and time. John will contact you to confirm the conversation."
+        ?"Send a preferred date and time. Alex will contact you to confirm the conversation."
         :"Send a note without choosing a date. You do not need to have everything worked out first."}</p>
     </div>
 
@@ -134,7 +134,7 @@ export function ContactForm(){
         <label>Preferred date<input name="preferred_date" type="date" required min={minimumDate}/></label>
         <label>Preferred time<input name="preferred_time" type="time" required aria-describedby="booking-time-zone"/></label>
       </div>
-      <p className="form-privacy" id="booking-time-zone">Please choose a time in Queensland local time (AEST, UTC+10). Your appointment is not confirmed until John contacts you.</p>
+      <p className="form-privacy" id="booking-time-zone">Please choose a time in UTC. Your appointment is not confirmed until Alex contacts you.</p>
     </>}
 
     <label>{mode==="booking"?"What would you like to talk about?":"Your question"}

@@ -8,7 +8,7 @@ import './globals.css';
 import './reference-ui.css';
 import './chatbot.css';
 
-const brandTitle = 'Coaching Conversations for Men | John England';
+const brandTitle = 'Northline Coaching Studio | Personal Coaching';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

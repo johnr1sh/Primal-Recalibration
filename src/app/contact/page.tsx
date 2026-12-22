@@ -6,23 +6,23 @@ import { JsonLd } from '@/components/structured-data';
 import { createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
 export const metadata: Metadata = createPageMetadata({
-  title: 'Contact John England',
-  description: 'Request a conversation with John England. Ask a question or suggest a preferred time; booking requests are reviewed and confirmed directly.',
+  title: 'Contact Alex Morgan',
+  description: 'Send a sample enquiry or request a conversation. Submissions are requests and are not automatically confirmed.',
   path: '/contact',
 });
 
 const bookingFaqs = [
-  { question: 'Is my selected time automatically confirmed?', answer: 'No. This form sends a booking request. John will review your preferred date and time and contact you directly to confirm the conversation.' },
-  { question: 'Can I request an online conversation?', answer: 'Yes. Online conversations are available across Australia. You can mention your preference in the form.' },
+  { question: 'Is my selected time automatically confirmed?', answer: 'No. This form sends a booking request. The site administrator will review your preferred date and time and follow up.' },
+  { question: 'Can I request an online conversation?', answer: 'Yes. The sample business concept is online-first. You can mention your preference in the form.' },
   { question: 'What should I include in my message?', answer: 'A short note about what you would like to discuss is enough. You do not need to have everything figured out before getting in touch.' },
   { question: 'What if I am not ready to book?', answer: 'Choose Ask a question in the form instead. You can send a general enquiry without selecting a date or time.' },
-  { question: 'Which time zone should I use?', answer: 'Please select your preferred time in Queensland local time (AEST, UTC+10). Queensland does not change clocks for daylight saving.' },
+  { question: 'Which time zone should I use?', answer: 'Please select your preferred time in UTC. online does not change clocks for daylight saving.' },
 ];
 
 export default function ContactPage() {
   return (
     <main className="editorial-page">
-      <JsonLd data={createWebPageSchema({name:"Contact John England",description:"Request a coaching conversation or ask a question. Booking requests are reviewed and confirmed directly.",path:"/contact",type:"ContactPage"})} />
+      <JsonLd data={createWebPageSchema({name:"Contact Alex Morgan",description:"Request a coaching conversation or ask a question. Booking requests are reviewed and confirmed directly.",path:"/contact",type:"ContactPage"})} />
       <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"Contact",path:"/contact"}])} />
       <JsonLd data={{
         "@context":"https://schema.org",
@@ -35,15 +35,15 @@ export default function ContactPage() {
       }} />
       <PageHero
         title={<>Make the first<br /><em>move.</em></>}
-        description="Request a conversation with John. Choose a time that suits you and he will get back to you to confirm the details."
-        image="https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg"
+        description="Send a sample enquiry or request a preferred time. The site administrator reviews submissions and follows up."
+        image="/demo-studio.svg"
       />
       <section className="booking-section" id="booking">
         <div className="booking-section-inner">
           <div className="booking-copy">
             <h2>Start where<br /><em>you are.</em></h2>
-            <p>This is a request, not an automatically confirmed appointment. John will review your preferred time and contact you directly to confirm.</p>
-            <p>Online conversations are available across Australia.</p>
+            <p>This is a request, not an automatically confirmed appointment. Alex will review your preferred time and contact you directly to confirm.</p>
+            <p>The sample business concept is online-first.</p>
             <div className="booking-note"><span>Before you send</span><p>A short note is enough. Please avoid including sensitive personal or medical information.</p></div>
           </div>
           <ContactForm />

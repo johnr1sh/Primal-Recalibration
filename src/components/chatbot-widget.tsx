@@ -35,7 +35,7 @@ type SpeechWindow = Window & {
 };
 
 const assistantOrbit = '/assistant-orbit.gif';
-const CHAT_MEMORY_KEY = 'primal-recalibration-chat-v1';
+const CHAT_MEMORY_KEY = 'northline-demo-chat-v1';
 const MAX_SAVED_MESSAGES = 30;
 
 function renderMessageText(value: string, onNavigate: () => void) {
@@ -49,7 +49,7 @@ function renderMessageText(value: string, onNavigate: () => void) {
 }
 
 const starters = [
-  'What is The Primal Recalibration?',
+  'What is this website demo?',
   'How do I request a conversation?',
   'Are online conversations available?',
 ];
@@ -57,7 +57,7 @@ const starters = [
 const welcomeMessage: ChatMessage = {
   id: 0,
   role: 'model',
-  text: 'Hi. Welcome to The Primal Recalibration. What would you like to explore today?',
+  text: 'Hi. Welcome to Northline Coaching Studio. What would you like to explore today?',
 };
 
 export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }) {
@@ -122,13 +122,13 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
       .then((result) => {
         if (!active) return;
         setReady(result.ready === true);
-        setOnlineNotice(result.ready ? '' : 'The AI receptionist is being connected. You can still request a conversation with John using Book.');
+        setOnlineNotice(result.ready ? '' : 'The website assistant is being connected. You can still send an enquiry using the contact form.');
         setStatusChecked(true);
       })
       .catch(() => {
         if (!active) return;
         setReady(false);
-        setOnlineNotice('The assistant is temporarily unavailable. Please use Book to contact John.');
+        setOnlineNotice('The assistant is temporarily unavailable. Please use the contact form to send an enquiry.');
         setStatusChecked(true);
       });
     return () => { active = false; };
@@ -197,7 +197,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
       setMessages([...nextMessages, {
         id: ++messageCounter.current,
         role: 'model',
-        text: 'The AI receptionist is not connected just yet. You can still reach John directly: use the Book button above to request a conversation, and John will follow up to confirm the details.',
+        text: 'The AI receptionist is not connected just yet. You can still reach Alex directly: use the Book button above to request a conversation, and Alex will follow up to confirm the details.',
       }]);
       return;
     }
@@ -221,12 +221,12 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
         const explanation = payload.error === 'RATE_LIMITED'
           ? 'There have been several requests in a short time. Please wait a moment and try again.'
           : payload.error === 'SERVICE_BUSY'
-            ? 'The assistant is receiving a lot of requests right now. Please try again in a moment, or use Book to send John a conversation request.'
+            ? 'The assistant is receiving a lot of requests right now. Please try again in a moment, or use Book to send Alex a conversation request.'
             : payload.error === 'MODEL_UNAVAILABLE'
-              ? 'The assistant is updating its connection. Please try again shortly, or use Book to contact John.'
+              ? 'The assistant is updating its connection. Please try again shortly, or use Book to contact Alex.'
               : payload.error === 'NOT_CONFIGURED'
-                ? 'The AI receptionist is being connected. Please use Book to send John a conversation request for now.'
-                : 'I could not get a response just now. Please try again, or use Book to contact John directly.';
+                ? 'The AI receptionist is being connected. Please use Book to send Alex a conversation request for now.'
+                : 'I could not get a response just now. Please try again, or use Book to contact Alex directly.';
         setMessages([...nextMessages, {
           id: ++messageCounter.current,
           role: 'model',
@@ -243,7 +243,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
       setMessages([...nextMessages, {
         id: ++messageCounter.current,
         role: 'model',
-        text: 'I could not connect just now. Please check your connection and try again, or use Book to contact John directly.',
+        text: 'I could not connect just now. Please check your connection and try again, or use Book to contact Alex directly.',
       }]);
     } finally {
       setBusy(false);
@@ -313,7 +313,7 @@ export function ChatbotWidget({ initialOpen = false }: { initialOpen?: boolean }
           <header className="pc-head">
             <img className="pc-avatar-art" src={assistantOrbit} alt="" aria-hidden="true" />
             <div className="pc-title">
-              <b>Primal · The Primal Recalibration</b>
+              <b>Primal · Northline Coaching Studio</b>
               <small>
                 <span className={ready ? 'pc-dot' : 'pc-dot pc-dot-off'} />
                 {statusChecked ? (ready ? 'AI assistant available' : 'Assistant temporarily offline') : 'Connecting…'}

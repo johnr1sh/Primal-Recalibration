@@ -44,14 +44,14 @@ export function AnalyticsPanel() {
         .select('id,visitor_id,session_id,event_name,page_path,referrer_domain,utm_source,utm_medium,utm_campaign,device_type,created_at,element_label,content_slug,engagement_seconds,scroll_depth,language')
         .gte('created_at', since).order('created_at', { ascending: false }).limit(20000);
       if (queryError) {
-        console.error('[Primal analytics] Failed to load events:', queryError);
+        console.error('[Demo analytics] Failed to load events:', queryError);
         setError('Analytics could not be loaded. Check your admin session and database connection, then refresh.');
         setRows([]);
         return;
       }
       setRows((data || []) as EventRow[]);
     } catch (caught) {
-      console.error('[Primal analytics] Unexpected analytics error:', caught);
+      console.error('[Demo analytics] Unexpected analytics error:', caught);
       setError('Analytics could not be loaded. Check your connection, then try again.');
       setRows([]);
     } finally {
@@ -108,7 +108,7 @@ export function AnalyticsPanel() {
 
   function exportReport() {
     const lines: unknown[][] = [
-      ['Primal Recalibration - consent-based website analytics'],
+      ['Northline Coaching Studio Demo - consent-based website analytics'],
       ['Date range (days)', range], ['Page views', stats.pageViews],
       ['Unique pseudonymous visitors', stats.visitors], ['Sessions', stats.sessions],
       ['Returning visitors', stats.returningVisitors], ['Single-page session rate', percent(stats.singlePageRate)],
@@ -131,7 +131,7 @@ export function AnalyticsPanel() {
     const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a'); link.href = url;
-    link.download = 'primal-recalibration-analytics-' + new Date().toISOString().slice(0, 10) + '.csv';
+    link.download = 'northline-demo-analytics-' + new Date().toISOString().slice(0, 10) + '.csv';
     document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
   }
   const maxPage = Math.max(1, ...stats.pages.map((item) => item[1]));

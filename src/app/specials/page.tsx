@@ -5,11 +5,11 @@ import { PageHero, EditorialSectionHeading } from '@/components/editorial';
 import { JsonLd } from '@/components/structured-data';
 import { absoluteUrl, createBreadcrumbSchema, createPageMetadata, createWebPageSchema } from '@/lib/seo';
 
-const dusk = 'https://theprimalrecalibration.com.au/_assets/media/c34648cd9d4470b1b05eab46a5856c72.jpg';
+const dusk = '/demo-studio.svg';
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Current Offers',
-  description: 'Explore current offers from The Primal Recalibration. Review each available option and contact John to discuss your next step.',
+  description: 'Browse sample offers created to demonstrate the website's content management features.',
   path: '/specials',
 });
 
@@ -17,7 +17,7 @@ export default async function SpecialsPage() {
   const entries = await getEntries('special', 30);
   return (
     <main className="editorial-page">
-      <JsonLd data={createWebPageSchema({name:"Available Offers",description:"Explore current offers from The Primal Recalibration.",path:"/specials",type:"CollectionPage",mainEntity:{
+      <JsonLd data={createWebPageSchema({name:"Available Offers",description:"Browse fictional sample offers published for this website demonstration.",path:"/specials",type:"CollectionPage",mainEntity:{
         "@type":"ItemList",
         "itemListElement":entries.map((entry,index)=>({
           "@type":"ListItem",
@@ -28,7 +28,7 @@ export default async function SpecialsPage() {
       <JsonLd data={createBreadcrumbSchema([{name:"Home",path:"/"},{name:"Offers",path:"/specials"}])} />
       <PageHero
         title={<>Ways to<br /><em>begin.</em></>}
-        description="See the current ways to work with The Primal Recalibration."
+        description="See the current ways to work with Northline Coaching Studio."
         image={dusk}
       />
       <section className="editorial-listing editorial-listing-paper">

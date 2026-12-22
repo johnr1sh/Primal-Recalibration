@@ -21,7 +21,7 @@ export function ArticleActions({ title }: { title: string }) {
     const url = window.location.href;
     if (navigator.share) {
       try {
-        await navigator.share({ title, text: 'Read this from The Primal Recalibration.', url });
+        await navigator.share({ title, text: 'Read this from Northline Coaching Studio.', url });
         setFeedback('Thanks for sharing');
         return;
       } catch (error) {

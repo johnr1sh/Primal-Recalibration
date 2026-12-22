@@ -1,60 +1,45 @@
-# The Primal Recalibration
+# Northline Coaching Studio Demo
 
-A responsive Next.js website with a Supabase-powered content manager and a Gemini-backed AI receptionist.
+A responsive Next.js website demonstration with a Supabase-powered content manager, booking-request workflow, Gemini-backed visitor assistant, private Sage admin assistant, consent-based analytics and system health checks.
+
+Northline Coaching Studio and Alex Morgan are fictional sample identities. Sample events, offers, articles and business details are illustrative only. Replace them with approved information before using this project for a real business.
 
 ## Local development
 
 1. Use Node.js 22 or later.
 2. Copy .env.example to .env.local.
-3. Add the Supabase URL and anon key.
+3. Add the Supabase URL and publishable/anon key.
 4. Add a Gemini API key from Google AI Studio as GEMINI_API_KEY.
 5. Run npm install, then npm run dev.
 6. Open http://localhost:3000.
 
-## AI receptionist
+## Application features
 
-The site-wide chat widget uses Google's official @google/genai SDK and keeps the API key on the server. The assistant is grounded in confirmed website information and does not invent programme details, prices, qualifications, availability, outcomes or testimonials.
+- Public pages for Home, About, Coaching, Events, Offers, Insights, Contact and Privacy.
+- Integrated booking-request and general enquiry forms.
+- Supabase-backed content management for events, offers and articles.
+- Private admin dashboard with booking and enquiry management, calendar, media uploads, PDF resources and About page editor.
+- Gemini-powered visitor assistant and private Sage assistant with approval controls.
+- Consent-based first-party analytics and System Health page.
+- Page metadata, structured data, sitemap, robots rules and llms.txt.
 
-Add GEMINI_API_KEY to Vercel Project Settings → Environment Variables for Production (and Preview/Development as needed). Do not use a NEXT_PUBLIC_ name for the key.
-
-The booking form creates a request, not an automatically confirmed appointment. It records the preferred time in Queensland time. The admin workspace lets the owner confirm, decline or complete requests, and the database prevents two confirmed requests from occupying the same exact time. The owner must still contact the visitor. No calendar sync or automatic availability schedule is configured.
-
-Microphone input uses browser speech recognition where supported. It transcribes speech into the message field; it is not a live audio call.
+A booking form submission is a request, not an automatically confirmed appointment. The site administrator must review and follow up. The sample business profile and content are not real services, testimonials, qualifications or guarantees.
 
 ## Supabase setup
 
 1. Create a Supabase project.
 2. Run supabase/schema.sql for the base schema.
 3. Apply the migrations in supabase/migrations in timestamp order.
-4. Create the owner's user account in Supabase Authentication.
+4. Create an administrator account in Supabase Authentication.
 5. Add that user's UUID to public.site_admins.
-6. Add environment variables to local development and Vercel.
+6. Add the required environment variables to local development and Vercel.
 
-The admin workspace is at /admin. It includes an overview, booking requests, visitor messages, event/offer/article management, image and PDF attachments, and an editable About page with a downloadable PDF. Supabase Row Level Security protects admin actions. The site-media bucket is public for serving website images and PDFs; only site administrators can upload or remove objects.
+The site-media bucket serves public website media. Keep upload and delete access restricted to site administrators.
 
-## Website structure
+## Deployment
 
-Home, About, Coaching, Events, Specials, Insights and Contact. Published content entries receive SEO-friendly URLs and are included in the sitemap.
-
-## Launch checklist
-
-- Review all draft copy with the owner.
-- Replace temporary photography with owner-approved/licensed imagery.
-- Confirm the founder bio, coaching details, contact channels, offers and event details.
-- Verify GEMINI_API_KEY in Vercel before advertising the AI receptionist as active.
-- Set NEXT_PUBLIC_SITE_URL to the live domain.
-- Verify the domain in Google Search Console and submit /sitemap.xml.
-- Test enquiry handling, mobile layouts, page indexing and Core Web Vitals.
-
+Set NEXT_PUBLIC_SITE_URL to the actual deployment origin. Verify Supabase, Gemini, authentication, booking requests, content publishing, storage permissions and analytics consent before using the site with real visitors.
 
 ## AI coding agents
 
-Repository-wide instructions for compatible coding agents are in [AGENTS.md](AGENTS.md). GitHub Copilot also receives the matching guidance from [.github/copilot-instructions.md](.github/copilot-instructions.md).
-
-The official [Base44 agent skills](https://github.com/base44/skills) can be installed when a task actually involves Base44:
-
-```bash
-npx skills add base44/skills
-```
-
-This repository is currently a Next.js + Supabase + Gemini project, not a Base44 app. The agent instructions deliberately prevent Base44-specific guidance from changing the existing architecture unless that is explicitly requested.
+Repository-wide instructions for compatible coding agents are in AGENTS.md. GitHub Copilot also receives matching guidance from .github/copilot-instructions.md.
