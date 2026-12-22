@@ -9,7 +9,7 @@ const landscape = '/demo-studio.svg';
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Upcoming Events & Experiences',
-  description: 'Browse sample events and experiences created to demonstrate the website's content management features.',
+  description: "Browse sample events and experiences created to demonstrate the website’s content management features.",
   path: '/events',
 });
 

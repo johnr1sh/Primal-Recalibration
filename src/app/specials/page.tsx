@@ -9,7 +9,7 @@ const dusk = '/demo-studio.svg';
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Current Offers',
-  description: 'Browse sample offers created to demonstrate the website's content management features.',
+  description: "Browse sample offers created to demonstrate the website’s content management features.",
   path: '/specials',
 });
 
