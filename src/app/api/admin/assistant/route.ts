@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { GoogleGenAI, Type, FunctionCallingConfigMode } from '@google/genai';
+import { Type } from '@google/genai';
 import type { FunctionDeclaration } from '@google/genai';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -10,7 +10,10 @@ type Db=NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>;
 type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'};
 type TaskContext={id:string;userId:string};
 type AdminContext={supabase:Db;userId:string};
-const windows=new Map<string,{count:number;startedAt:number}>();
+const GEMINI_ENDPOINT='https://generativelanguage.googleapis.com/v1beta/interactions';
+const GEMINI_MODEL=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash';
+const MAX_AGENT_TURNS=6;
+const MAX_TOOL_CALLS=8;
 
 function json(body:Record<string,unknown>,status=200){return NextResponse.json(body,{status,headers:{'Cache-Control':'no-store, max-age=0'}});}
 async function requireAdmin():Promise<AdminContext|NextResponse>{
@@ -19,11 +22,76 @@ async function requireAdmin():Promise<AdminContext|NextResponse>{
   const {data:allowed,error:permissionError}=await supabase.rpc('is_site_admin');if(permissionError||allowed!==true)return json({error:'You do not have permission to use Sage AI.'},403);
   return {supabase,userId:userData.user.id};
 }
-function allowRequest(id:string){const now=Date.now(),current=windows.get(id);if(!current||now-current.startedAt>=60000){windows.set(id,{count:1,startedAt:now});return true;}if(current.count>=16)return false;current.count+=1;return true;}
+async function allowRequest(db:Db,id:string){const since=new Date(Date.now()-60_000).toISOString();const {count,error}=await db.from('admin_ai_messages').select('id',{count:'exact',head:true}).eq('user_id',id).eq('role','user').gte('created_at',since);return !error&&(count??0)<12;}
 function record(value:unknown):value is Record<string,unknown>{return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
 function str(value:unknown,max=500){return typeof value==='string'?value.trim().slice(0,max):'';}
 function slugify(value:string){return value.toLowerCase().trim().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,120);}
 function validIso(value:string){return value.length<=40&&Number.isFinite(new Date(value).getTime())&&/^\d{4}-\d{2}-\d{2}T/.test(value);}
+
+function containsLikelyPersonalData(value:string){
+  return /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/i.test(value)
+    || /(?:\\+?63|0)9\\d{9}\\b/.test(value)
+    || /(?:\\+?61\\s?4\\d{2}|04\\d{2})[\\s-]?\\d{3}[\\s-]?\\d{3}\\b/.test(value);
+}
+function redactContactDetails(value:string){
+  return value.replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi,'[redacted email]')
+    .replace(/(?:\\+?63|0)9\\d{9}\\b/g,'[redacted phone]')
+    .replace(/(?:\\+?61\\s?4\\d{2}|04\\d{2})[\\s-]?\\d{3}[\\s-]?\\d{3}\\b/g,'[redacted phone]');
+}
+function sanitizeForModel(value:unknown):unknown{
+  if(Array.isArray(value))return value.map(sanitizeForModel);
+  if(!record(value))return value;
+  const safe:Record<string,unknown>={};
+  for(const [key,item] of Object.entries(value)){
+    if(['email','phone','name','note','admin_note','contact_details'].includes(key.toLowerCase()))continue;
+    if(key==='message'&&!(value.ok===false&&typeof item==='string'))continue;
+    if(key==='summary'&&value.approvalRequired===true)continue;
+    safe[key]=typeof item==='string'?redactContactDetails(item):sanitizeForModel(item);
+  }
+  return safe;
+}
+function parseToolArguments(value:unknown):Record<string,unknown>{
+  if(typeof value==='string'){try{const parsed:unknown=JSON.parse(value);return record(parsed)?parsed:{};}catch{return {};}}
+  return record(value)?value:{};
+}
+function makeFunctionResult(name:string,callId:string,result:unknown):Record<string,unknown>{
+  return {type:'function_result',name,call_id:callId,result};
+}
+function extractInteractionText(response:Record<string,unknown>):string{
+  if(typeof response.output_text==='string'&&response.output_text.trim())return response.output_text.trim();
+  const steps=Array.isArray(response.steps)?response.steps:[];
+  for(let index=steps.length-1;index>=0;index--){
+    const step=steps[index];
+    if(!record(step)||step.type!=='model_output'||!Array.isArray(step.content))continue;
+    const output=step.content.filter(part=>record(part)&&part.type==='text'&&typeof part.text==='string')
+      .map(part=>(part as {text:string}).text).join('\\n').trim();
+    if(output)return output;
+  }
+  return '';
+}
+async function callGemini(history:Record<string,unknown>[],tools:FunctionDeclaration[]):Promise<Record<string,unknown>>{
+  const apiKey=process.env.GEMINI_API_KEY;
+  if(!apiKey)throw new Error('GEMINI_API_KEY is not configured.');
+  const response=await fetch(GEMINI_ENDPOINT,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
+    body:JSON.stringify({
+      model:GEMINI_MODEL,input:history,store:false,system_instruction:systemInstruction,
+      generation_config:{thinking_level:'low',max_output_tokens:1_200},
+      tools:tools.map(tool=>({type:'function',name:tool.name,description:tool.description,parameters:tool.parameters}))
+    }),
+    cache:'no-store',signal:AbortSignal.timeout(30_000)
+  });
+  if(!response.ok){
+    const message=response.status===429?'Gemini has reached its current free-tier request limit. Please try again later.'
+      :response.status===503?'Gemini is temporarily busy. Please try again shortly.'
+      :'The assistant could not reach Gemini. Check the server API key and model configuration.';
+    throw new Error(message);
+  }
+  const data:unknown=await response.json();
+  if(!record(data))throw new Error('Gemini returned an unreadable response.');
+  return data;
+}
 function makeActivity(label:string,detail:string,status:'completed'|'failed'='completed'):Activity{return{id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),label,detail,status};}
 
 function explicitWrite(
@@ -187,10 +255,11 @@ function stableJson(value:unknown):string{
 }
 
 function requiresApproval(tool:string){
-  return ['update_booking_status','update_message_status','update_content_entry','set_content_visibility'].includes(tool);
+  return ['update_booking_status','update_message_status','create_content_draft','update_content_entry','set_content_visibility'].includes(tool);
 }
 
 async function approvalSummary(db:Db,tool:string,args:Record<string,unknown>){
+  if(tool==='create_content_draft')return 'Create unpublished draft: '+str(args.title,160)+' · It will remain private until separately published.';
   if(tool==='update_booking_status'){
     const id=str(args.booking_id,80);
     const {data,error}=await db.from('contact_enquiries').select('name,preferred_at,booking_status')
@@ -414,13 +483,18 @@ export async function DELETE(){
   return json({cleared:true});
 }
 export async function POST(request:Request){
-  const origin=request.headers.get('origin');if(origin&&origin!==new URL(request.url).origin)return json({error:'Forbidden request.'},403);
+  const origin=request.headers.get('origin');
+  const host=request.headers.get('x-forwarded-host')??request.headers.get('host');
+  if(!origin||!host)return json({error:'This request could not be verified.'},403);
+  try{if(new URL(origin).host!==host)return json({error:'This request could not be verified.'},403);}
+  catch{return json({error:'This request could not be verified.'},403);}
   const auth=await requireAdmin();if(auth instanceof NextResponse)return auth;
-  if(!allowRequest(auth.userId))return json({error:'Sage is receiving several requests. Please wait a moment and try again.'},429);
+  if(!await allowRequest(auth.supabase,auth.userId))return json({error:'Sage has reached the request limit for this account. Please wait a minute and try again.'},429);
   if(!process.env.GEMINI_API_KEY)return json({error:'The AI service is not configured. Ask the developer to check the Gemini API configuration.'},503);
   let payload:{message?:unknown;requestId?:unknown;resumeTaskId?:unknown};try{payload=await request.json() as {message?:unknown;requestId?:unknown;resumeTaskId?:unknown};}catch{return json({error:'The message could not be read.'},400);}
   const userMessage=str(payload.message,1500);if(!userMessage)return json({error:'Write a message for Sage first.'},400);
   if(typeof payload.message==='string'&&payload.message.length>1500)return json({error:'Messages must be 1,500 characters or fewer.'},400);
+  if(containsLikelyPersonalData(userMessage))return json({error:'Please remove email addresses and mobile numbers before asking Sage. Customer contact details stay in the admin dashboard and are not sent to Gemini.'},400);
   const requestId=str(payload.requestId,80);
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return json({error:'This request is missing a valid idempotency key. Refresh the admin workspace and try again.'},400);
   const resumeTaskId=str(payload.resumeTaskId,80);
@@ -447,11 +521,11 @@ export async function POST(request:Request){
     const completed=(previousSteps||[]).filter(step=>step.status==='completed');
     const incomplete=(previousSteps||[]).filter(step=>!['completed','skipped'].includes(step.status));
     const completedContext=completed.map(step=>JSON.stringify({
-      tool:step.tool_name,label:step.label,input:step.input,authoritativeResult:step.output
-    })).join('\n').slice(0,10000);
+      tool:step.tool_name,label:step.label,input:sanitizeForModel(step.input),authoritativeResult:sanitizeForModel(step.output)
+    })).join('\\n').slice(0,10000);
     const unfinishedContext=incomplete.map(step=>JSON.stringify({
-      tool:step.tool_name,label:step.label,input:step.input,status:step.status,error:step.error||null
-    })).join('\n').slice(0,6000);
+      tool:step.tool_name,label:step.label,input:sanitizeForModel(step.input),status:step.status,error:redactContactDetails(step.error||'')
+    })).join('\\n').slice(0,6000);
     recoveryContext=[
       'TASK RECOVERY CONTEXT',
       'Original admin request: '+existingTask.request_text,
@@ -500,44 +574,58 @@ export async function POST(request:Request){
       historyBudget=Math.max(0,historyBudget-content.length);
       return {...row,content};
     }).filter(row=>row.content.length>0).reverse();
-    const contents:any[]=boundedHistory.map((row,index)=>({
-      role:row.role==='model'?'model':'user',
-      parts:[{text:index===boundedHistory.length-1&&recoveryContext?row.content+'\n\n'+recoveryContext:row.content}]
+    const priorConversation=boundedHistory.slice(0,-1).slice(-12).map(row=>({role:row.role,content:redactContactDetails(row.content)}));
+    const workingHistory:Record<string,unknown>[]=boundedHistory.map(row=>({
+      type:row.role==='model'?'model_output':'user_input',
+      content:[{type:'text',text:redactContactDetails(row.content)}]
     }));
-    const priorConversation=boundedHistory.slice(0,-1).slice(-12).map(row=>({role:row.role,content:row.content}));
-    const ai=new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY,httpOptions:{retryOptions:{attempts:2,initialDelay:.5,maxDelay:1.5,expBase:2,jitter:.35,httpStatusCodes:[408,429,500,502,503,504,529]}}});
-    const configured=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash';
-    const fallback=configured==='gemini-3.5-flash-lite'?'gemini-3.8-flash':'gemini-3.5-flash-lite';
-    let answer='';let lastError:unknown=null;let toolCycleStarted=false;let executedToolCalls=0;
-    for(const model of [...new Set([configured,fallback])]){
-      try{
-        for(let turn=0;turn<6;turn++){
-          const response=await ai.models.generateContent({model,contents,config:{systemInstruction,temperature:.3,maxOutputTokens:1000,tools:[{functionDeclarations:declarations}],toolConfig:{functionCallingConfig:{mode:FunctionCallingConfigMode.AUTO}},httpOptions:{timeout:25000,retryOptions:{attempts:1,initialDelay:.25,maxDelay:.6,expBase:2,jitter:.25,httpStatusCodes:[408,429,500,502,503,504,529]}}}});
-          const parts=response.candidates?.[0]?.content?.parts||[];
-          const calls=parts.filter(part=>Boolean(part.functionCall));
-          if(!calls.length){answer=response.text?.trim()||'I checked the request, but I do not have a clear response yet. Please try asking another way.';break;}
-          toolCycleStarted=true;
-          // Gemini 3 requires the original thoughtSignature to accompany functionCall parts.
-          // Preserve the complete candidate Content object exactly as the SDK returned it.
-          const modelContent=response.candidates?.[0]?.content;
-          if(!modelContent)throw new Error('Gemini returned a function call without its model content.');
-          contents.push(modelContent);
-          const results=[];
-          for(const callPart of calls){
-            const call=callPart.functionCall,name=call?.name||'',args=record(call?.args)?call.args:{};
-            if(!name)throw new Error('Gemini returned a tool call without a function name.');
-            if(++executedToolCalls>8)throw new Error('Sage reached the safe limit of eight admin operations for one request. Ask it to continue with the remaining work.');
-            const outcome=await executeTool(auth.supabase,name,args,operationInstruction,priorConversation,task);
+    const readNames=new Set(['get_dashboard_overview','list_bookings','list_messages','list_content']);
+    const allowedNames=new Set(declarations.map(tool=>tool.name));
+    let answer='';
+    let executedToolCalls=0;
+    for(let turn=0;turn<MAX_AGENT_TURNS;turn++){
+      const response=await callGemini(workingHistory,declarations);
+      if(response.status==='failed')throw new Error('Gemini could not complete this request. Please try again.');
+      if(response.status==='incomplete')throw new Error('The response reached its output limit. Please ask a shorter or more specific question.');
+      const steps=Array.isArray(response.steps)?response.steps.filter(record):[];
+      workingHistory.push(...steps);
+      const calls=steps.filter(step=>step.type==='function_call');
+      if(!calls.length){
+        answer=extractInteractionText(response)||'I checked the request, but I do not have a clear response yet. Please try asking another way.';
+        break;
+      }
+      const writeCalls=calls.filter(step=>typeof step.name==='string'&&!readNames.has(step.name));
+      if(writeCalls.length>1){
+        for(const step of calls){
+          const name=typeof step.name==='string'?step.name:'';
+          const callId=typeof step.id==='string'?step.id:'';
+          if(!name||!callId)continue;
+          if(++executedToolCalls>MAX_TOOL_CALLS)throw new Error('Sage reached the safe limit of eight operations for one request. Ask it to continue with the remaining work.');
+          if(readNames.has(name)&&allowedNames.has(name)){
+            const outcome=await executeTool(auth.supabase,name,parseToolArguments(step.arguments),operationInstruction,priorConversation,task);
             activities.push(outcome.activity);
-            results.push({functionResponse:{name,response:{result:outcome.result},...(call?.id?{id:call.id}:{})}});
+            workingHistory.push(makeFunctionResult(name,callId,sanitizeForModel(outcome.result)));
+          }else{
+            workingHistory.push(makeFunctionResult(name,callId,{ok:false,error:'Only one write action can be prepared at a time. Ask for one change, approve it, then request the next change.'}));
           }
-          contents.push({role:'user',parts:results});
         }
-        if(answer)break;
-        answer='I completed the available checks. There are more steps than I can safely run in one request; tell me which part you want me to continue with.';break;
-      }catch(error){lastError=error;const detail=error instanceof Error?error.message:String(error);if(toolCycleStarted||!/404|NOT_FOUND|not found|unsupported model|429|RESOURCE_EXHAUSTED|408|500|502|503|504|529|UNAVAILABLE/i.test(detail))throw error;}
+        continue;
+      }
+      for(const step of calls){
+        const name=typeof step.name==='string'?step.name:'';
+        const callId=typeof step.id==='string'?step.id:'';
+        if(!name||!callId)continue;
+        if(++executedToolCalls>MAX_TOOL_CALLS)throw new Error('Sage reached the safe limit of eight operations for one request. Ask it to continue with the remaining work.');
+        if(!allowedNames.has(name)){
+          workingHistory.push(makeFunctionResult(name,callId,{ok:false,error:'This tool is not available.'}));
+          continue;
+        }
+        const outcome=await executeTool(auth.supabase,name,parseToolArguments(step.arguments),operationInstruction,priorConversation,task);
+        activities.push(outcome.activity);
+        workingHistory.push(makeFunctionResult(name,callId,sanitizeForModel(outcome.result)));
+      }
     }
-    if(!answer)throw lastError instanceof Error?lastError:new Error('The AI assistant could not complete the request.');
+    if(!answer)answer='I completed the available checks. There are more steps than I can safely run in one request; tell me which part you want me to continue with.';
     const {data:savedAssistant,error:assistantError}=await auth.supabase.from('admin_ai_messages').insert({user_id:auth.userId,role:'model',content:answer.slice(0,6000),activity:activities}).select('id,role,content,activity,created_at').single();
     if(assistantError)return json({error:'Sage replied, but the conversation could not be saved. Refresh the dashboard to check the latest history.'},500);
     const [{count:pendingApprovals,error:pendingError},{data:stepRows,error:stepError}]=await Promise.all([
