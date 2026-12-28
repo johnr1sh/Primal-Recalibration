@@ -41,6 +41,10 @@ The site-media bucket serves public website media. Keep upload and delete access
 
 Set NEXT_PUBLIC_SITE_URL to the actual deployment origin. Verify Supabase, Gemini, authentication, booking requests, content publishing, storage permissions and analytics consent before using the site with real visitors.
 
+## Sage AI
+
+See [docs/ADMIN_SAGE.md](docs/ADMIN_SAGE.md) for the Gemini Interactions API setup, model configuration, task approvals, privacy safeguards and verification checklist.
+
 ## AI coding agents
 
 Repository-wide instructions for compatible coding agents are in AGENTS.md. GitHub Copilot also receives matching guidance from .github/copilot-instructions.md.
