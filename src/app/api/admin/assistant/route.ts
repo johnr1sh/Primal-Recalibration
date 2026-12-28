@@ -29,14 +29,14 @@ function slugify(value:string){return value.toLowerCase().trim().normalize('NFKD
 function validIso(value:string){return value.length<=40&&Number.isFinite(new Date(value).getTime())&&/^\d{4}-\d{2}-\d{2}T/.test(value);}
 
 function containsLikelyPersonalData(value:string){
-  return /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/i.test(value)
-    || /(?:\\+?63|0)9\\d{9}\\b/.test(value)
-    || /(?:\\+?61\\s?4\\d{2}|04\\d{2})[\\s-]?\\d{3}[\\s-]?\\d{3}\\b/.test(value);
+  return /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(value)
+    || /(?:\+?63|0)9\d{9}\b/.test(value)
+    || /(?:\+?61\s?4\d{2}|04\d{2})[\s-]?\d{3}[\s-]?\d{3}\b/.test(value);
 }
 function redactContactDetails(value:string){
-  return value.replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi,'[redacted email]')
-    .replace(/(?:\\+?63|0)9\\d{9}\\b/g,'[redacted phone]')
-    .replace(/(?:\\+?61\\s?4\\d{2}|04\\d{2})[\\s-]?\\d{3}[\\s-]?\\d{3}\\b/g,'[redacted phone]');
+  return value.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[redacted email]')
+    .replace(/(?:\+?63|0)9\d{9}\b/g,'[redacted phone]')
+    .replace(/(?:\+?61\s?4\d{2}|04\d{2})[\s-]?\d{3}[\s-]?\d{3}\b/g,'[redacted phone]');
 }
 function sanitizeForModel(value:unknown):unknown{
   if(Array.isArray(value))return value.map(sanitizeForModel);
@@ -64,7 +64,7 @@ function extractInteractionText(response:Record<string,unknown>):string{
     const step=steps[index];
     if(!record(step)||step.type!=='model_output'||!Array.isArray(step.content))continue;
     const output=step.content.filter(part=>record(part)&&part.type==='text'&&typeof part.text==='string')
-      .map(part=>(part as {text:string}).text).join('\\n').trim();
+      .map(part=>(part as {text:string}).text).join('\n').trim();
     if(output)return output;
   }
   return '';
