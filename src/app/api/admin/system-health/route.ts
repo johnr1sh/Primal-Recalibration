@@ -41,7 +41,7 @@ export async function GET() {
   checks.push({ id: 'storage', label: 'Media storage', status: storage.error ? 'error' : 'healthy', detail: storage.error ? 'Could not access the site-media bucket. Check its storage permissions.' : 'The site-media bucket is available and its contents can be listed.' });
 
   const apiKey = process.env.GEMINI_API_KEY;
-  const configuredModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+  const configuredModel = process.env.GEMINI_ADMIN_MODEL?.trim() || 'gemini-4-hydrogen';
   let aiStatus: Check['status'] = 'warning';
   let aiDetail = apiKey ? 'The API key is configured, but provider access has not been verified.' : 'GEMINI_API_KEY is not configured.';
   if (apiKey) {
@@ -56,7 +56,7 @@ export async function GET() {
         const modelName = configuredModel.startsWith('models/') ? configuredModel : 'models/' + configuredModel;
         const available = (payload.models || []).some(model => model.name === modelName);
         aiStatus = available ? 'healthy' : 'warning';
-        aiDetail = available ? configuredModel + ' is available to this API key.' : 'Gemini is reachable, but the configured model was not listed. Check GEMINI_MODEL.';
+        aiDetail = available ? configuredModel + ' is available to this API key.' : 'Gemini is reachable, but the configured model was not listed. Check GEMINI_ADMIN_MODEL.';
       } else {
         aiStatus = 'error';
         aiDetail = modelResponse.status === 401 || modelResponse.status === 403 ? 'Gemini rejected the API key or its permissions.' : 'Gemini returned HTTP ' + modelResponse.status + '.';
