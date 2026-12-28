@@ -37,6 +37,10 @@ export function AdminAiChatbot(){
   },[]);
   useEffect(()=>{if(!hydrated)return;try{window.localStorage.setItem(CHAT_STATE_KEY,open?'open':'minimized');}catch{/* Local state is optional. */}},[open,hydrated]);
   useEffect(()=>{if(open)logRef.current?.scrollTo({top:logRef.current.scrollHeight,behavior:'smooth'});},[messages,loading,open]);
+  useEffect(()=>{
+    const hasPendingApproval=tasks.some(task=>task.approvals.some(approval=>approval.status==='pending'&&new Date(approval.expires_at).getTime()>Date.now()));
+    if(open&&hasPendingApproval)logRef.current?.scrollTo({top:0,behavior:'smooth'});
+  },[tasks,open]);
   useEffect(()=>{if(!open)return;const close=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[open]);
 
   async function refreshHistory(){
@@ -56,7 +60,11 @@ export function AdminAiChatbot(){
     const response=await fetch('/api/admin/assistant/tasks',{method:'GET',cache:'no-store'});
     const payload=await response.json().catch(()=>({})) as {tasks?:AdminTask[];error?:string};
     if(!response.ok)throw new Error(payload.error||'Task history could not be refreshed.');
-    setTasks(Array.isArray(payload.tasks)?payload.tasks:[]);
+    const nextTasks=Array.isArray(payload.tasks)?payload.tasks:[];
+    setTasks(nextTasks);
+    if(nextTasks.some(task=>task.approvals.some(approval=>approval.status==='pending'&&new Date(approval.expires_at).getTime()>Date.now()))){
+      setTasksExpanded(true);
+    }
   }
 
   async function performTaskAction(task:AdminTask,action:'approve'|'reject'|'resume'|'cancel',approvalId?:string){
