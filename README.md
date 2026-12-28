@@ -10,7 +10,8 @@ Northline Coaching Studio and Alex Morgan are fictional sample identities. Sampl
 2. Copy .env.example to .env.local.
 3. Add the Supabase URL and publishable/anon key.
 4. Add a Gemini API key from Google AI Studio as GEMINI_API_KEY.
-5. Run npm install, then npm run dev.
+5. Set GEMINI_ADMIN_MODEL to gemini-4-hydrogen for the private Sage assistant; GEMINI_MODEL remains the public visitor assistant model.
+6. Run npm install, then npm run dev.
 6. Open http://localhost:3000.
 
 ## Application features
@@ -19,7 +20,7 @@ Northline Coaching Studio and Alex Morgan are fictional sample identities. Sampl
 - Integrated booking-request and general enquiry forms.
 - Supabase-backed content management for events, offers and articles.
 - Private admin dashboard with booking and enquiry management, calendar, media uploads, PDF resources and About page editor.
-- Gemini-powered visitor assistant and private Sage assistant with approval controls.
+- Gemini-powered visitor assistant and private Sage assistant using the stateless Gemini Interactions API, tool calling and approval-controlled task execution.
 - Consent-based first-party analytics and System Health page.
 - Page metadata, structured data, sitemap, robots rules and llms.txt.
 
