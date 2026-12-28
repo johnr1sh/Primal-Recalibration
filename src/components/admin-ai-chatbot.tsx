@@ -31,7 +31,7 @@ export function AdminAiChatbot(){
       .catch(error=>{if(active)setNotice(error instanceof Error?error.message:'The admin assistant could not connect.');})
       .finally(()=>{if(active)setLoadingHistory(false);});
     fetch('/api/admin/assistant/tasks',{method:'GET',cache:'no-store'})
-      .then(async response=>{const payload=await response.json().catch(()=>({})) as {tasks?:AdminTask[]};if(response.ok&&active)setTasks(Array.isArray(payload.tasks)?payload.tasks:[]);})
+      .then(async response=>{const payload=await response.json().catch(()=>({})) as {tasks?:AdminTask[]};if(response.ok&&active){const nextTasks=Array.isArray(payload.tasks)?payload.tasks:[];setTasks(nextTasks);if(nextTasks.some(task=>task.approvals.some(approval=>approval.status==='pending'&&new Date(approval.expires_at).getTime()>Date.now())))setTasksExpanded(true);}})
       .catch(()=>{if(active)setNotice(current=>current||'Task history is temporarily unavailable. Your chat history is still saved.');});
     return()=>{active=false;};
   },[]);
