@@ -11,7 +11,7 @@ type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'
 type TaskContext={id:string;userId:string};
 type AdminContext={supabase:Db;userId:string};
 const GEMINI_ENDPOINT='https://generativelanguage.googleapis.com/v1beta/interactions';
-const GEMINI_MODEL=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash';
+const GEMINI_MODEL=process.env.GEMINI_ADMIN_MODEL?.trim()||'gemini-4-hydrogen';
 const MAX_AGENT_TURNS=6;
 const MAX_TOOL_CALLS=8;
 
