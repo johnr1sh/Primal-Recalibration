@@ -1080,3 +1080,24 @@
  .system-health-summary>span{width:100%;padding-left:53px}
 }
 @media(prefers-reduced-motion:reduce){.system-health-spin{animation:none}}
+
+
+/* Sage message Markdown */
+.admin-sage-markdown{min-width:0;overflow-wrap:anywhere;font-size:11px;line-height:1.75}
+.admin-sage-markdown>*:first-child{margin-top:0}
+.admin-sage-markdown>*:last-child{margin-bottom:0}
+.admin-sage-markdown p{margin:0 0 9px;white-space:normal;font-size:inherit;line-height:inherit}
+.admin-sage-markdown h3,.admin-sage-markdown h4,.admin-sage-markdown h5{margin:12px 0 6px;color:inherit;font-family:inherit;line-height:1.35}
+.admin-sage-markdown h3{font-size:14px}.admin-sage-markdown h4{font-size:12px}.admin-sage-markdown h5{font-size:11px}
+.admin-sage-markdown ul,.admin-sage-markdown ol{display:grid;gap:4px;margin:5px 0 10px;padding-left:19px}
+.admin-sage-markdown li{padding-left:2px;white-space:normal}
+.admin-sage-markdown strong{font-weight:750}
+.admin-sage-markdown em{font-style:italic}
+.admin-sage-markdown del{text-decoration:line-through;opacity:.8}
+.admin-sage-markdown code{padding:1px 4px;border-radius:3px;background:rgba(16,37,54,.09);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.94em}
+.admin-sage-markdown pre{max-width:100%;overflow-x:auto;margin:8px 0;padding:10px;border:1px solid rgba(16,37,54,.13);border-radius:5px;background:rgba(16,37,54,.055);white-space:pre}
+.admin-sage-markdown pre code{padding:0;background:transparent}
+.admin-sage-markdown blockquote{margin:8px 0;padding:5px 0 5px 10px;border-left:2px solid rgba(100,119,95,.65);color:inherit;opacity:.88}
+.admin-sage-markdown a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.admin-sage-message.is-user .admin-sage-markdown code{background:rgba(255,255,255,.13)}
+.admin-sage-message.is-user .admin-sage-markdown pre{border-color:rgba(255,255,255,.16);background:rgba(0,0,0,.13)}
