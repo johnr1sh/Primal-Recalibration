@@ -1,7 +1,7 @@
 'use client';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, LoaderCircle, Minimize2, Maximize2, Trash2, Send, Sparkles, ListTodo, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
-import { cleanDisplayText } from '@/lib/input';
+import { SageMarkdown } from '@/components/sage-markdown';
 
 type Activity={id:string;label:string;detail?:string;status:'completed'|'failed'};
 type ChatMessage={id:string;role:'user'|'model';content:string;activity:Activity[];created_at:string};
@@ -184,7 +184,7 @@ export function AdminAiChatbot(){
         {!hasConversation&&<div className="admin-sage-welcome"><img src="/assistant-orbit.gif" alt="" aria-hidden="true"/><h3>Hi, I’m Sage.</h3><p>Your admin assistant is ready. I can review bookings and messages, inspect website activity, prepare content drafts and make approved updates from here.</p><div className="admin-sage-suggestions">{suggestions.map(suggestion=><button type="button" key={suggestion} onClick={()=>void sendMessage(suggestion)} disabled={loading||loadingHistory}>{suggestion}<ChevronDown size={13}/></button>)}</div></div>}
         {messages.map(message=><article className={'admin-sage-message '+(message.role==='user'?'is-user':'is-assistant')} key={message.id}>
           {message.role==='model'&&<span className="admin-sage-message-mark"><Sparkles size={13}/></span>}
-          <div className="admin-sage-bubble"><p>{cleanDisplayText(message.content)}</p>
+          <div className="admin-sage-bubble"><SageMarkdown content={message.content}/>
             {message.activity?.length>0&&<div className="admin-sage-activity"><b>What I did</b>{message.activity.map(item=><div className="admin-sage-activity-item" key={item.id}>{item.status==='failed'?<AlertCircle size={14}/>:<CheckCircle2 size={14}/>}<span><strong>{item.label}</strong>{item.detail&&<small>{item.detail}</small>}</span></div>)}</div>}
             <time>{formatTime(message.created_at)}</time>
           </div>
